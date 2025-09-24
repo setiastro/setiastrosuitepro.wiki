@@ -31,7 +31,7 @@ All toolbars are “draggable,” so you can re-arrange them or move to new rows
 
 * **View:** Open, Save As, Undo/Redo, **Display-Stretch** (toggle), **1:1** (Ctrl+1), **Fit** (Ctrl+0).
 
-  * Display-Stretch has a split-button menu:
+  * Display-Stretch (A) has a split-button menu:
 
     * **Link RGB channels** (Ctrl+Shift+L)
     * **Hard-Display-Stretch** (H)
