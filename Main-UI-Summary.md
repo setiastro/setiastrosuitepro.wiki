@@ -36,7 +36,7 @@ All toolbars are “draggable,” so you can re-arrange them or move to new rows
     * **Link RGB channels** (Ctrl+Shift+L)
     * **Hard-Display-Stretch** (H)
 * **Functions:** Core processing tools (Crop, Histogram, Pedestal, Linear Fit, Statistical Stretch, Star Stretch, Curves, GHS, ABE, GraXpert, Remove/Add Stars, Background Neutralization, White Balance, SFCC, Convolution/Deconvolution, Luma Extract/Recombine, RGB Extract/Combine, Blemish Blaster, WaveScale HDR & Dark Enhance, CLAHE, Morphology, PixelMath, Signature/Insert, Halo-B-Gon).
-* **Cosmic Clarity:** Aberration Correction (AI), Cosmic Clarity UI, Satellite tool.
+* **Smart Tools:** Aberration Correction (AI), Cosmic Clarity UI, Satellite tool, GraXpert, StarNet, and Dark Star.
 * **Tools:** Blink Comparator, Perfect Palette Picker, NB→RGB Stars, Frequency Separation, Continuum Subtract, Image Combine.
 * **Geometry:** Invert (Ctrl+I), Flip H/V, Rotate 90° CW/CCW, Rescale, **Debayer**.
 * **Star Stuff:** Image Peeker, PSF Viewer, Stacking Suite, Live Stacking, Plate Solver, Stellar Align/Register, Mosaic Master, Supernova/Asteroid Hunter, Diffraction Spikes, Exoplanet Detector, **GLIMR Isophote Modeler**.
