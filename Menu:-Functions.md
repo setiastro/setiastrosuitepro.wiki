@@ -20,7 +20,7 @@ Below is a quick-reference for every item under **Functions**—what it does, ty
 
 ---
 
-== Stretch
+## Stretch
 
 * *Statistical Stretch…* (dialog)
 
