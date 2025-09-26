@@ -22,11 +22,51 @@ Below is a quick-reference for every item under **Functions**—what it does, ty
 
 ## Tone & Stretch
 
-* **Statistical Stretch…** *(dialog)*
-  Auto stretch driven by **median / standard deviation**; good first reveal from linear.
 
-* **Star Stretch…** *(dialog)*
-  **Arcsinh**-based stretch tuned for star preservation; options for **SCNR** (green removal) and **color boost**.
+
+# Tone & Stretch
+
+* ## Statistical Stretch… *(dialog)*
+
+  Analytic, **target-median** stretch.
+  We model tone mapping with the same midtones transfer used by Star Stretch and **solve it in closed form** to hit a chosen target median $T'$ from the current median $T$. The mapping is
+
+  $$
+  f_a(T)=\frac{3^{\,a}\,T}{\left(3^{\,a}-1\right)T+1},
+  $$
+
+  where $a$ is a real-valued “amount” (the analytic continuation of applying the midtones operator $a$ times).
+  Given $T$ and a desired $T'$, we solve for $a$:
+
+  $$
+  a=\frac{\log\!\left(\dfrac{T'}{1-T'}\cdot\dfrac{1-T}{T}\right)}{\log 3},\qquad (T,T'\in(0,1)).
+  $$
+
+  The tool then performs:
+
+  1. **Set Black Point**, 2) **Stretch to Target Median** using $f_a$,
+  2. **Normalize White Point**, 4) **Optional Curve boost** to taste.
+     (This is *not* arcsinh; it’s a closed-form midtones transfer aimed precisely at a target median.)
+
+* ## Star Stretch… *(dialog)*
+
+  **Midtones-transfer stretch with analytic continuation**, tuned to protect star cores and preserve color.
+  The tone curve is the same family as above,
+
+  $$
+  f_a(x)=\frac{3^{\,a}\,x}{\left(3^{\,a}-1\right)x+1},
+  $$
+
+  where $x\in[0,1]$ is normalized intensity and $a$ is a continuous strength. This is the **analytical continuation of repeatedly applying** the standard midtones transfer (no arcsinh). It’s monotonic, compresses highlights smoothly, and gives a gentle, star-friendly lift to midtones.
+
+  Extras:
+
+  * **SCNR** (green suppression) toggle.
+  * **Color Boost** applies a mild saturation spline (peaks near mid-tones), approximately:
+    $[0,\;0.4\,s],\ [0.5,\;0.7\,s],\ [1,\;0.4\,s]$ where $s$ is the user “satAmount”.
+
+
+
 
 * **Curves Editor…** *(dialog)*
   Curves for brightness/channels; interactive control over contrast and color balance.
