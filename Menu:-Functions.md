@@ -18,7 +18,7 @@ Below is a quick-reference for every item under **Functions**—what it does, ty
   * Shortcut: **Ctrl+P**
   * Tooltip behavior: Click = apply to active view; **Alt+Drag** the action onto a view = headless apply.
 
-
+##Stretch
 
 * ## Statistical Stretch… *(dialog)*
 
