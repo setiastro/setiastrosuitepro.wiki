@@ -1,4 +1,3 @@
-
 ---
 
 # Function: Automatic Background Extraction (ABE)
@@ -48,8 +47,10 @@ The final background is (B = B_{\mathrm{poly}} + B_{\mathrm{rbf}}) (if RBF is en
 After subtraction we restore the original working-domain median (m_0) so overall brightness stays stable:
 
 ```math
-I_{\mathrm{corr}} = \operatorname{clip}\!\Big( I - B + (m_0 - \operatorname{median}(I-B)) ,\, 0,\, 1 \Big).
+I_{\mathrm{corr}} = \text{clip}\!\Big( I - B + (m_0 - \text{median}(I-B)) ,\, 0,\, 1 \Big).
 ```
+
+*(Here (\text{clip}(x,0,1)) clamps to ([0,1]) and (\text{median}(\cdot)) is the scalar median.)*
 
 ---
 
@@ -113,8 +114,6 @@ For 1:1 compatibility with legacy projects, ABE can run in the same **modeling d
 
 * A lightweight pre-stretch (per-channel min shift + rational midtone lift to target median) is applied **only for modeling**, then analytically **inverted** after ABE so results return to the source domain.
 
-This mode preserves historical behavior while keeping the new UI/preview experience.
-
 ---
 
 ## Performance Tips
@@ -139,5 +138,3 @@ This mode preserves historical behavior while keeping the new UI/preview experie
 * **Residual gradient**: raise samples, enable RBF, or bump degree by 1.
 * **Over-correction** in bright structures: expand exclusion polygons and/or increase smoothness.
 * **Banding** after subtraction: lower degree and rely more on RBF; ensure downsample isn’t too coarse.
-
----
