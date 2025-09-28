@@ -1,5 +1,3 @@
-awesome—got the last piece. here’s the complete wiki entry you can drop into your docs.
-
 # What’s In My Image (WIMI) — User & Dev Guide
 
 WIMI is a PyQt-based tool for exploring astronomical images: load an image, solve for WCS, search SIMBAD/VizieR/MAST within a user-defined region, visualize results, annotate, and export products (annotated images, collages, 3D distance plots, H–R diagrams, and plate-solved FITS).
