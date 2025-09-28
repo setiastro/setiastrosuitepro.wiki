@@ -1,4 +1,4 @@
-# Function: AstroBin Exporter
+# Header Mods & Misc: Astrobin Exporter
 
 Export a **per-night / per-filter** exposure summary to a CSV that you can paste into AstroBin’s *Advanced Upload*.
 Reads **FITS** (and **XISF** when the optional reader is available), aggregates exposures, and maps **local filter names → AstroBin numeric IDs**.
