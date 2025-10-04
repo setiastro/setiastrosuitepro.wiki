@@ -38,7 +38,7 @@ alias python=/opt/homebrew/bin/python3.12
 
 ### 4) Apply alias (if needed)
  - Anytime a new terminal window is opened, the alias in .zshrc will be applied automatically
- - For the terminal window that was just used to creaete the .zshrc file, the alias can be applied using the following command
+ - For the terminal window that was just used to create the .zshrc file, the alias can be applied using the following command
 ```source
 source ~/.zshrc
 ```
