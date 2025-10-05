@@ -43,6 +43,12 @@ alias python=/opt/homebrew/bin/python3.12
 source ~/.zshrc
 ```
 
+### 5) Increase Open File Limits (optional)
+ - The default soft file open limit is 256.  If you think you might exceed this, perform the step below
+ - A reboot will be needed to apply the changes
+ - Error reported from SAS Pro - "Failed to open images (memmap): [Errno 24] Too many open files."
+``` sudo bash -c 'echo "limit maxfiles 65536 200000" >> /etc/launchd.conf' ```
+
 ---
 
 ## Get the SAS Pro source from GitHub
