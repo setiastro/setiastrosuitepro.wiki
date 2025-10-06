@@ -44,13 +44,48 @@ source ~/.zshrc
 ```
 
 ### 5) Increase Open File Limits (optional)
- - The default soft file open limit is 256.  If you think you might exceed this, perform the step below
+ - The default soft file open limit is 256.  If you think you might exceed this, perform the steps below
  - A reboot will be needed to apply the changes
  - Error reported from SAS Pro - "Failed to open images (memmap): [Errno 24] Too many open files."
-```limits
- sudo bash -c 'echo "limit maxfiles 65536 200000" >> /etc/launchd.conf'
-```
 
+ - Create limit.maxfiles.plist file
+```create_file
+sudo nano /Library/LaunchDaemons/limit.maxfiles.plist
+```
+ - Paste the contents below into the new file (^O to write file and ^X to exit nano editor) 
+```
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple/DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+  <plist version="1.0">
+    <dict>
+      <key>Label</key>
+        <string>limit.maxfiles</string>
+      <key>ProgramArguments</key>
+        <array>
+          <string>launchctl</string>
+          <string>limit</string>
+          <string>maxfiles</string>
+          <string>8192</string>
+          <string>81920</string>
+        </array>
+      <key>RunAtLoad</key>
+        <true />
+      <key>ServiceIPC</key>
+        <false />
+    </dict>
+  </plist>
+```
+ - Type the following commands into terminal
+```daemon_cmds
+sudo chown root:wheel limit.maxfiles.plist
+sudo chmod 0644 limit.maxfiles.plist
+sudo launchctl load -w /Library/LaunchDaemons/limit.maxfiles.plist
+```
+ - Reboot your machine and test the file limits settings using commands below (8192 for soft limit and 81920 for hard limit)
+```test
+ulimit -Sn
+ulimit -Hn
+```
 ---
 
 ## Get the SAS Pro source from GitHub
