@@ -6,9 +6,9 @@ The following has been tested/verified on macOS 26.0.1
 
 ---
 
-## SAS-Pro Build instructions for macOS 26.0.1 (and newer) 04-Oct-2025
+## SAS-Pro Build instructions *04-Oct-2025* for macOS 26.0.1 Apple silicon (and newer) and macOS 15.6.1 (and newer) Intel
 
-The following instructions are a guide to install the requsite packages to run SetiAstroSuite Pro from its Python source located on GitHub.
+The following instructions are a guide to install the requisite packages to run SetiAstroSuite Pro from its Python source located on GitHub.
 
 ---
 
@@ -22,7 +22,7 @@ The following instructions are a guide to install the requsite packages to run S
 - Close the terminal window and open a new one.
 
 ### 2) Python 3.12
-- Python is installed using homebrew commands (installed to /opt/homebrew/bin/python3.12)
+- Python is installed using homebrew commands (installed to /opt/homebrew/bin/python3.12 Apple silicon or /usr/local/bin/python3.12 Intel)
 ```brew
 brew install python@3.12
 ```
@@ -32,8 +32,13 @@ brew install python@3.12
 - If the required python version changes in the future, the alias can be used to point the python command to the appropriate python verion
 - Use the nano editor (or preferred terminal editor) to add the following line to your .zshrc file (by default this file doesn't exist so you will be creating it new)
 - In terminal type command ```nano ~/.zshrc```
-```.zshrc
+- Apple silicon macOS
+```.zshrc_as
 alias python=/opt/homebrew/bin/python3.12
+```
+- Intel macOS
+```.zshrc_intel
+alias python=/usr/local/bin/python3.12
 ```
 
 ### 4) Apply alias (if needed)
