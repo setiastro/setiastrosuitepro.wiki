@@ -2,7 +2,8 @@
 
 # Build: SetiAstroSuite Pro Build instructions for macOS
 
-The following has been tested/verified on macOS 26.0.1
+The following has been tested/verified on:
+macOS 26.0.1 (Apple silicon) and macOS 15.6.1 (Intel)
 
 ---
 
