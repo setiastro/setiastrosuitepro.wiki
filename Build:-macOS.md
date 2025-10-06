@@ -77,8 +77,8 @@ sudo nano /Library/LaunchDaemons/limit.maxfiles.plist
 ```
  - Type the following commands into terminal
 ```daemon_cmds
-sudo chown root:wheel limit.maxfiles.plist
-sudo chmod 0644 limit.maxfiles.plist
+sudo chown root:wheel /Library/LaunchDaemons/limit.maxfiles.plist
+sudo chmod 0644 /Library/LaunchDaemons/limit.maxfiles.plist
 sudo launchctl load -w /Library/LaunchDaemons/limit.maxfiles.plist
 ```
  - Reboot your machine and test the file limits settings using commands below (8192 for soft limit and 81920 for hard limit)
