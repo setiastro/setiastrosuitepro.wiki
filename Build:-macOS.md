@@ -114,6 +114,7 @@ python -m venv venv
 ### 3) Install required python packages using pip
 ```
 pip install -r requirements.txt
+pip install onnxruntime
 ```
 
 ### 4) Run SetiAstroSuite Pro from source
