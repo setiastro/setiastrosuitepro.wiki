@@ -120,6 +120,16 @@ git pull
 ```venv
 cd ~/setiastrosuitepro
 python -m venv venv
+```
+
+### 2a) Append exports to the end of the venv activate script
+```exports
+echo 'export NUMBA_THREADING_LAYER=omp' >> venv/bin/activate
+echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}"' >> venv/bin/activate
+```
+
+### 2b) Activate the python virtual environment
+```activate
 . venv/bin/activate
 ```
 
