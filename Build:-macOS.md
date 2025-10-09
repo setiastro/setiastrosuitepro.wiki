@@ -28,6 +28,12 @@ The following instructions are a guide to install the requisite packages to run 
 brew install python@3.12
 ```
 
+### 2a) Install libomp
+- libomp is installed using homebrew commands
+```libomp
+brew install libomp
+```
+
 ### 3) Setup alias
 - From terminal window, edit your .zshrc file to add a command alias for python
 - If the required python version changes in the future, the alias can be used to point the python command to the appropriate python verion
