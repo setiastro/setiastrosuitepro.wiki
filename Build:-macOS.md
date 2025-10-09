@@ -122,7 +122,7 @@ cd ~/setiastrosuitepro
 python -m venv venv
 ```
 
-### 2a) Append exports to the end of the venv activate script
+### 2a) Append exports to the end of the venv activate script (this only need to be done one time after creating venv)
 ```exports
 echo 'export NUMBA_THREADING_LAYER=omp' >> venv/bin/activate
 echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}"' >> venv/bin/activate
