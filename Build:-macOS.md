@@ -7,7 +7,7 @@ macOS 26.0.1 (Apple silicon) and macOS 15.6.1 (Intel)
 
 ---
 
-## SAS-Pro Build instructions (09-Oct-2025) for macOS 26.0.1 Apple silicon (and newer) and macOS 15.6.1 (and newer) Intel
+## SAS-Pro Build instructions (19-Oct-2025) for macOS 26.0.1 Apple silicon (and newer) and macOS 15.6.1 (and newer) Intel
 
 The following instructions are a guide to install the requisite packages to run SetiAstroSuite Pro from its Python source located on GitHub.
 
@@ -135,8 +135,9 @@ echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}
 
 ### 3) Install required python packages using pip
 ```
-pip install -r requirements.txt
-pip install onnxruntime
+./venv/bin/pip3 install -r requirements.txt
+./venv/bin/pip3 install onnxruntime
+./venv/bin/pip3 install tzlocal
 ```
 
 ### 4) Run SetiAstroSuite Pro from source
