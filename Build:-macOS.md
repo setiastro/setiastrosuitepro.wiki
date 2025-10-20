@@ -137,6 +137,7 @@ echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}
 ```
 ./venv/bin/pip3 install -r requirements.txt
 ./venv/bin/pip3 install onnxruntime
+./venv/bin/pip3 install imagecodecs
 ```
 ---
 4. Run SetiAstroSuite Pro from source
