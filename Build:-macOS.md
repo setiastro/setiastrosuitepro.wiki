@@ -146,3 +146,38 @@ echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}
 ```
 ---
 
+# Installing StarNet MacOS Apple Silicon (20-Oct-2025)
+
+The following has been tested/verified on:
+macOS 26.0.1 (Apple silicon)
+
+---
+
+## StarNet Download (this is specifically for Apple Silicon Macs)
+
+This link will download the starnet zip archive - [StarNet2T](https://www.starnetastro.com/wp-content/uploads/2023/02/StarNet2T_MacOS.zip)
+1. Extract and move the folder to a location out of the Downloads folder (Terminal command below copies to your home folder)
+```copy
+cp -r ~/Downloads/StarNet2T_MacOS ~
+```
+
+---
+
+## StarNet2 Install libraries
+
+2. Create the library folder and run install
+```install
+sudo mkdir /usr/local/lib
+cd ~/StarNet2T_MacOS
+sudo ./install.sh
+```
+
+---
+
+## Connect SASPro to StarNet Executable
+
+1. In SASPro Settings menu, select Preferences from pulldown
+2. Click on the "Browse" button next to the "StarNet executable:" setting
+3. Browse to the starnet2 executable found in your StarNet2T_MacOS folder and select it
+
+---
