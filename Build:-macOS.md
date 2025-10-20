@@ -14,27 +14,27 @@ The following instructions are a guide to install the requisite packages to run 
 ---
 
 ## Install requisite package manager and python package (if needed)
-### 1) [Homebrew](https://brew.sh)
+1. [Homebrew](https://brew.sh)
 - Homebrew is a macOS package manager that will be used to install required python version
 - From Terminal window:
 ```zsh
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 - Close the terminal window and open a new one.
-
-### 2) Python 3.12
+---
+2. Python 3.12
 - Python is installed using homebrew commands (installed to /opt/homebrew/bin/python3.12 Apple silicon or /usr/local/bin/python3.12 Intel)
 ```brew
 brew install python@3.12
 ```
-
-### 2a) Install libomp
+---
+2a. Install libomp
 - libomp is installed using homebrew commands
 ```libomp
 brew install libomp
 ```
-
-### 3) Setup alias
+---
+3. Setup alias
 - From terminal window, edit your .zshrc file to add a command alias for python
 - If the required python version changes in the future, the alias can be used to point the python command to the appropriate python verion
 - Use the nano editor (or preferred terminal editor) to add the following line to your .zshrc file (by default this file doesn't exist so you will be creating it new)
@@ -47,15 +47,15 @@ alias python=/opt/homebrew/bin/python3.12
 ```.zshrc_intel
 alias python=/usr/local/bin/python3.12
 ```
-
-### 4) Apply alias (if needed)
+---
+4. Apply alias (if needed)
  - Anytime a new terminal window is opened, the alias in .zshrc will be applied automatically
  - For the terminal window that was just used to create the .zshrc file, the alias can be applied using the following command
 ```source
 source ~/.zshrc
 ```
-
-### 5) Increase Open File Limits (optional)
+---
+5. Increase Open File Limits (optional)
  - The default soft file open limit is 256.  If you think you might exceed this, perform the steps below
  - A reboot will be needed to apply the changes
  - Error reported from SAS Pro - "Failed to open images (memmap): [Errno 24] Too many open files."
@@ -104,7 +104,7 @@ ulimit -Hn
 
 ---
 
-### 1) Use git clone command to download SASPro source repository
+1. Use git clone command to download SASPro source repository
 - This only needs to be performed once.
 ```gitclone
 cd ~
@@ -115,34 +115,34 @@ git clone https://github.com/setiastro/setiastrosuitepro.git
 cd ~/setiastrosuitepro
 git pull
 ```
-
-### 2) Setup the python virtual environment
+---
+2. Setup the python virtual environment
 ```venv
 cd ~/setiastrosuitepro
 python -m venv venv
 ```
-
-### 2a) Append exports to the end of the venv activate script (this only need to be done one time after creating venv)
+---
+2a. Append exports to the end of the venv activate script (this only need to be done one time after creating venv)
 ```exports
 echo 'export NUMBA_THREADING_LAYER=omp' >> venv/bin/activate
 echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}"' >> venv/bin/activate
 ```
-
-### 2b) Activate the python virtual environment
+---
+2b. Activate the python virtual environment
 ```activate
 . venv/bin/activate
 ```
-
-### 3) Install required python packages using pip
+---
+3. Install required python packages using pip
 ```
 ./venv/bin/pip3 install -r requirements.txt
 ./venv/bin/pip3 install onnxruntime
 ./venv/bin/pip3 install tzlocal
 ```
-
-### 4) Run SetiAstroSuite Pro from source
+---
+4. Run SetiAstroSuite Pro from source
 ```
 ./venv/bin/python setiastrosuitepro.py
 ```
-
+---
 
