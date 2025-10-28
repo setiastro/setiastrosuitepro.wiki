@@ -7,7 +7,7 @@ macOS 26.0.1 (Apple silicon) and macOS 15.6.1 (Intel)
 
 ---
 
-## SAS-Pro Build instructions (20-Oct-2025) for macOS 26.0.1 Apple silicon (and newer) and macOS 15.6.1 (and newer) Intel
+## SAS-Pro Build instructions (28-Oct-2025) for macOS 26.0.1 Apple silicon (and newer) and macOS 15.6.1 (and newer) Intel
 
 The following instructions are a guide to install the requisite packages to run SetiAstroSuite Pro from its Python source located on GitHub.
 
@@ -119,7 +119,7 @@ git pull
 2. Setup the python virtual environment
 ```venv
 cd ~/setiastrosuitepro
-python -m venv venv
+python3.12 -m venv venv
 ```
 ---
 2a. Append exports to the end of the venv activate script (this only need to be done one time after creating venv)
