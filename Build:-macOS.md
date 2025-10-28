@@ -146,6 +146,46 @@ echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}
 ```
 ---
 
+# Simple update script to "pull" new source changes from GitHub
+
+---
+
+## Create script (one time only)
+1. In Terminal, cd into your setiastrosuitepro directory
+```cd
+cd ~/setiastrosuitepro
+```
+2. Create the update script called update.sh
+```create_update.sh
+cat > update.sh << 'EOF'
+#!/bin/zsh
+cd "$(dirname "$0")"
+echo "🔄 Updating SASP repository..."
+git fetch origin
+git switch main 2>/dev/null || git checkout main
+git pull --ff-only
+echo ""
+echo "✅ Updated to latest SASPro on 'main'."
+read "?Press Enter to continue..."
+EOF
+```
+3. Make the update.sh script executable
+```make_executable
+chmod +x update.sh
+```
+
+## Running the update script
+
+1. In Terminal, cd into your setiastrosuitepro directory
+```cd
+cd ~/setiastrosuitepro
+```
+2. Execute the update.sh script.
+```update
+./update.sh
+```
+---
+
 # Installing StarNet MacOS Apple Silicon (20-Oct-2025)
 
 The following has been tested/verified on:
