@@ -34,26 +34,8 @@ brew install python@3.12
 brew install libomp
 ```
 ---
-3. Setup alias
-- From terminal window, edit your .zshrc file to add a command alias for python
-- If the required python version changes in the future, the alias can be used to point the python command to the appropriate python verion
-- Use the nano editor (or preferred terminal editor) to add the following line to your .zshrc file (by default this file doesn't exist so you will be creating it new)
-- In terminal type command ```nano ~/.zshrc```
-- Apple silicon macOS
-```.zshrc_as
-alias python=/opt/homebrew/bin/python3.12
-```
-- Intel macOS
-```.zshrc_intel
-alias python=/usr/local/bin/python3.12
-```
----
-4. Apply alias (if needed)
- - Anytime a new terminal window is opened, the alias in .zshrc will be applied automatically
- - For the terminal window that was just used to create the .zshrc file, the alias can be applied using the following command
-```source
-source ~/.zshrc
-```
+3. Step removed (redundant)
+4. Step removed (redundant)
 ---
 5. Increase Open File Limits (optional)
  - The default soft file open limit is 256.  If you think you might exceed this, perform the steps below
