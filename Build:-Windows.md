@@ -1,6 +1,5 @@
-# Windows Setup & Update Guide (Markdown)
+# Windows Setup & Update Guide
 
-> Target audience: first-time Windows users.
 > Requirements: **Python 3.12** and **Git**.
 
 ---
