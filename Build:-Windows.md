@@ -201,3 +201,27 @@ cd C:\Users\YOURNAME\Code\setiastrosuitepro
 * **Activation script blocked** → Use `activate.bat` (Cmd) or adjust execution policy as noted.
 * **Build errors** → Ensure `pip` is up to date; re-run installs in an activated venv.
 * **Permission issues** → Move the repo to a user-writable path (see §2).
+
+
+## 11) One-click Run SASpro (recommended)
+
+Create a file named **`run_saspro.cmd`** in the repo root (same folder as `setiastrosuitepro.py`) with the contents below:
+
+```bat
+@echo off
+setlocal
+cd /d "%~dp0"
+
+if not exist ".venv\Scripts\activate.bat" (
+  echo [!] Missing virtual environment: .venv
+  echo     Please create and install deps first, then re-run this.
+  echo     (e.g. python -m venv .venv && .\.venv\Scripts\activate.bat)
+  pause
+  exit /b 1
+)
+
+start "Seti Astro Suite Pro" cmd /d /k ^
+"cd /d \"%~dp0\" && call .venv\Scripts\activate.bat && python setiastrosuitepro.py"
+```
+
+Run `run_saspro.cmd` anytime to run SASpro.
