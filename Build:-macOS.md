@@ -43,11 +43,8 @@ brew install libomp
  - Error reported from SAS Pro - "Failed to open images (memmap): [Errno 24] Too many open files."
 
  - Create limit.maxfiles.plist file
-```create_file
-sudo nano /Library/LaunchDaemons/limit.maxfiles.plist
 ```
- - Paste the contents below into the new file (^O to write file and ^X to exit nano editor) 
-```
+sudo cat > /Library/LaunchDaemons/limit.maxfiles.plist << 'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple/DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
   <plist version="1.0">
@@ -68,6 +65,7 @@ sudo nano /Library/LaunchDaemons/limit.maxfiles.plist
         <false />
     </dict>
   </plist>
+EOF
 ```
  - Type the following commands into terminal
 ```daemon_cmds
