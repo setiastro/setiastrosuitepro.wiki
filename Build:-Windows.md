@@ -89,7 +89,6 @@ With the venv **activated**:
 ```powershell
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-pip install onnx
 ```
 
 ---
