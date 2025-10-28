@@ -212,16 +212,36 @@ Create a file named **`run_saspro.cmd`** in the repo root (same folder as `setia
 setlocal
 cd /d "%~dp0"
 
-if not exist ".venv\Scripts\activate.bat" (
-  echo [!] Missing virtual environment: .venv
-  echo     Please create and install deps first, then re-run this.
-  echo     (e.g. python -m venv .venv && .\.venv\Scripts\activate.bat)
-  pause
-  exit /b 1
-)
+REM --- check venv ---
+if not exist ".\.venv\Scripts\activate.bat" goto :no_venv
 
-start "Seti Astro Suite Pro" cmd /d /k ^
-"cd /d \"%~dp0\" && call .venv\Scripts\activate.bat && python setiastrosuitepro.py"
+REM --- activate venv and run ---
+call ".\.venv\Scripts\activate.bat"
+echo Python being used:
+python --version
+where python
+echo.
+
+echo Running Seti Astro Suite Pro...
+python setiastrosuitepro.py
+set "rc=%ERRORLEVEL%"
+echo.
+echo Process exited with code %rc%.
+echo.
+pause
+exit /b %rc%
+
+:no_venv
+echo [!] Missing virtual environment: ".venv"
+echo     Create it in this folder and install deps, then re-run:
+echo         python -m venv .venv
+echo         .\.venv\Scripts\activate.bat
+echo         python -m pip install --upgrade pip
+echo         pip install -r requirements.txt
+echo         pip install onnx
+echo.
+pause
+exit /b 1
 ```
 
 Run `run_saspro.cmd` anytime to run SASpro.
