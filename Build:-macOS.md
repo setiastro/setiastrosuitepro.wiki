@@ -167,6 +167,92 @@ cd ~/setiastrosuitepro
 ```
 ---
 
+# Simple script to run SASPro from source
+
+---
+
+## Create script (one time only)
+1. In Terminal, cd into your setiastrosuitepro directory
+```cd
+cd ~/setiastrosuitepro
+```
+2. Create the to run SASPro called run_saspro.sh
+```create_run_saspro.sh
+cat > run_saspro.sh << 'EOF'
+#!/bin/zsh
+
+# Get the directory where this script is located
+SCRIPT_DIR="${0:A:h}"
+ORIGINAL_DIR=$(pwd)
+
+# Change to script directory
+cd "$SCRIPT_DIR"
+
+echo "📁 Working directory: $(pwd)"
+
+# Check for virtual environment
+if [[ ! -f "venv/bin/activate" ]]; then
+    echo ""
+    echo "❌ Missing virtual environment: \"venv\""
+    echo "   Create it in this folder and install deps, then re-run:"
+    echo "       python3.12 -m venv venv"
+    echo "       source venv/bin/activate"
+    echo "       ./venv/bin/pip3 install --upgrade pip"
+    echo "       ./venv/bin/pip3 install -r requirements.txt"
+    echo "       ./venv/bin/pip3 install onnxruntime"
+    echo "       ./venv/bin/pip3 install imagecodecs"
+    echo ""
+    read "?Press Enter to continue..."
+    exit 1
+fi
+
+# Activate virtual environment
+echo "🔧 Activating virtual environment..."
+source "venv/bin/activate"
+
+echo ""
+echo "🐍 Python being used:"
+venv/bin/python3 --version
+which python3
+echo ""
+
+echo "🚀 Running SETI Astro Suite Pro..."
+venv/bin/python3 setiastrosuitepro.py
+RC=$?
+
+echo ""
+echo "🏁 Process exited with code $RC."
+echo ""
+
+# Deactivate virtual environment
+deactivate 2>/dev/null || true
+
+read "?Press Enter to continue..."
+
+# Return to original directory
+cd "$ORIGINAL_DIR"
+exit $RC
+EOF
+```
+3. Make the update.sh script executable
+```make_executable
+chmod +x run_saspro.sh
+```
+---
+
+## Running the script
+
+1. In Terminal, cd into your setiastrosuitepro directory
+```cd
+cd ~/setiastrosuitepro
+```
+2. Execute the run_saspro.sh script.
+```run
+./run_saspro.sh
+```
+
+---
+
 # Installing StarNet MacOS Apple Silicon (20-Oct-2025)
 
 The following has been tested/verified on:
