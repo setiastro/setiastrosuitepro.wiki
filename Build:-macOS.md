@@ -115,6 +115,7 @@ echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}
 ---
 3. Install required python packages using pip
 ```
+./venv/bin/pip3 install --upgrade pip
 ./venv/bin/pip3 install -r requirements.txt
 ./venv/bin/pip3 install onnxruntime
 ./venv/bin/pip3 install imagecodecs
