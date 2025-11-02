@@ -285,8 +285,6 @@ This is **independent** of Huber. Huber says “how much do I trust this *pixel*
   * `kappa = 2.5`
     → classic RL feel.
 
-That’s it — drop this right under §3 in the wiki.
-
 <h2>4. Key Additions vs “older normal” MFDeconv</h2>
 <h3>4.1 Robust seeding (two paths)</h3>
 <ul>
