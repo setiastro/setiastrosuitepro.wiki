@@ -190,6 +190,103 @@ and relax:<br>
 </li>
 </ol>
 <hr>
+### 3a. Robustness: Huber, δ (delta), and κ (kappa)
+
+This is the little “why is it not blowing up?” section.
+
+Our MFDeconv lets you pick **ρ** (the loss) as either:
+
+* `rho="l2"` → plain least-squares (fast, but very sensitive to bad pixels)
+* `rho="huber"` → **Huber** loss (what we recommend)
+
+#### What is Huber?
+
+Huber is a loss that is **quadratic near 0** (like L2) and **linear in the tails** (like L1).
+For a residual ( r ):
+
+[
+\text{Huber}_\delta(r) =
+\begin{cases}
+\frac{1}{2} r^2, & |r| \le \delta \
+\delta \bigl(|r| - \frac{1}{2}\delta\bigr), & |r| > \delta
+\end{cases}
+]
+
+* Small residuals → treated like normal L2 → good for detail.
+* Big residuals → **downweighted** → good for planes, hot pixels, cosmic rays, bad dither.
+
+From this loss we get a **weight** ( \frac{\psi(r)}{r} ) that we apply to each pixel’s correction. That’s the thing you see in the code as `psi_over_r`.
+
+#### What is δ (delta)?
+
+* **δ** is the **threshold** where we switch from “this is a normal residual” to “this is probably an outlier.”
+* In our code you can:
+
+  * set **a fixed** `huber_delta = 0.01` (example), **or**
+  * set **auto** by passing **negative** delta (what the code does in the GPU path): it measures the batch RMS/MAD and picks a δ that matches the actual noise of *this* stack.
+
+**Smaller δ → more aggressive rejection.**
+**Bigger δ → more forgiving.**
+
+So:
+
+* If you have **a lot** of impulsive junk → **smaller δ** (or keep auto, it will track it).
+* If your data is **very clean** and you want it to behave like classic RL → **bigger δ** or even `rho="l2"`.
+
+#### What is κ (kappa) in our update?
+
+After we build the usual RL/MM ratio
+
+[
+\text{ratio} = \frac{\text{num}}{\text{den} + \varepsilon}
+]
+
+we **do not** trust it blindly. We clip it:
+
+```text
+upd = clip(ratio, 1/κ, κ)
+x   = x * upd
+```
+
+* **κ > 1** limits how much a **single iteration** can brighten/darken any pixel.
+* Typical values: **2.0** (our default), sometimes **1.5** if you want it really calm.
+
+**Lower κ → safer, slower, fewer artifacts, but more iterations.**
+**Higher κ → more aggressive, faster local contrast recovery, but easier to ring/blow out.**
+
+This is **independent** of Huber. Huber says “how much do I trust this *pixel*’s residual?”
+κ says “how much do I let *any* pixel change this iteration?”
+
+#### How do these interact?
+
+* **Big residual + Huber** → residual gets downweighted → less influence → stable.
+* **Big residual + L2** → residual stays big → can dominate → unstable unless κ is low.
+* **Auto-delta Huber + κ≈2** → good general-purpose setting for real astro stacks.
+
+#### Practical tuning (for the wiki)
+
+* **Noisy, widefield, satellites**
+
+  * `rho="huber"`
+  * `huber_delta = -2.5` *(auto from MAD, 2.5×)*
+  * `kappa = 1.8`
+    → very safe.
+
+* **Good data, want faster convergence**
+
+  * `rho="huber"`
+  * `huber_delta = -3.5` *(more forgiving)*
+  * `kappa = 2.0 – 2.5`
+    → sharper per-iter.
+
+* **Lab / synthetic / no outliers**
+
+  * `rho="l2"`
+  * `kappa = 2.5`
+    → classic RL feel.
+
+That’s it — drop this right under §3 in the wiki.
+
 <h2>4. Key Additions vs “older normal” MFDeconv</h2>
 <h3>4.1 Robust seeding (two paths)</h3>
 <ul>
