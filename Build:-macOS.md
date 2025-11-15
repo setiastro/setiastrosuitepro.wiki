@@ -90,10 +90,10 @@ ulimit -Hn
 cd ~
 git clone https://github.com/setiastro/setiastrosuitepro.git
 ```
-- Subsequent updates to the repository can be "pulled" using the following command
-```gitpull
-cd ~/setiastrosuitepro
-git pull
+- For older versions of MacOS (like Sonoma 14.6.1) you may need to fully specify the git command path
+```gitclonesonoma
+cd ~
+/usr/bin/git clone https://github.com/setiastro/setiastrosuitepro.git
 ```
 ---
 2. Setup the python virtual environment
