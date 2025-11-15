@@ -7,7 +7,7 @@ macOS 26.0.1 (Apple silicon) and macOS 15.6.1 (Intel)
 
 ---
 
-## SAS-Pro Build instructions (28-Oct-2025) for macOS 26.0.1 Apple silicon (and newer) and macOS 15.6.1 (and newer) Intel
+## SAS-Pro Build instructions (15-Nov-2025) for macOS 26.0.1 Apple silicon (and newer) and macOS 15.6.1 (and newer) Intel
 
 The following instructions are a guide to install the requisite packages to run SetiAstroSuite Pro from its Python source located on GitHub.
 
@@ -165,6 +165,24 @@ cd ~/setiastrosuitepro
 ```update
 ./update.sh
 ```
+
+## Creating a desktop shortcut to update SASPro source
+
+1. In Terminal, copy/paste the following command as-is:
+```shortcut
+cat > ~/desktop/sas_update.command << 'EOF'
+#!/bin/zsh
+# Run the target script using a login zsh so your profile is loaded
+# Replace the path if your home directory differs
+/bin/zsh -l -c "~/setiastrosuitepro/update.sh"
+# If you want Terminal to pause so you can read output, uncomment the following line:
+# read -n 1 -s -p $'Press any key to close...\n'
+EOF
+```
+2. Make the shortcut executable
+```chmod
+chmod +x ~/desktop/sas_update.command
+```
 ---
 
 # Simple script to run SASPro from source
@@ -249,6 +267,23 @@ cd ~/setiastrosuitepro
 2. Execute the run_saspro.sh script.
 ```run
 ./run_saspro.sh
+```
+## Creating a desktop shortcut to run SASPro from source
+
+1. In Terminal, copy/paste the following command as-is:
+```shortcut
+cat > ~/desktop/sas_run.command << 'EOF'
+#!/bin/zsh
+# Run the target script using a login zsh so your profile is loaded
+# Replace the path if your home directory differs
+/bin/zsh -l -c "~/setiastrosuitepro/run_saspro.sh"
+# If you want Terminal to pause so you can read output, uncomment the following line:
+# read -n 1 -s -p $'Press any key to close...\n'
+EOF
+```
+2. Make the shortcut executable
+```chmod
+chmod +x ~/desktop/sas_run.command
 ```
 
 ---
