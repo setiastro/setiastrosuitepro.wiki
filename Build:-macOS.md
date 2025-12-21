@@ -9,7 +9,7 @@ macOS 26.0.1 (Apple silicon) and macOS 15.6.1 (Intel)
 
 # Pre-Requisites.
 
-## Install requisite package manager and python package (if needed)
+## Install requisite package manager, python and pip packages (if needed)
 1. [Homebrew](https://brew.sh)
 - Homebrew is a macOS package manager that will be used to install required python version
 - From Terminal window:
@@ -29,61 +29,21 @@ brew install python@3.12
 python3 -m pip install --upgrade pip
 ```
 ---
-2a. Install libomp
-- libomp is installed using homebrew commands
-```libomp
-brew install libomp
-```
----
-3. Step removed (redundant)
-4. Step removed (redundant)
----
-5. Increase Open File Limits (optional)
- - The default soft file open limit is 256.  If you think you might exceed this, perform the steps below
- - A reboot will be needed to apply the changes
- - Error reported from SAS Pro - "Failed to open images (memmap): [Errno 24] Too many open files."
 
- - Create limit.maxfiles.plist file
-```create_plist
-sudo tee /Library/LaunchDaemons/limit.maxfiles.plist > /dev/null << 'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple/DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-  <plist version="1.0">
-    <dict>
-      <key>Label</key>
-        <string>limit.maxfiles</string>
-      <key>ProgramArguments</key>
-        <array>
-          <string>launchctl</string>
-          <string>limit</string>
-          <string>maxfiles</string>
-          <string>8192</string>
-          <string>81920</string>
-        </array>
-      <key>RunAtLoad</key>
-        <true />
-      <key>ServiceIPC</key>
-        <false />
-    </dict>
-  </plist>
-EOF
+## Option 1: Install SASPro using pip
+This is one of the simplest methods for installing SASPro.  It is synchronized to the 'main' branch of the GitHub development repository.  You won't be able to play with bleeding-edge development version using this install method.
+
+- From terminal window:
+```pipinstall
+pip install setiastrosuitepro
 ```
- - Type the following commands into terminal
-```daemon_cmds
-sudo chown root:wheel /Library/LaunchDaemons/limit.maxfiles.plist
-sudo chmod 0644 /Library/LaunchDaemons/limit.maxfiles.plist
-sudo launchctl load -w /Library/LaunchDaemons/limit.maxfiles.plist
+
+- To start SASPro from terminal window:
 ```
- - Reboot your machine and test the file limits settings using commands below (8192 for soft limit and 81920 for hard limit)
-```test
-ulimit -Sn
-ulimit -Hn
+setiastrosuitepro
 ```
 ---
-
-## Get the SAS Pro source from GitHub
-
----
+## Option 2: Get the SAS Pro source from GitHub
 
 1. Use git clone command to download SASPro source repository
 - This only needs to be performed once.
@@ -323,4 +283,48 @@ sudo ./install.sh
 2. Click on the "Browse" button next to the "StarNet executable:" setting
 3. Browse to the starnet2 executable found in your StarNet2T_MacOS folder and select it
 
+---
+
+
+5. Increase Open File Limits (optional)
+ - The default soft file open limit is 256.  If you think you might exceed this, perform the steps below
+ - A reboot will be needed to apply the changes
+ - Error reported from SAS Pro - "Failed to open images (memmap): [Errno 24] Too many open files."
+
+ - Create limit.maxfiles.plist file
+```create_plist
+sudo tee /Library/LaunchDaemons/limit.maxfiles.plist > /dev/null << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple/DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+  <plist version="1.0">
+    <dict>
+      <key>Label</key>
+        <string>limit.maxfiles</string>
+      <key>ProgramArguments</key>
+        <array>
+          <string>launchctl</string>
+          <string>limit</string>
+          <string>maxfiles</string>
+          <string>8192</string>
+          <string>81920</string>
+        </array>
+      <key>RunAtLoad</key>
+        <true />
+      <key>ServiceIPC</key>
+        <false />
+    </dict>
+  </plist>
+EOF
+```
+ - Type the following commands into terminal
+```daemon_cmds
+sudo chown root:wheel /Library/LaunchDaemons/limit.maxfiles.plist
+sudo chmod 0644 /Library/LaunchDaemons/limit.maxfiles.plist
+sudo launchctl load -w /Library/LaunchDaemons/limit.maxfiles.plist
+```
+ - Reboot your machine and test the file limits settings using commands below (8192 for soft limit and 81920 for hard limit)
+```test
+ulimit -Sn
+ulimit -Hn
+```
 ---
