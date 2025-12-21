@@ -7,9 +7,7 @@ macOS 26.0.1 (Apple silicon) and macOS 15.6.1 (Intel)
 
 ---
 
-## Pre-Requisites.
-
----
+# Pre-Requisites.
 
 ## Install requisite package manager and python package (if needed)
 1. [Homebrew](https://brew.sh)
@@ -19,7 +17,7 @@ macOS 26.0.1 (Apple silicon) and macOS 15.6.1 (Intel)
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 - Close the terminal window and open a new one.
----
+
 2. Python 3.12
 - Python is installed using homebrew commands (installed to /opt/homebrew/bin/python3.12 Apple silicon or /usr/local/bin/python3.12 Intel)
 ```brew
