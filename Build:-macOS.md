@@ -76,7 +76,7 @@ python3.12 -m venv venv
 ---
 
 # Update script to "pull" new source changes from GitHub
-The script has already been created and is included in the repository
+The script has already been created and is included in the repository - update_saspro.sh
  
 ## Running the update script
 
@@ -84,7 +84,7 @@ The script has already been created and is included in the repository
 ```cd
 cd ~/setiastrosuitepro
 ```
-2. Execute the update.sh script.
+2. Execute the update_saspro.sh script.
 ```update
 ./update_saspro.sh
 ```
