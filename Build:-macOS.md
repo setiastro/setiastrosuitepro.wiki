@@ -23,6 +23,11 @@ macOS 26.0.1 (Apple silicon) and macOS 15.6.1 (Intel)
 ```brew
 brew install python@3.12
 ```
+
+3. Python package installer - pip
+```pip
+python3 -m pip install --upgrade pip
+```
 ---
 2a. Install libomp
 - libomp is installed using homebrew commands
