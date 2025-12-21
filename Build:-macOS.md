@@ -56,41 +56,26 @@ git clone https://github.com/setiastro/setiastrosuitepro.git
 cd ~
 /usr/bin/git clone https://github.com/setiastro/setiastrosuitepro.git
 ```
----
 2. Setup the python virtual environment
 ```venv
 cd ~/setiastrosuitepro
 python3.12 -m venv venv
 ```
----
-2a. Append exports to the end of the venv activate script (this only need to be done one time after creating venv)
-```exports
-echo 'export NUMBA_THREADING_LAYER=omp' >> venv/bin/activate
-echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}"' >> venv/bin/activate
-```
----
-2b. Activate the python virtual environment
+3. Activate the python virtual environment
 ```activate
 . venv/bin/activate
 ```
----
-3. Install required python packages using pip
+4. Install required python packages using pip
 ```
-./venv/bin/pip3 install --upgrade pip
-./venv/bin/pip3 install -r requirements.txt
-./venv/bin/pip3 install onnxruntime
-./venv/bin/pip3 install imagecodecs
+./venv/bin/pip3 install -e .
 ```
----
-4. Run SetiAstroSuite Pro from source
+5. Run SetiAstroSuite Pro from source
 ```
 ./venv/bin/python3 setiastrosuitepro.py
 ```
 ---
 
 # Simple update script to "pull" new source changes from GitHub
-
----
 
 ## Create script (one time only)
 1. In Terminal, cd into your setiastrosuitepro directory
