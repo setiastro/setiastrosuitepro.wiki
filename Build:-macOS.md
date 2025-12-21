@@ -139,9 +139,7 @@ if [[ ! -f "venv/bin/activate" ]]; then
     echo "       python3.12 -m venv venv"
     echo "       source venv/bin/activate"
     echo "       ./venv/bin/pip3 install --upgrade pip"
-    echo "       ./venv/bin/pip3 install -r requirements.txt"
-    echo "       ./venv/bin/pip3 install onnxruntime"
-    echo "       ./venv/bin/pip3 install imagecodecs"
+    echo "       ./venv/bin/pip3 install -e .
     echo ""
     read "?Press Enter to continue..."
     exit 1
