@@ -168,17 +168,45 @@ pip install -e . --upgrade
 
 Create **`update_saspro.cmd`** in the repo root:
 
+## 8) One-click updater (recommended)
+
+Create a file named **`update_saspro.cmd`** in the repo root (same folder as `pyproject.toml`) with the contents below:
+
 ```bat
 @echo off
 setlocal
 cd /d "%~dp0"
+
+REM --- fetch + fast-forward main ---
 git fetch origin
 git switch main 2>nul || git checkout main
 git pull --ff-only
+
+REM --- ensure venv exists ---
+if not exist ".\.venv\Scripts\activate.bat" goto :no_venv
+
+REM --- activate venv ---
+call ".\.venv\Scripts\activate.bat"
+
+REM --- upgrade pip + refresh editable install (pulls updated deps too) ---
+python -m pip install --upgrade pip
 pip install -e . --upgrade
+
 echo.
-echo ✅ Updated SASpro (code + dependencies).
+echo ✅ Updated SASpro (code + Python package/dependencies) on 'main'.
 pause
+exit /b 0
+
+:no_venv
+echo [!] Missing virtual environment: ".venv"
+echo     Create it in this folder, then re-run:
+echo         python -m venv .venv
+echo         .\.venv\Scripts\activate.bat
+echo         python -m pip install --upgrade pip
+echo         pip install -e .
+echo.
+pause
+exit /b 1
 ```
 
 ---
