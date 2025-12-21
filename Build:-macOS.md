@@ -65,7 +65,7 @@ python3.12 -m venv venv
 ```activate
 . venv/bin/activate
 ```
-4. Install required python packages using pip
+4. Install required dependencies using pip
 ```
 ./venv/bin/pip3 install -e .
 ```
@@ -89,12 +89,15 @@ cat > update.sh << 'EOF'
 cd "$(dirname "$0")"
 echo "🔄 Updating SASP repository..."
 git fetch origin
-git switch main 2>/dev/null || git checkout main
-git pull --ff-only
+git switch main
+git reset --hard origin/main
+pip install -e . --upgrade
 echo ""
 echo "✅ Updated to latest SASPro on 'main'."
 read "?Press Enter to continue..."
 EOF
+
+
 ```
 3. Make the update.sh script executable
 ```make_executable
