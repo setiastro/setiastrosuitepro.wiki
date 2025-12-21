@@ -75,7 +75,7 @@ python3.12 -m venv venv
 ```
 ---
 
-# Simple update script to "pull" new source changes from GitHub
+# Update script to "pull" new source changes from GitHub
 The script has already been created and is included in the repository
  
 ## Running the update script
