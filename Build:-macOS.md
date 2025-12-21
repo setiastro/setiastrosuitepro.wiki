@@ -76,34 +76,8 @@ python3.12 -m venv venv
 ---
 
 # Simple update script to "pull" new source changes from GitHub
-
-## Create script (one time only)
-1. In Terminal, cd into your setiastrosuitepro directory
-```cd
-cd ~/setiastrosuitepro
-```
-2. Create the update script called update.sh
-```create_update.sh
-cat > update.sh << 'EOF'
-#!/bin/zsh
-cd "$(dirname "$0")"
-echo "🔄 Updating SASP repository..."
-git fetch origin
-git switch main
-git reset --hard origin/main
-pip install -e . --upgrade
-echo ""
-echo "✅ Updated to latest SASPro on 'main'."
-read "?Press Enter to continue..."
-EOF
-
-
-```
-3. Make the update.sh script executable
-```make_executable
-chmod +x update.sh
-```
-
+The script has already been created and is included in the repository
+ 
 ## Running the update script
 
 1. In Terminal, cd into your setiastrosuitepro directory
@@ -112,7 +86,7 @@ cd ~/setiastrosuitepro
 ```
 2. Execute the update.sh script.
 ```update
-./update.sh
+./update_saspro.sh
 ```
 
 ## Creating a desktop shortcut to update SASPro source
@@ -123,7 +97,7 @@ cat > ~/desktop/sas_update.command << 'EOF'
 #!/bin/zsh
 # Run the target script using a login zsh so your profile is loaded
 # Replace the path if your home directory differs
-/bin/zsh -l -c "~/setiastrosuitepro/update.sh"
+/bin/zsh -l -c "~/setiastrosuitepro/update_saspro.sh"
 # If you want Terminal to pause so you can read output, uncomment the following line:
 # read -n 1 -s -p $'Press any key to close...\n'
 EOF
