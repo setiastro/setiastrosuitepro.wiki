@@ -1,13 +1,13 @@
 ---
 
-# Build: SetiAstroSuite Pro Build instructions for macOS
+# Build: SetiAstroSuite Pro Install/Build instructions for macOS
 
 The following has been tested/verified on:
 macOS 26.0.1 (Apple silicon) and macOS 15.6.1 (Intel)
 
 ---
 
-## SAS-Pro Build instructions (15-Nov-2025) for macOS 26.0.1 Apple silicon (and newer) and macOS 15.6.1 (and newer) Intel
+## SAS-Pro Build instructions (21-Dec-2025) for macOS 26.0.1 Apple silicon (and newer) and macOS 15.6.1 (and newer) Intel
 
 The following instructions are a guide to install the requisite packages to run SetiAstroSuite Pro from its Python source located on GitHub.
 
