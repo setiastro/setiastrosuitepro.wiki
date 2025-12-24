@@ -71,6 +71,11 @@ cd ~
 cd ~/setiastrosuitepro
 python3.12 -m venv venv
 ```
+2a. Append to end of activate script (only needs to be done once after creating venv)
+```
+echo 'export NUMBA_THREADING_LAYER=omp' >> venv/bin/activate
+echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}"' >> venv/bin/activate
+```
 3. Activate the python virtual environment
 ```activate
 . venv/bin/activate
