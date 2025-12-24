@@ -28,6 +28,11 @@ brew install python@3.12
 ```pip
 python3 -m pip install --upgrade pip
 ```
+
+4. Install LLVM's OpenMP runtime library using Homebrew
+```libomp
+brew install libomp
+```
 ---
 
 ## Option 1: Install SASPro using pip
