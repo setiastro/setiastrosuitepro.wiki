@@ -50,7 +50,7 @@ setiastrosuitepro
 
 -To update from the terminal window using pip:
 ```
-pip install --update setiastrosuitepro
+pip install --upgrade setiastrosuitepro
 ```
 ---
 ## Option 2: Get the SAS Pro source from GitHub
