@@ -40,7 +40,7 @@ This is one of the simplest methods for installing SASPro.  It is synchronized t
 
 - From terminal window:
 ```pipinstall
-pip install setiastrosuitepro
+pip3 install setiastrosuitepro
 ```
 
 - To start SASPro from terminal window:
@@ -50,7 +50,7 @@ setiastrosuitepro
 
 -To update from the terminal window using pip:
 ```
-pip install --upgrade setiastrosuitepro
+pip3 install --upgrade setiastrosuitepro
 ```
 
 ### Creating a desktop shortcut to run SASPro installed with pip
