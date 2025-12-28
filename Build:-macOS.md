@@ -53,7 +53,7 @@ setiastrosuitepro
 pip install --upgrade setiastrosuitepro
 ```
 
-### Creating a desktop shortcut to run SASPro from source
+### Creating a desktop shortcut to run SASPro installed with pip
 
 1. In Terminal, copy/paste the following command as-is:
 ```shortcut
@@ -69,6 +69,24 @@ EOF
 2. Make the shortcut executable
 ```chmod
 chmod +x ~/desktop/sas_run.command
+```
+
+### Creating a desktop shortcut to update SASPro using pip
+
+1. In Terminal, copy/paste the following command as-is:
+```shortcut
+cat > ~/desktop/sas_update.command << 'EOF'
+#!/bin/zsh
+# Run the target script using a login zsh so your profile is loaded
+# Replace the path if your home directory differs
+/bin/zsh -l -c "pip3 install --upgrade setiastrosuitepro"
+# If you want Terminal to pause so you can read output, uncomment the following line:
+# read -n 1 -s -p $'Press any key to close...\n'
+EOF
+```
+2. Make the shortcut executable
+```chmod
+chmod +x ~/desktop/sas_update.command
 ```
 
 ---
