@@ -164,7 +164,7 @@ chmod +x ~/desktop/sas_update.command
 ```cd
 cd ~/setiastrosuitepro
 ```
-2. Create the to run SASPro called run_saspro.sh
+2. Create a script to run SASPro called run_saspro.sh
 ```create_run_saspro.sh
 cat > run_saspro.sh << 'EOF'
 #!/bin/zsh
