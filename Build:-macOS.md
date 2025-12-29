@@ -38,7 +38,7 @@ This is one of the simplest methods for installing SASPro.  It is synchronized t
 python3.12 -m venv ~/setiasuite-venv && source ~/setiasuite-venv/bin/activate && pip install --upgrade pip && pip install setiastrosuitepro
 ```
 
-- To start SASPro from terminal window (requires that venv is enabled):
+- To start SASPro from terminal window (requires that venv already exists):
 ```
 source ~/setiasuite-venv/bin/activate && setiastrosuitepro
 ```
