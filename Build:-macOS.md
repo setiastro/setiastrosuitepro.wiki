@@ -24,12 +24,7 @@ macOS 26.0.1 (Apple silicon) and macOS 15.6.1 (Intel)
 brew install python@3.12
 ```
 
-3. Python package installer - pip
-```pip
-python3 -m pip install --upgrade pip
-```
-
-4. Install LLVM's OpenMP runtime library using Homebrew
+3. Install LLVM's OpenMP runtime library using Homebrew
 ```libomp
 brew install libomp
 ```
