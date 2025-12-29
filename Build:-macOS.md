@@ -56,7 +56,7 @@ cat > ~/desktop/sas_run.command << 'EOF'
 #!/bin/zsh
 # Run the target script using a login zsh so your profile is loaded
 # Replace the path if your home directory differs
-/bin/zsh -l -c "setiastrosuitepro"
+/bin/zsh -l -c "source ~/setiasuite-venv/bin/activate && setiastrosuitepro"
 # If you want Terminal to pause so you can read output, uncomment the following line:
 # read -n 1 -s -p $'Press any key to close...\n'
 EOF
