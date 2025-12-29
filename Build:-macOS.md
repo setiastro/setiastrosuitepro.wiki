@@ -47,7 +47,7 @@ python3.12 -m pip install --only-binary=:all: "llvmlite>=0.42,<0.43" "numba>=0.5
 ```
 - Install SASPro using pip
 ```pipinstallsaspro
-pip install setiastrosuitepro
+pip install imagecodecs setiastrosuitepro
 ```
 
 - To start SASPro from terminal window (requires that venv already exists):
