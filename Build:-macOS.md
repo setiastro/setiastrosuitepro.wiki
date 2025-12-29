@@ -33,14 +33,20 @@ brew install libomp
 ## Option 1: Install SASPro using pip
 This is one of the simplest methods for installing SASPro.  It is synchronized to the 'main' branch of the GitHub development repository.  You won't be able to play with bleeding-edge development version using this install method.
 
-- Install using pip from terminal window:
-```pipinstall1
-python3.12 -m venv ~/setiasuite-venv && source ~/setiasuite-venv/bin/activate && pip install --upgrade pip
+- From terminal window, create python venv:
+```createvenv
+python3.12 -m venv ~/setiasuite-venv && echo 'export NUMBA_THREADING_LAYER=omp' >> ~/setiasuite-venv/bin/activate && echo 'export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib:${DYLD_LIBRARY_PATH}"' >> ~/setiasuite-venv/bin/activate
 ```
-```pipinstall_x86MacOS26.2
+- Activate python venv
+```
+source ~/setiasuite-venv/bin/activate && pip install --upgrade pip
+```
+- Special command ***only required for Intel Mac running MacOS Tahoe 26.x***
+```pipinstall_IntelMacOS26
 python3.12 -m pip install --only-binary=:all: "llvmlite>=0.42,<0.43" "numba>=0.59"
 ```
-```pipinstall2
+- Install SASPro using pip
+```pipinstallsaspro
 pip install setiastrosuitepro
 ```
 
