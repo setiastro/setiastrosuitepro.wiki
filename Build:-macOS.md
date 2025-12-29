@@ -33,19 +33,19 @@ brew install libomp
 ## Option 1: Install SASPro using pip
 This is one of the simplest methods for installing SASPro.  It is synchronized to the 'main' branch of the GitHub development repository.  You won't be able to play with bleeding-edge development version using this install method.
 
-- From terminal window:
+- Install using pip from terminal window:
 ```pipinstall
-pip3 install setiastrosuitepro
+python3.12 -m venv ~/setiasuite-venv && source ~/setiasuite-venv/bin/activate && pip install --upgrade pip && pip install setiastrosuitepro
 ```
 
-- To start SASPro from terminal window:
+- To start SASPro from terminal window (requires that venv is enabled):
 ```
-setiastrosuitepro
+source ~/setiasuite-venv/bin/activate && setiastrosuitepro
 ```
 
 -To update from the terminal window using pip:
 ```
-pip3 install --upgrade setiastrosuitepro
+source ~/setiasuite-venv/bin/activate && pip install --upgrade setiastrosuitepro
 ```
 
 ### Creating a desktop shortcut to run SASPro installed with pip
