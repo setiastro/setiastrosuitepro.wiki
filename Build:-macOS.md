@@ -43,7 +43,7 @@ python3.12 -m venv ~/setiasuite-venv && source ~/setiasuite-venv/bin/activate &&
 source ~/setiasuite-venv/bin/activate && setiastrosuitepro
 ```
 
--To update from the terminal window using pip:
+- To update from the terminal window using pip:
 ```
 source ~/setiasuite-venv/bin/activate && pip install --upgrade setiastrosuitepro
 ```
