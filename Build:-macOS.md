@@ -309,7 +309,8 @@ sudo ./install.sh
 ---
 
 
-5. Increase Open File Limits (optional)
+## Increase Open File Limits (optional)
+ - Not everyone needs to do this - only if you limitations to the number of open files during stacking
  - The default soft file open limit is 256.  If you think you might exceed this, perform the steps below
  - A reboot will be needed to apply the changes
  - Error reported from SAS Pro - "Failed to open images (memmap): [Errno 24] Too many open files."
