@@ -147,9 +147,9 @@ The script has already been created and is included in the repository - update_s
 ```cd
 cd ~/setiastrosuitepro
 ```
-2. Execute the update_saspro.sh script.
+2. Execute the update_saspro.sh script - substitute main or dev for <branch>.
 ```update
-./update_saspro.sh
+./update_saspro.sh <branch> 
 ```
 
 ## Creating a desktop shortcut to update SASPro source
