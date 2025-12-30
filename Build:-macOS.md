@@ -103,11 +103,15 @@ chmod +x ~/desktop/sas_update.command
 - This only needs to be performed once.
 ```gitclone
 cd ~
+```
+```
 git clone https://github.com/setiastro/setiastrosuitepro.git
 ```
 - For older versions of MacOS (like Sonoma 14.6.1) you may need to fully specify the git command path
 ```gitclonesonoma
 cd ~
+```
+```
 /usr/bin/git clone https://github.com/setiastro/setiastrosuitepro.git
 ```
 2. Setup the python virtual environment
