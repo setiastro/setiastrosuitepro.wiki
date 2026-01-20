@@ -172,15 +172,17 @@ Create **`update_saspro.cmd`** in the repo root:
 
 Create a file named **`update_saspro.cmd`** in the repo root (same folder as `pyproject.toml`) with the contents below:
 
-```bat
-@echo off
+```@echo off
 setlocal
 cd /d "%~dp0"
 
-REM --- fetch + fast-forward main ---
+REM --- fetch + hard reset main to match origin (DISCARDS local changes) ---
 git fetch origin
 git switch main 2>nul || git checkout main
-git pull --ff-only
+git reset --hard origin/main
+
+REM --- OPTIONAL: remove untracked files/folders too (uncomment if desired) ---
+REM git clean -fd
 
 REM --- ensure venv exists ---
 if not exist ".\.venv\Scripts\activate.bat" goto :no_venv
@@ -193,7 +195,7 @@ python -m pip install --upgrade pip
 pip install -e . --upgrade
 
 echo.
-echo ✅ Updated SASpro (code + Python package/dependencies) on 'main'.
+echo ✅ Updated SASpro (code + Python package/dependencies) on 'main' (local changes discarded).
 pause
 exit /b 0
 
@@ -207,6 +209,7 @@ echo         pip install -e .
 echo.
 pause
 exit /b 1
+
 ```
 
 ---
