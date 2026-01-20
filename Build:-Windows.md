@@ -283,7 +283,7 @@ python --version
 echo.
 
 echo Running Seti Astro Suite Pro...
-setiastrosuitepro
+python setiastrosuitepro.py
 set "rc=%ERRORLEVEL%"
 echo.
 pause
