@@ -285,6 +285,172 @@ Options:
 
 ---
 
+## Batch Processing Examples
+
+Batch processing allows you to apply Cosmic Clarity to **many images automatically** without launching the GUI.
+This is ideal for large datasets, mosaics, overnight runs, or scripted pipelines.
+
+---
+
+### Windows (PowerShell)
+
+Process **all TIFF files in a folder** using Sharpen + Denoise:
+
+```powershell
+Get-ChildItem *.tif | ForEach-Object {
+    $out = $_.BaseName + "_cc.tif"
+    .\setiastrosuitepro.exe cc both `
+        -i $_.FullName `
+        -o $out `
+        --gpu `
+        --sharpening-mode "Both" `
+        --stellar-amount 0.5 `
+        --nonstellar-amount 0.5 `
+        --denoise-luma 0.5 `
+        --denoise-color 0.5
+}
+```
+
+Disable GPU (CPU-only batch):
+
+```powershell
+Get-ChildItem *.fits | ForEach-Object {
+    $out = $_.BaseName + "_denoise.fits"
+    .\setiastrosuitepro.exe cc denoise `
+        -i $_.FullName `
+        -o $out `
+        --no-gpu `
+        --denoise-luma 0.4 `
+        --denoise-color 0.4
+}
+```
+
+---
+
+### macOS / Linux (Bash)
+
+Process all TIFF files in the current directory:
+
+```bash
+for f in *.tif; do
+  base="${f%.*}"
+  setiastrosuitepro cc both \
+    -i "$f" \
+    -o "${base}_cc.tif" \
+    --gpu \
+    --sharpening-mode "Both" \
+    --stellar-amount 0.5 \
+    --nonstellar-amount 0.5 \
+    --denoise-luma 0.5 \
+    --denoise-color 0.5
+done
+```
+
+CPU-only denoise pass:
+
+```bash
+for f in *.fits; do
+  base="${f%.*}"
+  setiastrosuitepro cc denoise \
+    -i "$f" \
+    -o "${base}_dn.fits" \
+    --no-gpu \
+    --denoise-luma 0.4 \
+    --denoise-color 0.4
+done
+```
+
+---
+
+### Recursive Batch Processing (Subfolders)
+
+Process **all TIFF files recursively**, preserving directory structure (Linux/macOS):
+
+```bash
+find . -name "*.tif" | while read f; do
+  out="${f%.tif}_cc.tif"
+  mkdir -p "$(dirname "$out")"
+  setiastrosuitepro cc both -i "$f" -o "$out" --gpu
+done
+```
+
+---
+
+### Super Resolution Batch
+
+Upscale all images by 2×:
+
+```bash
+for f in *.tif; do
+  base="${f%.*}"
+  setiastrosuitepro cc superres \
+    -i "$f" \
+    -o "${base}_sr2x.tif" \
+    --scale 2
+done
+```
+
+---
+
+### Satellite Trail Removal Batch
+
+```bash
+for f in *.fits; do
+  base="${f%.*}"
+  setiastrosuitepro cc satellite \
+    -i "$f" \
+    -o "${base}_satclean.fits" \
+    --mode full \
+    --clip-trail \
+    --sensitivity 0.10
+done
+```
+
+---
+
+### Progress and Logging
+
+During batch runs, progress is printed as:
+
+```
+PROGRESS: 0%
+PROGRESS: 25%
+PROGRESS: 50%
+PROGRESS: 75%
+PROGRESS: 100%
+```
+
+To capture logs to a file:
+
+**Windows (PowerShell)**
+
+```powershell
+.\setiastrosuitepro.exe cc both -i in.tif -o out.tif *> process.log
+```
+
+**macOS / Linux**
+
+```bash
+setiastrosuitepro cc both -i in.tif -o out.tif > process.log 2>&1
+```
+
+---
+
+### Notes for Large Batches
+
+* GPU acceleration is enabled by default (`--gpu`)
+* Use `--no-gpu` for:
+
+  * headless servers
+  * machines without CUDA / DirectML
+  * stability testing
+* Output format is inferred from filename extension
+* Metadata and WCS headers are preserved when possible
+* Mono images remain mono after processing
+
+
+---
+
 ## Supported Input / Output Formats
 
 * TIFF (`.tif`, `.tiff`)
