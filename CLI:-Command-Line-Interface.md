@@ -108,6 +108,71 @@ setiastrosuitepro cc --help
 ```bash
 setiastrosuitepro cc <command> [options]
 ```
+---
+
+## Opening Files Directly from the Command Line (Launch GUI + Auto-Open)
+
+Seti Astro Suite Pro can launch the **GUI and automatically open one or more files** by passing file paths as arguments.
+
+This works for:
+
+* **pip/Poetry installs**
+* **Frozen builds** (Windows/macOS/Linux)
+* **Development / venv** (`python -m setiastro.saspro ...`)
+
+### Examples
+
+#### Windows (pip install)
+
+```powershell
+setiastrosuitepro "C:\Users\Gaming\Downloads\my_image.fits"
+```
+
+Open multiple files:
+
+```powershell
+setiastrosuitepro "C:\path\img1.fits" "C:\path\img2.tif"
+```
+
+#### Windows (frozen .exe)
+
+```powershell
+.\setiastrosuitepro.exe "C:\Users\Gaming\Downloads\my_image.fits"
+```
+
+#### macOS (.app bundle)
+
+```bash
+/Applications/Seti\ Astro\ Suite\ Pro.app/Contents/MacOS/setiastrosuitepro "/Users/me/Downloads/my_image.fits"
+```
+
+(Optional alias)
+
+```bash
+alias setiastrosuitepro="/Applications/Seti Astro Suite Pro.app/Contents/MacOS/setiastrosuitepro"
+setiastrosuitepro "/Users/me/Downloads/my_image.fits"
+```
+
+#### Linux (binary)
+
+```bash
+./setiastrosuitepro "/home/me/data/my_image.fits"
+```
+
+---
+
+### Notes
+
+* File arguments **launch the GUI** (not the Cosmic Clarity headless CLI).
+* Files must be **valid existing paths** (typos will be ignored/skipped).
+* You can still use Cosmic Clarity headless mode via:
+
+```bash
+setiastrosuitepro cc <command> [options]
+```
+
+
+
 
 ---
 
