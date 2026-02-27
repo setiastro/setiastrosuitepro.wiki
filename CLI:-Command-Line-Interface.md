@@ -1,3 +1,4 @@
+
 # Seti Astro Suite Pro — Command Line Interface (CLI)
 
 Seti Astro Suite Pro includes a full **command-line interface (CLI)** for running Cosmic Clarity tools without launching the GUI.
@@ -29,7 +30,7 @@ When installed via `pip` or Poetry, the following commands are available:
 
 ```bash
 setiastrosuitepro
-```
+````
 
 * Launches the GUI by default
 * Can also dispatch to CLI tools
@@ -259,7 +260,7 @@ Most Cosmic Clarity commands also support tiled processing controls:
 
 ## Temporary Stretch Options
 
-**Sharpen** and **Denoise** also support temporary stretch controls for processing very linear images:
+**Sharpen**, **Denoise**, and **Both** support temporary stretch controls for processing very linear images:
 
 * `--temp-stretch` / `--no-temp-stretch` – Force temporary stretch before processing
 * `--target-median` – Target median used for the temporary stretch
@@ -281,6 +282,27 @@ cosmicclarity sharpen \
 
 ---
 
+## Aberration Removal Option
+
+**Sharpen**, **Denoise**, and **Both** can optionally run Aberration Remover first:
+
+* `--aberration-first` / `--no-aberration-first` – Run Aberration Remover before Cosmic Clarity processing
+
+This is useful when you want to clean up color fringing or optical aberration before sharpening or denoising.
+
+Example:
+
+```bash
+cosmicclarity both \
+  -i input.tif \
+  -o output.tif \
+  --aberration-first \
+  --temp-stretch \
+  --target-median 0.25
+```
+
+---
+
 ## Sharpen
 
 ```bash
@@ -290,6 +312,7 @@ cosmicclarity sharpen \
   --gpu \
   --chunk-size 256 \
   --overlap 64 \
+  --aberration-first \
   --temp-stretch \
   --target-median 0.25 \
   --sharpening-mode "Both" \
@@ -313,6 +336,7 @@ Sharpen options:
 * `--sharpen-channels-separately`
 * `--chunk-size`
 * `--overlap`
+* `--aberration-first` / `--no-aberration-first`
 * `--temp-stretch` / `--no-temp-stretch`
 * `--target-median`
 
@@ -327,6 +351,7 @@ cosmicclarity denoise \
   --gpu \
   --chunk-size 256 \
   --overlap 64 \
+  --aberration-first \
   --temp-stretch \
   --target-median 0.25 \
   --denoise-luma 0.5 \
@@ -345,6 +370,7 @@ Denoise options:
 * `--separate-channels`
 * `--chunk-size`
 * `--overlap`
+* `--aberration-first` / `--no-aberration-first`
 * `--temp-stretch` / `--no-temp-stretch`
 * `--target-median`
 
@@ -359,6 +385,7 @@ cosmicclarity both \
   --gpu \
   --chunk-size 256 \
   --overlap 64 \
+  --aberration-first \
   --temp-stretch \
   --target-median 0.25 \
   --sharpening-mode "Both" \
@@ -377,6 +404,9 @@ Options include:
 * All **Denoise** options
 * `--chunk-size`
 * `--overlap`
+* `--aberration-first` / `--no-aberration-first`
+* `--temp-stretch` / `--no-temp-stretch`
+* `--target-median`
 
 ---
 
@@ -442,6 +472,7 @@ Get-ChildItem *.tif | ForEach-Object {
         --gpu `
         --chunk-size 256 `
         --overlap 64 `
+        --aberration-first `
         --temp-stretch `
         --target-median 0.25 `
         --sharpening-mode "Both" `
@@ -483,6 +514,7 @@ for f in *.tif; do
     --gpu \
     --chunk-size 256 \
     --overlap 64 \
+    --aberration-first \
     --temp-stretch \
     --target-median 0.25 \
     --sharpening-mode "Both" \
@@ -628,5 +660,10 @@ The output format is inferred automatically from the output filename extension.
 * Mono images remain mono after processing
 * Headers and WCS metadata are preserved when possible
 * Temporary stretch options are available for sharpen and denoise workflows on linear data
+* Aberration Remover can optionally be run first for sharpen, denoise, and both workflows
 
 ---
+
+```
+
+
