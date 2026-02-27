@@ -1,5 +1,3 @@
----
-
 # Seti Astro Suite Pro — Command Line Interface (CLI)
 
 Seti Astro Suite Pro includes a full **command-line interface (CLI)** for running Cosmic Clarity tools without launching the GUI.
@@ -108,6 +106,7 @@ setiastrosuitepro cc --help
 ```bash
 setiastrosuitepro cc <command> [options]
 ```
+
 ---
 
 ## Opening Files Directly from the Command Line (Launch GUI + Auto-Open)
@@ -170,9 +169,6 @@ setiastrosuitepro "/Users/me/Downloads/my_image.fits"
 ```bash
 setiastrosuitepro cc <command> [options]
 ```
-
-
-
 
 ---
 
@@ -242,6 +238,47 @@ Every Cosmic Clarity command supports:
 * `-o`, `--output` – Output image path (required)
 * `--gpu` / `--no-gpu` – Enable or disable GPU acceleration
 
+Most Cosmic Clarity commands also support tiled processing controls:
+
+* `--chunk-size` – Tile size for chunked inference
+  Default: `256`
+* `--overlap` – Tile overlap in pixels to reduce seams
+  Default: `64`
+
+### Chunking Notes
+
+* Larger `--chunk-size` is generally faster, but uses more VRAM/RAM
+* Larger `--overlap` can reduce seams, but increases processing cost
+* Typical values:
+
+  * `--chunk-size 256 --overlap 64`
+  * `--chunk-size 384 --overlap 96`
+  * `--chunk-size 512 --overlap 128`
+
+---
+
+## Temporary Stretch Options
+
+**Sharpen** and **Denoise** also support temporary stretch controls for processing very linear images:
+
+* `--temp-stretch` / `--no-temp-stretch` – Force temporary stretch before processing
+* `--target-median` – Target median used for the temporary stretch
+  Default: `0.25`
+
+### When to use `--temp-stretch`
+
+Use this when processing very dark linear images where the AI models benefit from a temporary stretch before sharpening or denoising.
+
+Example:
+
+```bash
+cosmicclarity sharpen \
+  -i linear_input.fits \
+  -o sharpened_output.fits \
+  --temp-stretch \
+  --target-median 0.25
+```
+
 ---
 
 ## Sharpen
@@ -251,6 +288,10 @@ cosmicclarity sharpen \
   -i input.tif \
   -o output.tif \
   --gpu \
+  --chunk-size 256 \
+  --overlap 64 \
+  --temp-stretch \
+  --target-median 0.25 \
   --sharpening-mode "Both" \
   --stellar-amount 0.5 \
   --nonstellar-amount 0.5 \
@@ -270,6 +311,10 @@ Sharpen options:
 * `--nonstellar-psf`
 * `--auto-psf` / `--no-auto-psf`
 * `--sharpen-channels-separately`
+* `--chunk-size`
+* `--overlap`
+* `--temp-stretch` / `--no-temp-stretch`
+* `--target-median`
 
 ---
 
@@ -280,6 +325,10 @@ cosmicclarity denoise \
   -i input.tif \
   -o output.tif \
   --gpu \
+  --chunk-size 256 \
+  --overlap 64 \
+  --temp-stretch \
+  --target-median 0.25 \
   --denoise-luma 0.5 \
   --denoise-color 0.5 \
   --denoise-mode full
@@ -294,6 +343,10 @@ Denoise options:
   * `full`
   * `luminance`
 * `--separate-channels`
+* `--chunk-size`
+* `--overlap`
+* `--temp-stretch` / `--no-temp-stretch`
+* `--target-median`
 
 ---
 
@@ -304,6 +357,10 @@ cosmicclarity both \
   -i input.tif \
   -o output.tif \
   --gpu \
+  --chunk-size 256 \
+  --overlap 64 \
+  --temp-stretch \
+  --target-median 0.25 \
   --sharpening-mode "Both" \
   --stellar-amount 0.5 \
   --nonstellar-amount 0.5 \
@@ -314,6 +371,13 @@ cosmicclarity both \
   --denoise-mode full
 ```
 
+Options include:
+
+* All **Sharpen** options
+* All **Denoise** options
+* `--chunk-size`
+* `--overlap`
+
 ---
 
 ## Super Resolution
@@ -322,12 +386,16 @@ cosmicclarity both \
 cosmicclarity superres \
   -i input.tif \
   -o output.tif \
+  --chunk-size 256 \
+  --overlap 64 \
   --scale 2
 ```
 
 Options:
 
 * `--scale` (2, 3, or 4)
+* `--chunk-size`
+* `--overlap`
 
 ---
 
@@ -337,6 +405,8 @@ Options:
 cosmicclarity satellite \
   -i input.tif \
   -o output.tif \
+  --chunk-size 256 \
+  --overlap 64 \
   --mode full \
   --clip-trail \
   --sensitivity 0.10
@@ -347,6 +417,8 @@ Options:
 * `--mode` (`full` or `luminance`)
 * `--clip-trail` / `--no-clip-trail`
 * `--sensitivity`
+* `--chunk-size`
+* `--overlap`
 
 ---
 
@@ -368,6 +440,10 @@ Get-ChildItem *.tif | ForEach-Object {
         -i $_.FullName `
         -o $out `
         --gpu `
+        --chunk-size 256 `
+        --overlap 64 `
+        --temp-stretch `
+        --target-median 0.25 `
         --sharpening-mode "Both" `
         --stellar-amount 0.5 `
         --nonstellar-amount 0.5 `
@@ -385,6 +461,8 @@ Get-ChildItem *.fits | ForEach-Object {
         -i $_.FullName `
         -o $out `
         --no-gpu `
+        --chunk-size 256 `
+        --overlap 64 `
         --denoise-luma 0.4 `
         --denoise-color 0.4
 }
@@ -403,6 +481,10 @@ for f in *.tif; do
     -i "$f" \
     -o "${base}_cc.tif" \
     --gpu \
+    --chunk-size 256 \
+    --overlap 64 \
+    --temp-stretch \
+    --target-median 0.25 \
     --sharpening-mode "Both" \
     --stellar-amount 0.5 \
     --nonstellar-amount 0.5 \
@@ -420,6 +502,8 @@ for f in *.fits; do
     -i "$f" \
     -o "${base}_dn.fits" \
     --no-gpu \
+    --chunk-size 256 \
+    --overlap 64 \
     --denoise-luma 0.4 \
     --denoise-color 0.4
 done
@@ -435,7 +519,12 @@ Process **all TIFF files recursively**, preserving directory structure (Linux/ma
 find . -name "*.tif" | while read f; do
   out="${f%.tif}_cc.tif"
   mkdir -p "$(dirname "$out")"
-  setiastrosuitepro cc both -i "$f" -o "$out" --gpu
+  setiastrosuitepro cc both \
+    -i "$f" \
+    -o "$out" \
+    --gpu \
+    --chunk-size 256 \
+    --overlap 64
 done
 ```
 
@@ -451,6 +540,8 @@ for f in *.tif; do
   setiastrosuitepro cc superres \
     -i "$f" \
     -o "${base}_sr2x.tif" \
+    --chunk-size 256 \
+    --overlap 64 \
     --scale 2
 done
 ```
@@ -465,6 +556,8 @@ for f in *.fits; do
   setiastrosuitepro cc satellite \
     -i "$f" \
     -o "${base}_satclean.fits" \
+    --chunk-size 256 \
+    --overlap 64 \
     --mode full \
     --clip-trail \
     --sensitivity 0.10
@@ -477,7 +570,7 @@ done
 
 During batch runs, progress is printed as:
 
-```
+```text
 PROGRESS: 0%
 PROGRESS: 25%
 PROGRESS: 50%
@@ -512,14 +605,15 @@ setiastrosuitepro cc both -i in.tif -o out.tif > process.log 2>&1
 * Output format is inferred from filename extension
 * Metadata and WCS headers are preserved when possible
 * Mono images remain mono after processing
-
+* For very large images, increasing `--chunk-size` can improve speed if enough VRAM is available
+* If seams appear, increase `--overlap`
 
 ---
 
 ## Supported Input / Output Formats
 
 * TIFF (`.tif`, `.tiff`)
-* FITS (`.fits`)
+* FITS (`.fits`, `.fit`)
 * PNG / JPEG (8-bit output)
 * XISF
 
@@ -533,5 +627,6 @@ The output format is inferred automatically from the output filename extension.
 * Progress is printed as `PROGRESS: 0–100%`
 * Mono images remain mono after processing
 * Headers and WCS metadata are preserved when possible
+* Temporary stretch options are available for sharpen and denoise workflows on linear data
 
 ---
