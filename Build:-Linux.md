@@ -1,48 +1,31 @@
+---
+
 # Installing SetiAstro Suite Pro on Linux
 
-## Option 1: Standalone Desktop Install (Recommended for most users)
+## Option 1: Installer (Recommended)
 
-Download the installer from the [GitHub releases page](https://github.com/setiastro/setiastrosuitepro/releases) and run it from a terminal:
+Download the installer from the [[GitHub releases page](https://github.com/setiastro/setiastrosuitepro/releases)](https://github.com/setiastro/setiastrosuitepro/releases) and run it from a terminal:
 
 ```bash
 chmod +x install-saspro.sh
 ./install-saspro.sh
 ```
 
-This installs SASpro, adds a desktop icon, and registers it in your application library. This is the easiest option and works out of the box.
+This installs SASpro via **pipx**, adds a desktop icon, and registers it in your application library. The `setiastrosuitepro` command is exposed globally, so PixInsight and other external tools can call it directly without any venv activation.
 
-> **Fedora users:** A community-rewritten installer for Fedora 44 is available on the [SASpro Discord](https://discord.com/channels/1257377319765413961/1508487195202425053/1508487195202425053).
+If pipx isn't already installed, the installer will set it up automatically. If that fails for any reason, you can install it manually first:
+
+```bash
+sudo apt install pipx && pipx ensurepath
+```
+
+Then re-run the installer.
+
+> **Fedora users:** A community-rewritten installer for Fedora 44 is available on the [[SASpro Discord](https://discord.com/channels/1257377319765413961/1508487195202425053/1508487195202425053)](https://discord.com/channels/1257377319765413961/1508487195202425053/1508487195202425053).
 
 ---
 
-## Option 2: PixInsight Integration (pipx install)
-
-If you want to use SASpro with PixInsight's Cosmic Clarity script, the standalone installer won't work because PixInsight invokes SASpro outside of any virtual environment. You need a system-level install using pipx instead.
-
-**Install pipx if you don't have it:**
-
-```bash
-sudo apt install pipx
-pipx ensurepath
-```
-
-Then install SASpro:
-
-```bash
-pipx install setiastrosuitepro --force
-```
-
-To upgrade later:
-
-```bash
-pipx upgrade setiastrosuitepro
-```
-
-> **Why pipx and not pip?** The standalone installer creates a virtual environment and installs SASpro inside it. PixInsight's script launcher doesn't know how to activate that venv, so it can't find SASpro. pipx installs SASpro into its own isolated environment but exposes the `setiastrosuitepro` command globally, which is what PixInsight needs.
-
----
-
-## Option 3: Running from Source (GitHub clone)
+## Option 2: Running from Source (GitHub clone)
 
 This is similar to the Windows developer setup. You will need Python 3.12 or newer and git.
 
@@ -92,4 +75,6 @@ For PixInsight integration from source, set the launcher mode in the Cosmic Clar
 ## Notes
 
 - Python 3.12 or newer is required. Ubuntu 26 ships Python 3.14 by default which works fine.
-- Linux support is more limited compared to Windows and macOS. If you run into issues, the [Discord](https://discord.gg/PZpVFpjhfK) is the best place to ask.
+- Linux support is more limited compared to Windows and macOS. If you run into issues, the [[Discord](https://discord.gg/PZpVFpjhfK)](https://discord.gg/PZpVFpjhfK) is the best place to ask.
+
+---
