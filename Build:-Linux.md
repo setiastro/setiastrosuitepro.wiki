@@ -21,7 +21,7 @@ sudo apt install pipx && pipx ensurepath
 
 Then re-run the installer.
 
-> **Fedora users:** A community-rewritten installer for Fedora 44 is available on the [[SASpro Discord](https://discord.com/channels/1257377319765413961/1508487195202425053/1508487195202425053)](https://discord.com/channels/1257377319765413961/1508487195202425053/1508487195202425053).
+> **Fedora users:** A community-rewritten installer for Fedora 44 is available on the [[SASpro Discord](https://discord.com/channels/1257377319765413961/1510859989072347258)](https://discord.com/channels/1257377319765413961/1510859989072347258).
 
 ---
 
