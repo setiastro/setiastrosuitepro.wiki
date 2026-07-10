@@ -3,9 +3,9 @@
 <p><strong>No-QE-curve color calibration.</strong> SSSC calibrates the color of your image using the stars already in it — compared against real measured spectra from the Gaia space mission — <strong>without ever asking you for a sensor QE curve</strong>.</p>
 <p>Traditional tools (SPCC-style) need you to pick your camera's quantum efficiency curve from a list. The problem: those curves are marketing material. They're measured at room temperature on a bare sensor die, and they know nothing about your AR coating, your telescope's mirrors, your flattener, or your sky. SSSC flips the problem around: instead of <em>assuming</em> your system's response, it <strong>solves for it</strong> from your own data. The only curves you supply are your <strong>filter curves</strong> — the one thing manufacturers actually measure well.</p>
 <p>This is the same calibration philosophy the Gaia mission uses internally to calibrate nearly two billion stars — pointed at <em>your</em> camera instead.</p>
-📄 **[SSSC White Paper (PDF)](https://www.setiastro.com/s/Spectrophotometric-Standard-Star-Calibration.pdf)** — full technical details, mathematical derivations, and references.
+<p>📄 <strong><a href="https://www.setiastro.com/s/Spectrophotometric-Standard-Star-Calibration.pdf">SSSC White Paper (PDF)</a></strong> — full technical details, mathematical derivations, and references.</p>
 
-<p>Code: <code>[sssc.py](https://raw.githubusercontent.com/setiastro/setiastrosuitepro/refs/heads/main/src/setiastro/saspro/sssc.py)</code></p>
+<p>Code: <code><a href="https://raw.githubusercontent.com/setiastro/setiastrosuitepro/refs/heads/main/src/setiastro/saspro/sssc.py">sssc.py</a></code></p>
 <hr>
 <h2>The core idea</h2>
 <p>For every calibrator star, Gaia has measured a real spectrum (~330–1050 nm). SSSC pushes those spectra through your filter curves and asks:</p>
