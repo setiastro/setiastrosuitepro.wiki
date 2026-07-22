@@ -1,286 +1,173 @@
-# Perfect Palette Picker
+<html><body>
+<!--StartFragment--><html><head></head><body><h1>Perfect Palette Picker</h1>
+<p>The <strong>Perfect Palette Picker (PPP)</strong> in Seti Astro Suite Pro is your "try every narrowband palette in a few seconds" tool. It loads Ha / O III / S II (or OSC splits), auto-stretches if needed, builds a full gallery of palette variants as live thumbnails, and lets you pick, preview, zoom, fine-tune, and finally <strong>push</strong> the one you like into SASpro as a new document.</p>
+<p>This page includes the <strong>full Foraxx math</strong> and credits <strong>thecoldestnights</strong> for their write-up of dynamic narrowband combinations, which inspired the version we ship. See their article here:
+👉 <a href="https://thecoldestnights.com/2020/06/pixinsight-dynamic-narrowband-combinations-with-pixelmath/">https://thecoldestnights.com/2020/06/pixinsight-dynamic-narrowband-combinations-with-pixelmath/</a></p>
+<hr>
+<h2>1. What it does</h2>
+<ul>
+<li>Load <strong>Ha</strong>, <strong>O III</strong>, <strong>S II</strong>, and/or <strong>OSC1 / OSC2</strong>.</li>
+<li>Optionally <strong>stretch</strong> the inputs first (so linear data previews nicely).</li>
+<li><strong>Synthesize</strong> missing channels from OSC:
+<ul>
+<li>OSC1 → R≈Ha, (G,B)≈O III</li>
+<li>OSC2 → R≈S II, (G,B)≈O III</li>
+</ul>
+</li>
+<li>Build an <strong>18-palette gallery</strong> covering every Ha/O III/S II permutation and bicolor pairing, plus the Realistic blends, the self-switching <strong>Foraxx</strong>, and the new <strong>Dynamic Inverse</strong>.</li>
+<li>Let you <strong>click a palette → preview full size → fine-tune Ha/O III/S II levels → push to a new view</strong>.</li>
+</ul>
+<hr>
+<h2>2. Inputs</h2>
+<p>Left panel:</p>
+<ul>
+<li><strong>Load Ha…</strong></li>
+<li><strong>Load OIII…</strong></li>
+<li><strong>Load SII…</strong></li>
+<li><strong>Load OSC1 (Ha/OIII)…</strong></li>
+<li><strong>Load OSC2 (SII/OIII)…</strong></li>
+</ul>
+<p>Each can come <strong>From View</strong> (an open SASpro document) or <strong>From File</strong> (<code>.tif/.fits/.xisf/.png</code> via the legacy loader).</p>
+<p>Mono narrowband inputs are forced to mono; OSC inputs are treated as RGB and then split into their pseudo-narrowband channels.</p>
+<p>You only need <strong>O III plus at least one of Ha or S II</strong> to build palettes. Where a palette calls for a channel you didn't load, PPP substitutes the one you did (Ha stands in for missing S II and vice versa), so every thumbnail still renders.</p>
+<hr>
+<h2>3. Linear input toggle</h2>
+<p><strong><code>Linear input (apply statistical stretch before build)</code></strong></p>
+<p>When ON (default):</p>
+<ul>
+<li>Each loaded channel gets the SASpro statistical stretch (<code>target_median=0.25</code>) before palette construction.</li>
+<li>That makes every thumbnail useful even for <strong>linear</strong> data.</li>
+</ul>
+<p>When OFF:</p>
+<ul>
+<li>Your data is used as-is (you handle the stretch yourself).</li>
+</ul>
+<p>Toggling this rebuilds the stretch cache for all currently loaded channels, so you can flip it after loading without reloading anything.</p>
+<hr>
+<h2>4. The palette gallery</h2>
+<p>Clicking <strong>Create Palettes</strong> renders every palette as a labelled thumbnail in the <strong>Palette Gallery</strong> — a separate, non-modal window that opens alongside PPP. Because it's its own window you can move it to a second monitor, resize it, and leave it open while you work.</p>
+<ul>
+<li><strong>Show Palette Gallery</strong> (left panel) toggles the window open and closed.</li>
+<li>The gallery remembers its <strong>position and size</strong> between sessions, and whether it was open or closed when you last quit.</li>
+<li>Clicking any thumbnail selects that palette (its label turns green), builds it at full resolution, and shows it in the main preview.</li>
+</ul>
+<p>The gallery lays out <strong>18 palettes</strong> in a 3×6 grid.</p>
+<h3>4.1 Full permutations (R,G,B)</h3>
+<p>All six orderings of the three emission lines:</p>
 
-The **Perfect Palette Picker** in Seti Astro Suite is your “try every narrowband palette in 10 seconds” tool. It loads Ha / O III / S II (or even OSC splits), auto-stretches if needed, builds 12 palette variants, and lets you pick, preview, zoom, and finally **push** the one you like into SAS as a new document.
+Palette | R | G | B
+-- | -- | -- | --
+SHO | S II | Ha | O III
+HSO | Ha | S II | O III
+HOS | Ha | O III | S II
+OSH | O III | S II | Ha
+OHS | O III | Ha | S II
+SOH | S II | O III | Ha
 
-This page adds the **full Foraxx math** and credits **thecoldestnights** for their excellent write-up of dynamic narrowband combinations, which inspired the version we ship. See their article here:
-👉 [https://thecoldestnights.com/2020/06/pixinsight-dynamic-narrowband-combinations-with-pixelmath/](https://thecoldestnights.com/2020/06/pixinsight-dynamic-narrowband-combinations-with-pixelmath/)
 
----
-
-## 1. What it does
-
-* Load **Ha**, **O III**, **S II**, and/or **OSC1 / OSC2**.
-* Optionally **stretch** the inputs first (so linear data previews nicely).
-* **Synthesize** missing channels from OSC:
-
-  * OSC1 → R≈Ha, (G,B)≈O III
-  * OSC2 → R≈S II, (G,B)≈O III
-* Build a **4×3 grid** of palettes:
-
-  * SHO, HOO, HSO, HOS, OSS, OHH, OSH, OHS, HSS
-  * **Realistic1, Realistic2**
-  * **Foraxx** (SAS flavor)
-* Let you **click a palette → preview full size → fine-tune Ha/O III/S II levels → push to new view**.
-
----
-
-## 2. Inputs
-
-Left panel:
-
-* **Load Ha…**
-* **Load OIII…**
-* **Load SII…**
-* **Load OSC1 (Ha/OIII)…**
-* **Load OSC2 (SII/OIII)…**
-
-Each can come **From View** (open SAS doc) or **From File** (`.tif/.fits/.xisf/.png` via the legacy loader).
-
-Mono NB inputs are forced to mono; OSC inputs are treated as RGB and then split.
-
----
-
-## 3. Linear input toggle
-
-**`Linear input (apply statistical stretch before build)`**
-When ON (default):
-
-* Each loaded channel gets your SAS statistical stretch (`target_median=0.25`) before palette construction.
-* That makes all 12 thumbnails useful even for **linear** data.
-
-When OFF:
-
-* We use your data as-is (you handle the stretch).
-
----
-
-## 4. Palette list (built-ins)
-
-The tool defines these 12:
-
-1. `SHO` → (S II, Ha, O III)
-2. `HOO` → (Ha, O III, O III)
-3. `HSO` → (Ha, S II, O III)
-4. `HOS` → (Ha, O III, S II)
-5. `OSS` → (O III, S II, S II)
-6. `OHH` → (O III, Ha, Ha)
-7. `OSH` → (O III, S II, Ha)
-8. `OHS` → (O III, Ha, S II)
-9. `HSS` → (Ha, S II, S II)
-10. **Realistic1**
-11. **Realistic2**
-12. **Foraxx** (SAS flavor, based on thecoldestnights’ breakdown)
-
-The first 9 are just permutations of Ha/O/S.
-
----
-
-## 5. Realistic blends (quick recap)
-
-### 5.1 Realistic1
-
-```text
-R = (Ha + SII)/2       (or just Ha if SII is missing)
+<h3>4.3 Realistic blends</h3>
+<p><strong>Realistic1</strong></p>
+<pre><code class="language-text">R = (Ha + SII)/2       (or just Ha if SII is missing)
 G = 0.3*Ha + 0.7*OIII
 B = 0.9*OIII + 0.1*Ha
-```
-
-Soft, Ha-forward reds, O III-forward greens/blues.
-
-### 5.2 Realistic2
-
-```text
-R = 0.7*Ha + 0.3*SII
+</code></pre>
+<p>Soft, Ha-forward reds with O III-forward greens/blues.</p>
+<p><strong>Realistic2</strong></p>
+<pre><code class="language-text">R = 0.7*Ha + 0.3*SII
 G = 0.3*SII + 0.7*OIII
 B = OIII
-```
+</code></pre>
+<p>Still narrowband-like, but less "pure SHO."</p>
+<h3>4.4 Dynamic palettes</h3>
+<ul>
+<li><strong>Foraxx</strong> — the dynamic narrowband combination (see §6). It now <strong>switches automatically</strong> between a bicolor (Ha + O III) and tricolor (Ha + O III + S II) form depending on what you actually loaded — there's no separate bicolor option to pick.</li>
+<li><strong>Dynamic Inverse</strong> — a new SASpro palette that uses the <em>absence</em> of one line to weight another (see §7).</li>
+</ul>
+<hr>
+<h2>5. Selecting, previewing, and pushing</h2>
+<ol>
+<li>Load your channels.</li>
+<li>Click <strong>Create Palettes</strong> to populate the gallery.</li>
+<li>Click a palette thumbnail — it renders full-size in the main preview.</li>
+<li>Zoom and pan the preview: mouse wheel (or Ctrl+wheel) zooms at the cursor, click-drag pans, and the zoom toolbar has in / out / fit.</li>
+<li>Click <strong>Push Final to New View</strong>.</li>
+</ol>
+<p>Pushing opens the <strong>Adjust Palette Intensities</strong> dialog first: independent Ha / O III / S II intensity sliders (0–200%) with a live, debounced preview. Adjust to taste, then <strong>Accept</strong> to send the result into SASpro as a new document (or <strong>Reset</strong> / <strong>Discard</strong>). If no DocManager is available, PPP falls back to opening the result in a standalone viewer so you never lose the image.</p>
+<hr>
+<h2>6. The Foraxx math</h2>
+<p>The version PPP ships follows the same idea as the Foraxx / dynamic NB approach documented by <strong>thecoldestnights</strong>:</p>
+<blockquote>
+<p><strong>Let O III drive the blend</strong> between Ha and S II for the red channel, use a <strong>non-linear Ha–O III mix</strong> for green, and keep O III as blue.</p>
+</blockquote>
+<h3>6.1 Symbols</h3>
+<ul>
+<li><code>H</code> = Ha, <code>O</code> = O III, <code>S</code> = S II — all normalized to <code>[0,1]</code>, computed in float32.</li>
+<li>The signature non-linear weight is the gate <code>gate(x) = x^(1 - x)</code>.</li>
+</ul>
+<h3>6.2 The gate</h3>
+<p><code>gate(x) = x^(1 - x)</code> on <code>[0,1]</code>:</p>
+<ul>
+<li>For <code>x ≈ 0</code> → <code>gate → 0</code> → favor the <strong>second</strong> term of a blend.</li>
+<li>For <code>x ≈ 1</code> → <code>gate → 1</code> → favor the <strong>first</strong> term.</li>
+<li>For intermediate <code>x</code> → a smooth, curved transition rather than a linear fade.</li>
+</ul>
+<p>Because every Foraxx channel is a convex blend <code>gate·A + (1-gate)·B</code> of two <code>[0,1]</code> inputs with a <code>[0,1]</code> weight, the output is <strong>always in <code>[0,1]</code></strong> — no clipping artifacts.</p>
+<h3>6.3 Tricolor Foraxx (Ha + O III + S II)</h3>
+<pre><code class="language-text">Wr = gate(O)          # O III steers the red blend
+R  = Wr*S + (1 - Wr)*H
 
-Still NB-like, but less “pure SHO”.
+T  = H * O
+Wg = gate(T)
+G  = Wg*H + (1 - Wg)*O
 
----
+B  = O
+</code></pre>
+<p>Cleanly:</p>
+<ul>
+<li><strong>Red</strong> fades between S II and Ha according to O III.</li>
+<li><strong>Green</strong> is a non-linear Ha↔O III mix, strongest where both are present.</li>
+<li><strong>Blue</strong> is O III.</li>
+</ul>
+<h3>6.4 Bicolor Foraxx (Ha + O III only)</h3>
+<p>When no real S II is loaded, Foraxx automatically uses the two-channel form so you still get that curvy Foraxx green:</p>
+<pre><code class="language-text">R = H
+B = O
+T = H * O
+W = gate(T)
+G = W*H + (1 - W)*O
+</code></pre>
+<h3>6.5 How the switch is decided</h3>
+<p>Foraxx checks whether S II was <strong>actually loaded</strong> — not whether S II happens to be non-empty after substitution. If you loaded Ha + O III, you get bicolor Foraxx; if you loaded all three, you get tricolor. (Note that "present" means <em>loaded</em>, so a blank or junk S II frame will still route you to the tricolor path.)</p>
+<hr>
+<h2>7. Dynamic Inverse</h2>
+<p><strong>Dynamic Inverse</strong> extends the Foraxx idea of cross-dependency — where one channel's math depends on <em>another</em> line — by weighting channels using the <strong>absence</strong> of a line rather than only its presence. As with Foraxx, every channel is a convex blend of <code>[0,1]</code> values with a <code>[0,1]</code> weight, so results stay in gamut.</p>
+<pre><code class="language-text"># S, O, H below are the three loaded lines routed into the roles used by the blend
+tO = 1 - O
+R  = tO*H + (1 - tO)*S     # one line fills O III voids, the other fills O III-rich zones
 
-## 6. The Foraxx bit (the fun part)
+tH = gate(1 - H)
+G  = (1 - tH)*H + tH*O     # O III fills the gaps where the gating line is absent
 
-This is the part you wanted spelled out.
-
-The version we ship in **Perfect Palette Picker** follows the same *idea* as the Foraxx/Dynamic NB approach shown by **thecoldestnights**, i.e.:
-
-> **Let O III drive the blend** between Ha and S II for the red channel, and use a **non-linear Ha–O III mix** for green, with O III staying blue.
-
-Their post walks through how to use **non-linear weights** so that:
-
-* O III-heavy areas push you toward teal/cyan,
-* Ha-heavy areas keep the nebula warm,
-* and S II can be merged in a controlled way.
-  👉 credit: **thecoldestnights** for laying it out so clearly.
-
-### 6.1 Symbols we’ll use
-
-Let’s name the channels:
-
-* ( H ) = Ha (normalized to ([0,1]))
-* ( O ) = O III (normalized to ([0,1]))
-* ( S ) = S II (normalized to ([0,1])) — can be missing
-* All math is done in float32
-
-### 6.2 Classic Foraxx-style idea
-
-A very common Foraxx-style mapping (thecoldestnights style) looks like:
-
-1. **Blue** is just O III:
-   [
-   B = O
-   ]
-
-2. **Green** is a *non-linear* blend between Ha and O III. A popular trick is:
-
-   * define a “blend strength”
-     [
-     T = H \cdot O
-     ]
-     (so where both Ha and O III are strong, T is high)
-   * build a *non-linear weight* from T, like
-     [
-     W_g = T^{(1 - T)}
-     ]
-     This is the “cool Foraxx-looking” piece: (x^{1-x}) gives a nice smooth transition.
-   * then mix Ha and O III:
-     [
-     G = W_g \cdot H + (1 - W_g) \cdot O
-     ]
-
-3. **Red** uses O III to choose between Ha and S II:
-
-   * build a weight from O III,
-     [
-     W_r = O^{(1 - O)}
-     ]
-   * and use it to fade between S II and Ha:
-     [
-     R = W_r \cdot S + (1 - W_r) \cdot H
-     ]
-
-So the Foraxx “shape” is basically:
-**blue = O**, **green = Ha↔O non-linear mix**, **red = S↔Ha non-linear mix, steered by O**.
-
-That’s exactly the spirit in your code.
-
----
-
-## 7. SAS flavor vs “ideal” Foraxx
-
-In **your code** (`_map_channels_or_special`), the Foraxx branch does two cases.
-
-### 7.1 Case A — only Ha and O III loaded
-
-```python
-if ha is not None and oo is not None and si is None:
-    r = ha
-    b = oo
-    t = ha * oo
-    g = (t**(1 - t))*ha + (1 - (t**(1 - t)))*oo
-```
-
-Written as math:
-
-* ( R = H )
-* ( B = O )
-* Let ( T = H \cdot O )
-* Let ( W = T^{(1 - T)} )
-* Then
-  [
-  G = W \cdot H + (1 - W)\cdot O
-  ]
-
-So this is the “2-channel” Foraxx: you still get that **curvy Foraxx green** even without S II.
-
-### 7.2 Case B — Ha, O III, **and** S II loaded
-
-```python
-t  = np.clip(oo, 1e-6, 1.0)**(1 - np.clip(oo, 1e-6, 1.0))
-r  = t*si + (1 - t)*ha
-t2 = ha * oo
-g  = (t2**(1 - t2))*ha + (1 - (t2**(1 - t2)))*oo
-b  = oo
-```
-
-Let’s write that cleanly.
-
-1. Define
-   [
-   O_c = \text{clip}(O, \epsilon, 1) \quad (\epsilon = 10^{-6})
-   ]
-   [
-   W_r = O_c^{(1 - O_c)}
-   ]
-   Then
-   [
-   R = W_r \cdot S + (1 - W_r)\cdot H
-   ]
-   i.e. **red fades between S II and Ha according to O III**.
-
-2. Define
-   [
-   T = H \cdot O
-   ]
-   [
-   W_g = T^{(1 - T)}
-   ]
-   Then
-   [
-   G = W_g \cdot H + (1 - W_g)\cdot O
-   ]
-
-3. And
-   [
-   B = O
-   ]
-
-So the SAS Foraxx is:
-
-[
-\boxed{
-\begin{aligned}
-W_r &= O^{(1 - O)} \
-R   &= W_r S + (1 - W_r) H \
-T   &= H \cdot O \
-W_g &= T^{(1 - T)} \
-G   &= W_g H + (1 - W_g) O \
-B   &= O
-\end{aligned}
-}
-]
-
-This is exactly the kind of non-linear narrowband combo **thecoldestnights** laid out — just written to be robust in Python (clipping, per-pixel powers, etc.).
-
----
-
-## 8. Where the non-linearity comes from
-
-That power term (x^{1-x}) is the signature here:
-
-* For (x \approx 0): (x^{1-x} \to 0) → favor the **second** term (O III)
-* For (x \approx 1): (x^{1-x} \to 1) → favor the **first** term (Ha or S II)
-* For intermediate (x): you get a **smooth, curved blend** instead of a boring linear fade
-
-That’s why Foraxx colors “pop” differently from plain PixelMath like `R=Ha`, `G=OIII`, `B=OIII`.
-
----
-
-## 9. Shout-out
-
-> **Shout-out:** this whole dynamic NB / Foraxx-style approach is thanks to people like **thecoldestnights**, who documented the idea and the PixelMath structure so clearly here:
-> [https://thecoldestnights.com/2020/06/pixinsight-dynamic-narrowband-combinations-with-pixelmath/](https://thecoldestnights.com/2020/06/pixinsight-dynamic-narrowband-combinations-with-pixelmath/)
-> Perfect Palette Picker just bakes that workflow into a GUI, adds OSC synth, auto-stretch, zoom/pan, and 1-click “push to view.”
-
----
-
-## 10. Using it in SAS
-
-1. Load your channels
-2. Click **Create Palettes**
-3. Click **Foraxx** in the 4×3 grid
-4. If it looks a little Ha-heavy or S II-heavy → **Push Final to New View** → in the adjust dialog, move the Ha/O III/S II sliders
-5. Accept → new SAS document → save / curves / halos / signatures
-
-You now have a **repeatable Foraxx** inside SAS.
+B  = tH*O + (1 - tH)*(0.5*O)   # O III, biased into the gated line's empty regions
+</code></pre>
+<p>The result: emission structures that occupy <em>different</em> lines get pushed toward <em>different</em> hues, because each channel is steered by where another line <strong>isn't</strong>. On typical tri-band data this reads as stronger spatial separation between the Ha, O III, and S II structures than a straight permutation gives.</p>
+<hr>
+<h2>8. Shout-out</h2>
+<blockquote>
+<p>This whole dynamic NB / Foraxx-style approach is thanks to people like <strong>thecoldestnights</strong>, who documented the idea and the PixelMath structure so clearly here:
+<a href="https://thecoldestnights.com/2020/06/pixinsight-dynamic-narrowband-combinations-with-pixelmath/">https://thecoldestnights.com/2020/06/pixinsight-dynamic-narrowband-combinations-with-pixelmath/</a>
+Perfect Palette Picker bakes that workflow into a GUI, adds OSC synthesis, auto-stretch, zoom/pan, a popout gallery, per-line intensity tuning, and one-click "push to view."</p>
+</blockquote>
+<hr>
+<h2>9. Quick workflow recap</h2>
+<ol>
+<li>Load your channels (Ha / O III / S II, or OSC1 / OSC2).</li>
+<li>Leave <strong>Linear input</strong> on for linear data; turn it off if you've already stretched.</li>
+<li>Click <strong>Create Palettes</strong>.</li>
+<li>Browse the <strong>Palette Gallery</strong> — drag it to a second monitor if you like.</li>
+<li>Click a palette to preview it full-size; zoom and pan to inspect.</li>
+<li><strong>Push Final to New View</strong>, fine-tune the Ha / O III / S II sliders, and <strong>Accept</strong>.</li>
+<li>Your chosen palette lands in SASpro as a new document — ready for curves, star work, and signatures.</li>
+</ol></body></html><!--EndFragment-->
+</body>
+</html>
