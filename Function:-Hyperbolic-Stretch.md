@@ -43,60 +43,69 @@ spinbox stay in sync either way.
 
 # Universal Hyperbolic Stretch
 
-SASpro's own hyperbolic family. Its defining property is that **α acts directly
-on the local slope at the symmetry point** — you set how hard the curve bends
-exactly where you placed the pivot, and β decides how that bend is split
-between shadows and highlights.
+SASpro's own hyperbolic family. Its defining property is that $`\alpha`$ acts
+directly on the local slope at the symmetry point — you set how hard the curve
+bends exactly where you placed the pivot, and $`\beta`$ decides how that bend is
+split between shadows and highlights.
 
 ## The curve (math)
 
 **Base hyperbolic form (left half):**
+
 ```math
-H_{\alpha,\beta}(u)=\frac{u^{\alpha}}{u^{\alpha}+\beta\,(1-u)^{\alpha}},\qquad u\in[0,1],\ \alpha>0,\ \beta>0
+H_{\alpha,\beta}(u)=\frac{u^{\alpha}}{u^{\alpha}+\beta\,(1-u)^{\alpha}},
+\qquad u\in[0,1],\ \alpha>0,\ \beta>0
 ```
 
-**Mirrored form (right half):** replace (\beta) with (\beta^{-1}):
+**Mirrored form (right half):** replace $`\beta`$ with $`\beta^{-1}`$:
+
 ```math
 \tilde{H}_{\alpha,\beta}(u)=\frac{u^{\alpha}}{u^{\alpha}+\beta^{-1}\,(1-u)^{\alpha}}
 ```
 
-Let the **pivot** be (u_*\in(0,1)). We remap the domain so that the left half
-([0,\tfrac12]) spans ([0,u_*]) and the right half ([\tfrac12,1]) spans
-([u_*,1]):
+Let the **pivot** be $`u_* \in (0,1)`$. We remap the domain so that the left
+half $`[0,\tfrac12]`$ spans $`[0,u_*]`$ and the right half $`[\tfrac12,1]`$
+spans $`[u_*,1]`$:
+
 ```math
 u_p(u)=
 \begin{cases}
-2\,u_\*\,u, & u\le \tfrac12,\\[4pt]
-u_\*+2(1-u_\*)(u-\tfrac12), & u>\tfrac12.
+2\,u_*\,u, & u\le \tfrac12 \\
+u_*+2(1-u_*)\left(u-\tfrac12\right), & u>\tfrac12
 \end{cases}
 ```
 
 We also scale the outputs so the curve passes smoothly through the pivot.
-Define the mid-values (m_L=H_{\alpha,\beta}(\tfrac12)) and
-(m_R=\tilde{H}_{\alpha,\beta}(\tfrac12)). The **piecewise curve** before
-protection and γ is:
+Define the mid-values $`m_L=H_{\alpha,\beta}(\tfrac12)`$ and
+$`m_R=\tilde{H}_{\alpha,\beta}(\tfrac12)`$. The **piecewise curve** before
+protection and $`\gamma`$ is:
+
 ```math
 v_p(u)=
 \begin{cases}
-\dfrac{u_\*}{\max(m_L,\varepsilon)}\,H_{\alpha,\beta}(u), & u\le \tfrac12,\\[10pt]
-u_\*+\dfrac{1-u_\*}{\max(1-m_R,\varepsilon)}\Big(\tilde{H}_{\alpha,\beta}(u)-m_R\Big), & u>\tfrac12,
+\dfrac{u_*}{\max(m_L,\varepsilon)}\,H_{\alpha,\beta}(u), & u\le \tfrac12 \\[10pt]
+u_*+\dfrac{1-u_*}{\max(1-m_R,\varepsilon)}\left(\tilde{H}_{\alpha,\beta}(u)-m_R\right), & u>\tfrac12
 \end{cases}
-\quad \varepsilon>0.
 ```
 
-**LP/HP protection** (blend toward identity on each side of the pivot), with
-(0\le \mathrm{LP},\mathrm{HP}\le 1):
+with $`\varepsilon>0`$.
+
+**LP/HP protection** blends toward identity on each side of the pivot, with
+$`0\le \mathrm{LP},\mathrm{HP}\le 1`$:
+
 ```math
-v_{p,\text{prot}}(u)=
+v_{p,\mathrm{prot}}(u)=
 \begin{cases}
-(1-\mathrm{LP})\,v_p(u)+\mathrm{LP}\,u_p(u), & u_p(u)\le u_\*,\\[4pt]
-(1-\mathrm{HP})\,v_p(u)+\mathrm{HP}\,u_p(u), & u_p(u)\ge u_\*.
+(1-\mathrm{LP})\,v_p(u)+\mathrm{LP}\,u_p(u), & u_p(u)\le u_* \\
+(1-\mathrm{HP})\,v_p(u)+\mathrm{HP}\,u_p(u), & u_p(u)\ge u_*
 \end{cases}
 ```
 
-**γ lift** (power-law in output):
+**$`\gamma`$ lift** (power-law in output):
+
 ```math
-f(u)=\big(\,\mathrm{clip}(v_{p,\text{prot}}(u),0,1)\,\big)^{1/\gamma},\qquad \gamma>0.
+f(u)=\Big(\mathrm{clip}\big(v_{p,\mathrm{prot}}(u),0,1\big)\Big)^{1/\gamma},
+\qquad \gamma>0
 ```
 
 Finally, the curve is **monotonicized** (non-decreasing) and LUT-applied to the
@@ -108,7 +117,7 @@ chosen channel.
 * **γ:** output power-law lift
 * **LP / HP:** protection (blend-back) for **L**ow (left of pivot) / **H**igh
   (right of pivot)
-* **SP:** the pivot (u_*)
+* **SP:** the pivot $`u_*`$
 
 Lower **β** favors shadows; higher **β** favors highlights around the pivot.
 
@@ -130,41 +139,45 @@ without flattening stellar cores.
 ## The curve (math)
 
 Everything is measured outward from the symmetry point. Write
-(t=\lvert x-\mathrm{SP}\rvert), and let (D) be the stretch amount and (b) the
-local stretch intensity. The kernel integral is:
+$`t=\lvert x-\mathrm{SP}\rvert`$, and let $`D`$ be the stretch amount and $`b`$
+the local stretch intensity. The kernel integral is:
 
 ```math
 g(t)=
 \begin{cases}
-1-\big(1+D\,b\,t\big)^{-1/b}, & b>0 \quad\text{(hyperbolic)}\\[6pt]
-1-e^{-D t}, & b=0 \quad\text{(exponential)}\\[6pt]
-\ln\!\big(1+D t\big), & b=-1 \quad\text{(logarithmic)}\\[6pt]
-\dfrac{\big(1+D B t\big)^{(B-1)/B}-1}{B-1},\quad B=-b, & b<0
+1-\left(1+D\,b\,t\right)^{-1/b}, & b>0 \quad \text{(hyperbolic)} \\[6pt]
+1-e^{-Dt}, & b=0 \quad \text{(exponential)} \\[6pt]
+\ln\left(1+Dt\right), & b=-1 \quad \text{(logarithmic)} \\[6pt]
+\dfrac{\left(1+DBt\right)^{(B-1)/B}-1}{B-1}, \quad B=-b, & b<0
 \end{cases}
 ```
 
-(g) is increasing with (g(0)=0), so the transform is its **odd extension**
+$`g`$ is increasing with $`g(0)=0`$, so the transform is its **odd extension**
 about the pivot:
+
 ```math
-G(x)=\operatorname{sgn}(x-\mathrm{SP})\;g\big(\lvert x-\mathrm{SP}\rvert\big)
+G(x)=\mathrm{sgn}\left(x-\mathrm{SP}\right)\,g\!\left(\lvert x-\mathrm{SP}\rvert\right)
 ```
 
-**Shadow and highlight protection** replace (G) with its own tangent line
-outside ([\mathrm{LP},\mathrm{HP}]):
+**Shadow and highlight protection** replace $`G`$ with its own tangent line
+outside $`[\mathrm{LP},\mathrm{HP}]`$:
+
 ```math
 G(x)=
 \begin{cases}
--g(\mathrm{SP}-\mathrm{LP})+g'(\mathrm{SP}-\mathrm{LP})\,(x-\mathrm{LP}), & x<\mathrm{LP}\\[4pt]
-\;\;\,g(\mathrm{HP}-\mathrm{SP})+g'(\mathrm{HP}-\mathrm{SP})\,(x-\mathrm{HP}), & x>\mathrm{HP}
+-g(\mathrm{SP}-\mathrm{LP})+g'(\mathrm{SP}-\mathrm{LP})\,(x-\mathrm{LP}), & x<\mathrm{LP} \\[4pt]
+\ \ \ g(\mathrm{HP}-\mathrm{SP})+g'(\mathrm{HP}-\mathrm{SP})\,(x-\mathrm{HP}), & x>\mathrm{HP}
 \end{cases}
 ```
 
 The **black point** is applied first, before anything else:
+
 ```math
-x \leftarrow \max\!\Big(0,\ \frac{x-\mathrm{BP}}{1-\mathrm{BP}}\Big)
+x \leftarrow \max\left(0,\ \frac{x-\mathrm{BP}}{1-\mathrm{BP}}\right)
 ```
 
 and the result is finally rescaled so the endpoints are pinned:
+
 ```math
 f(x)=\frac{G(x)-G(0)}{G(1)-G(0)}
 ```
@@ -174,7 +187,7 @@ stretch modes.
 
 ## Controls
 
-* **D:** stretch factor, entered as (\ln(D+1)) so the slider stays useful
+* **D:** stretch factor, entered as $`\ln(D+1)`$ so the slider stays useful
   across its whole travel. 0 is identity.
 * **b:** local stretch intensity. Large positive values concentrate the stretch
   tightly around SP; 0 gives the exponential form; −1 gives the logarithmic
@@ -205,8 +218,8 @@ stretch modes.
 * **Channel:** `K (Brightness)`, `R`, `G`, `B`
 * **Preview:** Zoom In/Out, Fit to Preview, pan with click-drag, Ctrl+Wheel to
   zoom.
-* **Masking:** If a mask is active, the result is blended as
-  (m\cdot\text{out}+(1-m)\cdot\text{src}).
+* **Masking:** if a mask is active, the result is blended as
+  $`m\cdot\mathrm{out}+(1-m)\cdot\mathrm{src}`$.
 * **History:** a step is recorded with all parameters, the channel, and mask
   info, so it can be replayed or dragged to the canvas as a preset.
 * **Presets:** drag the grip in the lower-left of the dialog onto the canvas to
