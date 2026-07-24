@@ -238,8 +238,9 @@ are the work of **Mike Cranfield** and **David Payne**. SASpro's implementation
 was written independently from their published formulation; the concept and the
 equations are theirs, and the mode is offered here with thanks and full credit.
 
-The authors' reference GHS implementation for PixInsight is distributed under
-the GNU General Public License version 3. SASpro is likewise GPLv3.
+The authors' reference implementation and its licence terms are documented at
+<https://ghsastro.co.uk/information/>. It is distributed under the GNU General
+Public License version 3, as is SASpro.
 
 The **Universal Hyperbolic Stretch** is SASpro's own formulation and is
 unrelated to GHS beyond both being hyperbolic families.
