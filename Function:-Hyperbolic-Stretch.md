@@ -235,8 +235,11 @@ Hyperbolic Stretch** and upgraded in place the first time they run.
 
 The **Generalised Hyperbolic Stretch** method and the mathematics underlying it
 are the work of **Mike Cranfield** and **David Payne**. SASpro's implementation
-follows their published formulation; the concept and the equations are theirs,
-and the mode is offered here with thanks and full credit to them.
+was written independently from their published formulation; the concept and the
+equations are theirs, and the mode is offered here with thanks and full credit.
+
+The authors' reference GHS implementation for PixInsight is distributed under
+the GNU General Public License version 3. SASpro is likewise GPLv3.
 
 The **Universal Hyperbolic Stretch** is SASpro's own formulation and is
 unrelated to GHS beyond both being hyperbolic families.
