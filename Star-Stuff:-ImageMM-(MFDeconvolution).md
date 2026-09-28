@@ -5,8 +5,8 @@
 <p><strong>Related docs:</strong></p>
 <ul>
 <li>
-<p>📄 <strong>Our whitepaper</strong>: <em>Seti Astro Multi-Frame Deconvolution in the Presence of Outliers and Heterogeneous PSFs</em> – <strong>(put your URL here)</strong><br>
-<code>https://www.setiastro.com/docs/mfdeconv-whitepaper</code></p>
+<p>📄 <strong>Our whitepaper</strong>: <em>Seti Astro Multi-Frame Deconvolution in the Presence of Outliers and Heterogeneous PSFs</em> – <strong>https://zenodo.org/records/19168050</strong><br>
+<code>https://zenodo.org/records/19168050</code></p>
 </li>
 <li>
 <p>📄 <strong>Original paper (Sukurdeep et al., 2025)</strong>: <em>Robust Multi-Frame Deconvolution for Seeing-Limited Astrophotography</em> – <strong></strong><br>
