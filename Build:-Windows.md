@@ -38,7 +38,7 @@ If you want to **run the latest DEV code** but you don't want to touch the comma
 
 The launcher installs SASpro to a fixed location: `C:\Users\YOURNAME\SetiAstro\setiastrosuitepro`. You can double-click the `.cmd` from Downloads, Desktop, or anywhere else — it always finds the same install.
 
-> ⚠️ **Note:** The launcher does `git reset --hard origin/DEV` on every run, which **discards any local changes** inside the repo folder. That's deliberate — it keeps non-technical users from getting stuck with "I edited a file and now it won't update." If you want to tinker with the source, use the manual Git flow below instead.
+> ⚠️ **Note:** The launcher does `git reset --hard origin/dev` on every run, which **discards any local changes** inside the repo folder. That's deliberate — it keeps non-technical users from getting stuck with "I edited a file and now it won't update." If you want to tinker with the source, use the manual Git flow below instead.
 
 ### `SASpro_Launcher.cmd`
 
@@ -48,7 +48,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 title Seti Astro Suite Pro - Launcher
 
 echo ============================================================
-echo    Seti Astro Suite Pro  --  DEV branch launcher
+echo    Seti Astro Suite Pro  --  dev branch launcher
 echo ============================================================
 echo.
 
@@ -56,7 +56,7 @@ REM =========================================================
 REM  Configuration
 REM =========================================================
 set "REPO_URL=https://github.com/setiastro/setiastrosuitepro.git"
-set "BRANCH=DEV"
+set "BRANCH=dev"
 set "INSTALL_ROOT=%USERPROFILE%\SetiAstro"
 set "REPO_DIR=%INSTALL_ROOT%\setiastrosuitepro"
 set "VENV=%REPO_DIR%\.venv"
