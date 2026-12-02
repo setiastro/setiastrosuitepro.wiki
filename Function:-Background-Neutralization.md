@@ -1,143 +1,79 @@
+Equalize the per-channel background so the sky is neutral grey, using the medians inside a sample box. Shadows are lifted onto a common background level while bright highlights (stars, bright nebulosity) are left untouched — so colour balance in the signal survives.
 
-# Background Neutralization (RGB)
+## 1. Using the tool
 
-A fast, robust background neutralization (BN) utility for RGB images. Supports **headless** operation for pipeline steps and an **interactive** PyQt dialog for manual selection and preview.
+Pick a patch of empty sky — manually or automatically — and click **Apply Neutralization**. SASpro computes the per-channel medians inside the box, picks the mean as the common target, and rebalances the channels so the background reaches it.
 
----
+### Choosing the sample box
 
-## What it does
+- **Draw a box** — left-click-drag on the preview; a green dashed rectangle follows the mouse, and release leaves a solid red box. The selection must be at least 10×10 px.
+- **Find Background** — auto-selects a 50×50 px patch of the darkest usable sky (§2.2) and marks its centre with a gold crosshair that stays the same size as you zoom.
+- Pick a region that's *pure sky* — no nebulosity, no stars, no gradient hot spot. The further off the sample is, the more it'll push colour balance.
 
-* Neutralizes background color cast in **RGB float32** images scaled to **[0,1]**.
-* Uses either:
+### Preview & apply
 
-  * a **user-drawn sample rectangle**, or
-  * an **auto-selected 50×50 patch** found by a luminance-based search.
-* Respects an **active destination mask** (blend only where mask=1).
-* Optional **Auto-Stretch** in the preview for easier visual judging (display-only).
+- **Enable Auto-Stretch** toggles a non-destructive preview stretch so you can see faint background structure while picking a patch; the data processed on Apply is always the linear source.
+- **Zoom In / Out / Fit to View** navigate the preview; the wheel also zooms (anchored under the cursor). While the user hasn't manually zoomed, resizes refit automatically.
+- **Apply Neutralization** commits a “Background Neutralization” step (and records the sample box so the operation is replayable); **Cancel** closes without changes. The dialog follows the active image window, so clicking a different view loads it in place.
+- **Grip** (bottom-left) drags to the canvas to mint a shortcut — with a box, as a `rect` preset; without one, as `auto` so each drop re-finds its own patch.
 
----
+## 2. Technical details
 
-## Key APIs
+*RGB only. The sample box fixes a per-channel baseline; the rebalance pins highlights at 1.0 so bright signal doesn't drift.*
 
-### `background_neutralize_rgb(img, rect_xywh) -> np.ndarray`
+### 2.1 The neutralization
 
-* **Input:** `img` = RGB float32 in `[0,1]`; `rect_xywh` = `(x, y, w, h)` in image pixels.
-* **Method:** Compute channel medians over the sample rect; shift/scale each channel so medians match their average (guarded by small epsilon).
-* **Output:** New RGB float32 image in `[0,1]`.
-* **Raises:** `ValueError` if the image is not 3-channel RGB.
+Optionally, a **per-channel pedestal** is removed from the whole image first — each channel's minimum is subtracted so the darkest pixel per channel sits at zero:
 
-### Auto background finder
-
-* `_find_best_patch_center(lum)`: luminance-plane search (coarse 10×10 tiling + downhill walks) to locate low-background zones.
-* `auto_rect_50x50(img_rgb) -> (x, y, 50, 50)`: returns a 50×50 patch centered on the best candidate, clamped to ≥100 px margins and refined locally.
-
-### Headless entrypoint
-
-`apply_background_neutral_to_doc(doc, preset: dict | None)`
-
-* **Preset schema:**
-
-  ```json
-  {
-    "mode": "auto" | "rect",
-    "rect_norm": [x0, y0, w, h]   // normalized 0..1, required for "rect"
-  }
-  ```
-* **Flow:**
-
-  1. Pull `doc.image` (float32), normalize if max>1.
-  2. Decide rect: from `rect_norm` or `auto_rect_50x50`.
-  3. Run BN → `out`.
-  4. If a destination mask exists via `_active_mask_array_from_doc(doc)`, blend `base*(1-m)+out*m`.
-  5. `doc.apply_edit(...)` with metadata `{step_name: "Background Neutralization", preset: ...}`.
-
-> **Note:** Headless and dialog modes both require RGB; mono images are not supported here.
-
----
-
-## Interactive dialog
-
-`BackgroundNeutralizationDialog(parent, doc, icon=None)`
-
-### UI & Controls
-
-* **Canvas:** Image shown in a `QGraphicsView/QGraphicsScene`, true pixel coordinates.
-* **Draw a sample**: Left-drag to create a rectangle (min size enforced).
-
-  * Green dashed while dragging, solid red when set.
-* **Find Background:** Auto-picks a 50×50 patch (gold rectangle) using the auto finder.
-* **Auto-Stretch (preview-only):** Toggles contrast enhancement (uses `stretch_color_image(..., linked=False)`).
-* **Apply Neutralization:** Runs BN using the current rectangle; blends with active mask (if any); records metadata.
-* **Zoom:** Zoom In / Fit to View / Zoom Out. Mouse handling keeps the scene rect equal to image pixels for 1:1 mapping.
-* **Cancel:** Close without applying.
-
-### Behavior details
-
-* Images are defensively normalized to `[0,1]` for display and processing.
-* If a selection is too small, a warning prompts the user to redraw.
-* When Auto-Stretch is toggled, the scene is rebuilt to reflect the new display transform.
-
----
-
-## Integration points
-
-* **Masking:** `_active_mask_array_from_doc(doc)` (from `pro.add_stars`) supplies a binary/float mask on the **destination**; BN output is blended accordingly.
-* **Preview stretch:** `imageops.stretch.stretch_color_image` (linked=False) for display-only preview.
-* **Document I/O:** `doc.apply_edit(array, metadata=..., step_name="Background Neutralization")`.
-
----
-
-## Assumptions & constraints
-
-* **Input type:** 3-channel **RGB** (`float32`) scaled to **[0,1]`.
-* **Mono images:** not supported in this module (convert upstream if needed).
-* **Rect coordinates:** image-space pixels; dialog converts scene → image rect exactly (scene rect = image bounds).
-* **Performance:** Operations are vectorized; sample medians and per-channel transforms are O(N) in image size.
-
----
-
-## Error handling & UX
-
-* Warns if: no image, selection too small, or not RGB.
-* Clamps invalid rectangles to image bounds; enforces `(w,h)≥1`.
-* Epsilon safeguards division when sample medians are nearly equal.
-
----
-
-## Tips & troubleshooting
-
-* **Patch choice matters:** Pick star-free, gradient-representative background (the auto finder prefers low-median luminance areas).
-* **Use mask for targeted fixes:** Paint a destination mask for sky-only neutralization; bright targets remain untouched.
-* **Preview ≠ data:** Auto-Stretch only changes the dialog preview, not the data written back.
-* **Normalization:** If your pipeline uses other ranges, normalize to `[0,1]` before calling BN (headless already guards for max>1).
-
----
-
-## Metadata written
-
-* **Headless:** `{"step_name": "Background Neutralization", "preset": {...}}`
-* **Dialog:** `{"step_name": "Background Neutralization", "rect": (x, y, w, h)}`
-
----
-
-## Minimal usage examples (pseudocode)
-
-**Headless (auto):**
-
-```python
-apply_background_neutral_to_doc(doc, {"mode": "auto"})
+```math
+I_c\;\to\;I_c-\min(I_c)\quad(\mathrm{per\ channel,\ whole\ image})
 ```
 
-**Headless (explicit rect, normalized coords):**
+Then the per-channel medians inside the sample box, and the common grey target as their mean, are computed:
 
-```python
-apply_background_neutral_to_doc(doc, {"mode": "rect", "rect_norm": [0.35, 0.40, 0.08, 0.08]})
+```math
+m_c=\mathrm{median}\!\left(I_{\mathrm{sample}}[\cdot,c]\right)\,,\qquad t=\frac{1}{3}\!\left(m_R+m_G+m_B\right)
 ```
 
-**Interactive:**
+The default rebalance is a **per-channel gain pivoted around 1.0**, which keeps bright pixels fixed and only lifts the shadows:
 
-```python
-dlg = BackgroundNeutralizationDialog(parent, doc)
-dlg.exec()
+```math
+g_c=\frac{1-t}{1-m_c}\,,\qquad \mathrm{out}_c=1-(1-I_c)\,g_c
 ```
 
+By construction this maps `I_c = m_c → t` (every channel's background lands on the shared grey) and `I_c = 1 → 1` (pure white is left alone), so star cores and highlights don't drift colour:
+
+```math
+\mathrm{at}\ I_c=1:\ \mathrm{out}_c=1\,;\qquad \mathrm{at}\ I_c=m_c:\ \mathrm{out}_c=t
+```
+
+An alternative **offset** mode adds a flat per-channel shift sized to not clip:
+
+```math
+\mathrm{out}_c=I_c+(t-m_c)\quad(\mathrm{capped\ to\ avoid\ clipping})
+```
+
+*Offset is simplest and leaves relative colours untouched, but can't protect highlights the way the pivot-at-1 gain does — which is why the pivot form is the default.*
+
+### 2.2 The automatic background finder
+
+With no box drawn, **Find Background** locates a dark patch of sky in three stages:
+
+- Split the luminance plane into a 10×10 grid and keep the two tiles with the lowest median.
+- Inside each dark tile, drop \~200 random seeds and walk each one downhill through its 8-neighbourhood until it reaches a local minimum — so the final points cluster on the dimmest sky, not on arbitrary pixels.
+- Score the candidates by the median of a 50×50 window around each, then refine with a small step grid, keeping the box at least \~100 px from every edge.
+
+The result is a 50×50 background patch; the preview marks its centre with a crosshair rather than a filled rectangle, so you can see exactly which point drives the medians.
+
+### 2.3 Masking
+
+With an active mask on the destination document, the neutralized image is blended back against the original over the mask, so only masked regions change (`out = src·(1−m) + out·m`).
+
+### 2.4 Notes
+
+- The algorithm requires an RGB image; mono doesn't have a colour balance to neutralize.
+- Headless and grip-dropped runs follow the same preset schema: `mode: "rect"` with normalised `rect_norm = [x, y, w, h]` in \[0,1\], or `mode: "auto"` to re-find a patch on each run.
+
+---
+
+*This page mirrors the in-app help for this tool: the document button in its window, or **Help > Documentation** (F1).*

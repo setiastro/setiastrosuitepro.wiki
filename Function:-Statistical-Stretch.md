@@ -1,196 +1,125 @@
-# Function: Statistical Stretch
+Take linear data to a non-linear display stretch by placing the background median **exactly** where you ask — analytically, in closed form. No iterative midtone search, no guess-and-check: the same inputs always produce the same result, bit for bit.
 
-Analytic, **target-median** stretch for mono and RGB images. This tool performs a closed-form tone mapping to move the image median from the current value (**T**) to a chosen **Target Median** (**T'**), with **T,T' ∈ (0,1)**.
+## 1. Using the tool
 
-In SASpro, the stretch is implemented as a **closed-form median-targeted curve** applied after an optional **blackpoint** lift. It operates on float images (typically normalized to **[0,1]**) and supports:
+Adjust the controls, use **Preview** (or enable **Auto-refresh preview**) to see the result, then **Apply**. The preview supports zoom/pan; **Clip stats** reports how many pixels sit at or below the black point.
 
-- **Mono** stretch
-- **RGB Linked** (single curve for all channels)
-- **RGB Unlinked** (per-channel curves)
-- Optional **Curves Boost** (gentle S-curve)
-- Optional **HDR highlight compression**
-- Optional **Luminance-only** stretch (RGB) with safe recombination
-- Optional **High Range** manager (robust rescale + soft clip)
+| Control | What it does |
+|---|---|
+| Target median | The background level you want after the stretch (0.001–0.990, default 0.25). It is placed *exactly* — see §2.4. |
+| Black point σ | How many robust sigmas below the median to set the black point. Higher = darker background / more contrast (can crush faint dust); lower = preserves faint background. Start \~2.7–5.0. |
+| No black clipping | Use the image minimum as the black point instead (old Stat-Stretch behaviour) — preserves faint background but can look flatter. |
+| Linked channels | On: one black point/median for all of RGB (keeps colour balance). Off: each channel stretched independently (removes a colour cast, can shift balance). |
+| Luminance-only (+ Mode, Luma blend) | Stretch only the luminance and re-apply it to the original colour by ratio (preserves/boosts saturation). The blend slider mixes a normal linked stretch (0.00) with the luma result (1.00). |
+| HDR highlight compress (Amount, Knee) | Soft-compress highlights after the stretch to tame cores and bright stars. Use lightly. |
+| Curves boost (Strength) | An optional gentle S-curve for extra contrast, pinned at black/median/white. |
+| Normalize to \[0..1\] | Rescale so the brightest pixel is 1.0. |
+| Store / Recall 1–3 | Snapshot and restore full control sets for quick A/B comparison. |
+| Grip (bottom-left) | Drag to the canvas to mint a shortcut with these settings, or drop on an image to apply headlessly. |
 
-Code: `imageops/stretch.py`
+## 2. Technical details
 
----
+*Per channel the data is black-point subtracted, rescaled to \[0,1\], then passed through one closed-form transfer curve whose single parameter is solved analytically so the median lands on your target.*
 
-## Tone curve & closed-form solution
+### 2.1 The midtones-transfer family
 
-### Midtones-transfer family (conceptual)
-
-Statistical Stretch models the midtones-transfer family:
-
-```math
-f_a(x) = \frac{3^{a}\,x}{\left(3^{a}-1\right)x + 1}, \qquad x\in[0,1].
-````
-
-Here **a** is a real-valued “amount” that analytically continues the effect of applying a midtones operator **a** times.
-
-### Solve for the amount that maps median (T → T')
+The stretch belongs to a one-parameter midtones-transfer family. For a pixel `x ∈ [0,1]` and a real-valued amount `a`:
 
 ```math
-a \;=\; \frac{\log\!\Big(\dfrac{T'}{1-T'} \cdot \dfrac{1-T}{T}\Big)}{\log 3},
-\qquad T,T'\in(0,1).
+f_a(x)=\frac{3^{a}\,x}{(3^{a}-1)\,x+1}
 ```
 
-Then the image is mapped by **x ↦ fₐ(x)**.
-This is **not** arcsinh; it is an analytic midtones transfer aimed precisely at a target median.
+Here `a` analytically continues the effect of applying a midtones operator `a` times (the base 3 sets the per-unit strength). It is pinned at `f_a(0)=0` and `f_a(1)=1`, and `a=0` is the identity. **This is not an arcsinh stretch** — it is an analytic midtones transfer aimed precisely at a target median.
 
-### What SASpro evaluates (fast closed-form)
+### 2.2 The amount that lands the median — solved, not searched
 
-In SASpro the implementation is optimized to avoid building a full “rescaled image” first. Instead it evaluates the equivalent closed-form expression directly from the image and a few scalars:
-
-Define:
-
-* **bp** = blackpoint
-* **denom** = max(1 − bp, ε)
-* **r** = (x − bp) / denom
-* **med** = (T − bp) / denom (median in the same rescaled space)
-* **t** = T' (target median)
-
-Then each pixel is mapped by:
+Given the measured (rescaled) median `M` and your requested target `T`, the amount that maps `M → T` is closed-form:
 
 ```math
-y \;=\; \frac{(med-1)\,t\,r}{med\,(t+r-1) - t\,r}.
+a=\frac{\ln\left(\dfrac{T}{1-T}\cdot\dfrac{1-M}{M}\right)}{\ln 3}
 ```
 
-This is the accelerated form used by the `numba_*_from_img()` kernels (or NumPy fallbacks) and is mathematically equivalent to the median-targeted midtones transfer.
+Because both `M` (measured) and `T` (chosen) are known before a single pixel is transformed, `a` is computed once in closed form — deterministic, perfectly reproducible, with no iterative midtone search and no recursive convergence. The median lands where you asked, the first time.
 
----
+### 2.3 Black point (robust)
 
-## Blackpoint handling (why the slider “works” now)
-
-Before the analytic stretch, SASpro optionally raises the blackpoint using a **robust noise estimate**:
-
-* A robust sigma is estimated using **MAD on the lower half** of the distribution (fast sampling for speed).
-* Blackpoint is computed as:
+The background noise is estimated robustly from the *lower half* of the distribution (values at or below the median), so stars and bright structure can't inflate it:
 
 ```math
-bp = \mathrm{median} - (\sigma_{\text{slider}})\cdot\sigma_{\text{robust}}.
+\mathrm{noise}=1.4826\cdot\mathrm{MAD}\left(x\leq\mathrm{median}(x)\right)
 ```
 
-Then **bp** is clamped to `[min(image), 0.99]`.
-
-### No Black Clipping
-
-If **No Black Clipping** is enabled:
-
-* blackpoint becomes **bp = min(image)**
-* the sigma-based blackpoint lift is bypassed
-
-For **RGB Unlinked**, blackpoint is computed **per channel**.
-
----
-
-## Parameters (UI)
-
-### Core
-
-* **Target median (T')**: desired median after stretching.
-* **Normalize to [0,1]**: optional post-stretch scaling so the maximum becomes 1.0.
-
-  * Useful for display/workflow consistency.
-  * Disable if you want to preserve absolute scaling relationships.
-* **Blackpoint Sigma**: strength of sigma-based blackpoint lift.
-* **No Black Clipping**: bypass sigma blackpoint; uses `min(image)` as blackpoint.
-
-### RGB options
-
-* **Linked channels** (RGB only)
-
-  * **On:** compute one curve from global statistics and apply to all channels (best color preservation).
-  * **Off:** compute/apply per channel (can correct color imbalance but may shift color balance).
-
-### Curves Boost (optional)
-
-* **Apply Curves Adjustment**: applies a gentle S-curve after the analytic stretch.
-* **Strength (s ∈ [0,1])**: controls contrast lift around mid-tones.
-
-Implementation details:
-
-* The curve is defined by 6 control points and applied as a piecewise-linear LUT via `np.interp`.
-* Control points are cached for speed.
-
-### HDR highlight compression (optional)
-
-* **HDR Compress**: smooth soft-knee highlight rolloff after the stretch.
-* **HDR Amount (0..1)**: strength of compression.
-* **HDR Knee (0..1)**: where highlight compression begins.
-
-For **RGB**, SASpro compresses **luminance**, then recombines by linear scaling to reduce color shifts and star bloat.
-
-### Luminance-only mode (RGB optional)
-
-* **Luma Only**: stretch luminance only, then recombine into RGB by linear luminance scaling.
-* **Luma Mode**: Rec.709 / Rec.601 / Rec.2020 (and supported profiles).
-
-  * If `snr` weighting is selected, SASpro can estimate per-channel noise sigma for luminance calculation.
-
-### High Range mode (optional)
-
-A “ready-to-use” high dynamic range manager (useful for extreme stacks):
-
-* Robust floor (median − k·sigma)
-* Soft/hard ceilings from percentiles
-* Safe rescale + pedestal
-* Optional MTF steering toward Target Median
-* Final soft highlight rolloff
-
-Controls include:
-
-* **Pedestal**
-* **Soft Ceil Percentile**
-* **Hard Ceil Percentile**
-* **Softclip Threshold**
-* **Softclip Rolloff**
-
----
-
-## Mask-aware apply
-
-If a mask **m ∈ [0,1]** is active, the result is blended:
+The black point is then placed a chosen number of sigmas below the median (or, with **No black clipping**, at the image minimum):
 
 ```math
-I_{\text{final}} \;=\; m \cdot I_{\text{stretched}} \;+\; (1-m)\cdot I_{\text{source}}.
+b=\mathrm{clip}\left(\mathrm{median}(x)-\sigma\cdot\mathrm{noise},\;\min(x),\;0.99\right)
 ```
+
+### 2.4 Rescale and exact median placement
+
+Pixels are shifted/rescaled so the black point maps to 0 and 1 stays at 1, and the median is carried into the same space:
+
+```math
+r=\frac{x-b}{1-b}\qquad M=\frac{\mathrm{median}-b}{1-b}
+```
+
+The evaluated kernel (the same family as §2.1, with the solved amount folded in) is:
+
+```math
+S(r)=\frac{(M-1)\,T\,r}{M\,(T+r-1)-T\,r}
+```
+
+It is pinned through three points — and the middle one is the whole point of the tool:
+
+```text
+S(0) = 0            (black stays black)
+S(1) = 1            (white stays white)
+S(M) = T            (the measured median lands on your target, exactly)
+```
+
+Why `S(M)=T` holds exactly, by construction:
+
+```text
+at r = M:
+  numerator   = (M - 1)·T·M
+  denominator = M·(T + M - 1) - T·M  =  M² - M  =  M·(M - 1)
+  S(M) = (M - 1)·T·M / [ M·(M - 1) ]  =  T
+```
+
+### 2.5 Colour handling
+
+- **Linked** — one black point and one median across all of RGB, the same curve applied to every channel, so colour balance is preserved.
+- **Unlinked** — black point, median and curve computed per channel, which neutralises a flat cast but can shift balance.
+- **Luminance-only** — a luminance `L` (profile weights, default Rec.709) is stretched with the same curve, then re-applied to the original linear RGB by per-pixel ratio, preserving chroma:
+  ```math
+  \mathrm{out}=\mathrm{rgb}\cdot\frac{L_{\mathrm{stretched}}}{L}
+  ```
+  **Luma blend** β linearly mixes a normal linked stretch (β=0) with the luma-applied result (β=1).
+
+### 2.6 Optional post-steps
+
+Applied, in order, after the core stretch:
+
+- **Curves boost** — a 6-knot piecewise-linear S-curve pinned at black, median and white; the quarter-tone control points (strength `c`, target `t`) are
+  ```math
+  p_{3x}=0.25\,(1-t)+t,\quad p_{3y}=p_{3x}^{\,1-c}
+  ```
+  ```math
+  p_{4x}=0.75\,(1-t)+t,\quad p_{4y}=\left(p_{4x}^{\,1-c}\right)^{\,1-c}
+  ```
+- **HDR highlight compress** — a C1-continuous cubic-Hermite soft-knee above knee `k`; strength `a` sets the end-slope
+  ```math
+  m_1=\mathrm{clip}(1+4a,\,1,\,5)
+  ```
+  (>1 compresses). For colour it is applied to luminance and recombined by linear scaling, which avoids star bloat.
+- **Normalize** — divide by the maximum so the brightest pixel is 1.0.
+
+### 2.7 Notes
+
+- Runs per channel on float data in \[0,1\] (integer input is scaled by 255/65535; float with max > 5 is divided by its max first).
+- If the document has an active mask, the result is blended back against the source over the mask.
+- **Clip stats** reports pixels at or below the black point for the current mode — mono, linked/luma (on luminance), or unlinked (any channel).
 
 ---
 
-## Workflow
-
-1. Pick **Target Median** (common starts: **0.20–0.35**, often **0.25**).
-2. Choose **Linked** vs **Unlinked** (RGB).
-3. Set **Blackpoint Sigma** (or enable **No Black Clipping** if you want to preserve faint background).
-4. Optional enhancements:
-
-   * **Curves Boost** for midtone contrast
-   * **HDR Compress** for star/core highlight control
-   * **Luma Only** (RGB) to protect color while changing brightness
-   * **High Range** for difficult high-dynamic-range data
-5. **Preview** and adjust; **Apply** commits (with undo).
-
----
-
-## Preview & Navigation (non-destructive)
-
-* **Zoom In/Out**, **100%**, **Fit**
-* **Ctrl + Wheel** zooms at cursor; **drag** to pan
-* Preview shows the stretched image only; the source is untouched until **Apply**
-
----
-
-## Notes & tips
-
-* The stretch is monotone and median-targeted, making it generally **star-friendly** compared to aggressive global curves.
-* For RGB stacks with color imbalance:
-
-  * try **Unlinked** first to equalize channels,
-  * then a small **Curves Boost** to restore contrast.
-* If bright stars/cores are harsh, enable **HDR Compress** (and adjust **Knee**).
-* Use **Luma Only** when you want to change brightness/contrast while keeping chroma stable.
-* **Normalize** is convenient, but it changes absolute scaling—disable it if downstream steps expect unchanged relative scaling.
-
-```
-```
+*This page mirrors the in-app help for this tool: the document button in its window, or **Help > Documentation** (F1).*

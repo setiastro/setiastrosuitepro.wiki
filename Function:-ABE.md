@@ -1,140 +1,212 @@
----
+Models the sky background — gradients, vignetting, light pollution — with a polynomial plus an optional radial-basis refinement, and removes it while preserving star colour and linear photometry. An optional multiscale stage additionally removes sharp multiplicative defects (dust motes, reflections, filter-edge shadows) that smooth fits can't model. Non-destructive: nothing changes until Apply.
 
-# Function: Automatic Background Extraction (ABE)
+## 1. Using the tool
 
-Polynomial background modeling with optional **RBF** refinement, smart sampling, exclusion polygons, non-destructive preview, and apply-with-undo. Works with **mono or RGB** float images in ([0,1]).
+Set the model parameters, optionally guide the sampling (exclude regions or place points by hand), **Preview**, then **Apply**. The preview is fully interactive; the sampling behaviour depends on whether you're in **Auto** or **Manual** mode.
 
----
+> For RGB data, combine R/G/B into one colour image *before* running ADBE. Running it on separate mono channels can leave colour artefacts at saturated stars once they're recombined.
 
-## What ABE Does
+### Model parameters
 
-* **Estimates** a smooth background (B) (gradients, vignetting, LP glow).
-* **Subtracts** (B) while **preserving the global median** of the working domain.
-* **Optionally refines** with **RBF** for complex/curvy gradients.
-* **Respects masks** and user-drawn **exclusion polygons** in image space.
+| Control | What it does |
+|---|---|
+| Polynomial degree (0–6) | Order of the smooth large-scale background surface. Higher fits more structure but risks absorbing real signal. **0** skips the polynomial entirely → RBF-only (and enables RBF automatically). |
+| \# sample points | How many background samples the automatic sampler places (Auto mode only — disabled in Manual). |
+| Downsample factor (4–32) | The background is fit on a shrunk copy for speed. Keep it ≥ 4; factor 1 with RBF on can exhaust memory. |
+| Patch size (px) | The window whose *median* is taken at each sample point — larger is more robust to noise and faint stars. |
+| Sample mode | **Auto** (ADBE chooses points) or **Manual** (you place them on the preview). |
+| Random seed | Makes the auto sampling reproducible; **-1** = different every run. |
+| RBF refinement + Smooth (×0.01) | Enable a second multiquadric stage that models residual, irregular gradients the polynomial can't; Smooth sets how loosely it fits (higher = gentler). |
+| Correction mode | **Subtract** (standard additive removal) or **Divide** (for vignetting / multiplicative gradients). |
+| Create background document | Also open the extracted gradient as its own image. |
+| Preview background instead of corrected | Show the model itself rather than the result. |
 
----
+### Sample points: Auto vs Manual
 
-## Model (math)
+This is the key choice, and it changes what your mouse does in the preview:
 
-### 1) Polynomial stage (degree (d\in{0,\dots,6}))
+- **Auto mode** — ADBE places all the sample points for you. You don't place points yourself; instead you steer the sampler by drawing **exclusion areas** on the preview (see below) so it stays off bright signal. The **# sample points** value controls how many it places.
+- **Manual mode** — *you* place every sample point by hand on the preview. Exclusion areas aren't used here (there's no auto-sampler to keep out), and **# sample points** is ignored.
+- **Switching modes clears the other's guidance** — going Auto→Manual drops any exclusion areas, and Manual→Auto drops your hand-placed points (Auto will generate its own). So decide the mode first, then do the guidance work.
 
-We fit a 2-D polynomial to per-sample patch medians by least squares.
-For sample locations ((x_i,y_i)) with measured values (z_i), build a design matrix (A) of monomials up to degree (d) and solve:
+### Auto mode — drawing exclusion areas
+
+Exclusion areas are regions where **no sample points will be placed** — draw them around bright nebulosity, a large galaxy, or anything that isn't sky background, so the gradient fit isn't contaminated.
+
+- **Left-click-drag** on the preview to outline a region; it shows red/dashed while you draw.
+- **Release the left button** (or **right-click**) to close the polygon — it fills green and becomes active.
+- Draw as many as you like; **Clear Exclusions** removes them all.
+- The sampler already avoids the brightest \~50% of each image quartile on its own — exclusion areas are for the larger, obvious regions that threshold won't catch.
+
+> Exclusion areas do double duty when **Multiscale Gradient Refinement** is on: the same polygons that keep the sampler off your galaxy also protect that galaxy from the multiscale correction (see below), so you can draw once and both stages respect it.
+
+### Manual mode — placing points by hand
+
+In Manual mode you drop sample points exactly where you want the background measured:
+
+- **Left-click** on background to add a sample point (drawn as a yellow square).
+- **Right-click** to remove the nearest point.
+
+Three helpers seed a starting set and switch you to Manual so you can refine by hand:
+
+- **Place Grid (N×N)** — drops a regular grid of points across the image (skipping any that fall inside exclusion areas you'd drawn in Auto), then switches to Manual.
+- **Show Auto Points** — runs the automatic sampler and converts its chosen points into editable manual points, then switches to Manual — so you can start from ADBE's picks and nudge or delete individual ones.
+- **Clear Sample Points** — removes all manual points.
+
+### Multiscale Gradient Refinement (optional)
+
+The polynomial and RBF stages model *smooth* background. They cannot represent **sharp-edged, multiplicative** defects in the imaging train — **dust motes** (soft dark donuts), **internal reflections / ghosts**, and **filter-edge shadows** (coarse frame darkening). These are throughput losses: light that should have landed is attenuated by some factor less than one. A smooth surface fit just slides underneath them; multiscale refinement is built to catch them.
+
+When enabled, it runs **after** the normal background removal, on the already-flattened result:
+
+| Control | What it does |
+|---|---|
+| Enable multiscale refinement | Turns the whole stage on. Off by default — existing ADBE behaviour is unchanged until you tick it. |
+| Remove stars first (DarkStar) | Runs CosmicClarity DarkStar to get a starless image for *estimating* the gradient, so stars don't pollute the model. Stars are kept in the final output — they just don't contaminate the estimate. Strongly recommended. |
+| Gradient scale band (layers lo–hi) | Which spatial scales to treat as gradient. Dust motes, reflections and filter edges live in the mid-to-coarse layers; **6–8** is a good starting band on a full-size frame. Lower the band for finer structure, raise the top toward 9–10 for very broad filter-edge darkening. |
+| Include coarsest residual | Folds the smoothest (coarsest) scale into the gradient too. Usually leave **off** — that smooth component is already handled by poly/RBF, and including it risks double-correcting. |
+| Strength (%) | Blend strength of the correction. 100% applies it fully; lower eases it in if the full correction over-flattens real large-scale structure. |
+| Protect k (MAD) | Signal-protection threshold in MAD units. Pixels brighter than `median + k·MAD` are treated as signal, masked out and interpolated across so they aren't modelled as gradient. **k = 1–2** protects aggressively (safest for faint signal), **k = 3** is balanced, **k = 4–5** protects only the brightest cores and lets more extended structure into the estimate. |
+
+> **Protecting a galaxy or nebula.** The MAD threshold alone can't both flatten the background *and* fully protect a faint extended halo — a high `k` flattens well but can eat the halo. So the drawn **exclusion area** is honoured at apply time: wherever you've excluded, the *original* pixels are kept unchanged, no matter what the gradient did there. Draw a polygon around M81/M82 (or your nebula), push `k` up for a dead-flat field everywhere else, and the object comes back pristine. The edge of the exclusion is feathered with a wide, image-scaled blur, so the protected object blends smoothly into the corrected background with no hard line.
+
+> Workflow: run ADBE once in **Subtract** mode with multiscale *off* and look at the result. If sharp mottling, donuts or a darkened frame edge remain, tick **Enable multiscale refinement**, draw exclusion areas around any bright objects, set the band to 6–8, and Preview. Adjust the band and `k` until the background is flat and the objects are untouched.
+
+### Navigating the preview
+
+- **Zoom** — mouse wheel (anchored at the cursor; hold Ctrl for finer steps), or the Zoom In / Zoom Out / Fit buttons. Wheel-zoom works even with the cursor over the scrollbars.
+- **Pan** — middle-drag, or Ctrl + left-drag (works in either mode without adding points or exclusions).
+- **AutoStretch** (toolbar toggle) — screen-stretches the preview so faint gradients are visible; it never affects the data that gets processed.
+
+### Running it
+
+**Preview** computes the correction without touching the document; **Apply** commits an “ABE” step (and, if asked, the background document); **Close** dismisses. The **grip** (bottom-left) drags to the canvas to mint an ADBE shortcut with these settings, or drops on an image to apply headlessly.
+
+## 2. Technical details
+
+*A two-stage background model is fit on a downsampled copy, in a stretched domain for sampling accuracy, then un-stretched and removed in linear space so photometry and star colour survive. An optional multiscale stage then removes sharp multiplicative defects in log space.*
+
+### 2.1 Two-stage background model
+
+The smooth component is a 2-D polynomial of the chosen degree `d`, least-squares-fit to the sampled background values `z`:
 
 ```math
-\min_{\boldsymbol{\beta}}\;\|A\boldsymbol{\beta}-\mathbf{z}\|_2^2
-\quad\Rightarrow\quad
-\boldsymbol{\beta}=(A^{\top}A)^{-1}A^{\top}\mathbf{z}.
+B(x,y)=\sum_{p+q\leq d} c_{pq}\,x^{p}\,y^{q}\,,\qquad \min_{c}\;\|A\,c-z\|^{2}
 ```
 
-Evaluate the fitted surface over the (downsampled) image to get (B_{\mathrm{poly}}).
-
-### 2) RBF refinement (optional)
-
-Multiquadric RBF on the polynomial-corrected image (same sampling), with smoothness (\lambda):
+If RBF refinement is on, a second surface is fit to what the polynomial left behind, using a multiquadric radial basis over the sample points:
 
 ```math
-\phi(r)=\sqrt{1 + (\epsilon r)^2},\quad
-B_{\mathrm{rbf}}(x,y)=\sum_{i} w_i\,\phi\!\left(\sqrt{(x-x_i)^2+(y-y_i)^2}\right).
+\phi(r)=\sqrt{r^{2}+\epsilon^{2}}\,,\qquad B_{\mathrm{rbf}}(x)=\sum_i w_i\,\phi\!\left(\|x-x_i\|\right)
 ```
 
-Weights (w_i) come from solving the regularized system ((\Phi+\lambda I)\mathbf{w}=\mathbf{z}).
-The final background is (B = B_{\mathrm{poly}} + B_{\mathrm{rbf}}) (if RBF is enabled; otherwise (B=B_{\mathrm{poly}})).
+The RBF stage is capped at \~1 megapixel (downsampling further if needed) to bound memory, and its smoothing scales with the sample count so the control feels consistent regardless of how many points there are. The total model is `B = B_poly + B_rbf`.
 
-### 3) Median re-centering
+### 2.2 Smart sample placement
 
-After subtraction we restore the original working-domain median (m_0) so overall brightness stays stable:
+In Auto mode the sampler seeds points at the **corners**, along the **borders**, and within each image **quartile**, then refines each one by **gradient descent to the dimmest nearby spot** — it repeatedly steps to whichever neighbour has the lowest local patch-median luminance, so samples land on background rather than on stars or nebulosity:
 
 ```math
-I_{\mathrm{corr}} = \text{clip}\!\Big( I - B + (m_0 - \text{median}(I-B)) ,\, 0,\, 1 \Big).
+Y=0.2989\,R+0.5870\,G+0.1140\,B
 ```
 
-*(Here (\text{clip}(x,0,1)) clamps to ([0,1]) and (\text{median}(\cdot)) is the scalar median.)*
+Within each quartile the brightest \~50% of pixels are excluded before random selection (bright-region avoidance), and any user exclusion polygons remove their pixels from the candidate pool. At every chosen point the background value is the *median* of the surrounding patch, which rejects stars and hot pixels.
+
+### 2.3 Fit stretched, remove linear
+
+Gradients are easiest to sample on stretched data, but must be removed from linear data to keep photometry intact. ADBE does both: it fits the model on an auto-stretched copy, then **un-stretches the background model back to linear** and removes it from the original linear image. The fitting stretch is the same analytic midtones transfer used by Statistical Stretch (target median 0.25):
+
+```math
+S(x)=\frac{(M-1)\,T\,x}{M\,(T+x-1)-T\,x}\qquad(T=0.25)
+```
+
+*This “fit in stretched space, subtract in linear space” order is what preserves star colour and linear flux relationships — subtracting a stretched background directly would distort both.*
+
+### 2.4 Correction & rescale
+
+With the linear background model `B`, the two correction modes are:
+
+```math
+\mathrm{subtract:}\quad \mathrm{out}=I-B+\left(\mathrm{med}(I)-\mathrm{med}(I-B)\right)
+```
+
+```math
+\mathrm{divide:}\quad \mathrm{out}=\frac{I}{B/\mathrm{med}(B)}\ \ (\text{re-centred on }\mathrm{med}(I))
+```
+
+Both re-centre the result on the original median so overall brightness is preserved. A final **clip-free, median-anchored rescale** lifts any negatives and compresses the ceiling only if the data exceeds 1.0 — holding the median fixed — so no values are hard-clipped away.
+
+### 2.5 Multiscale multiplicative refinement
+
+Optical-train defects are *multiplicative*: the observed image is the true scene times a spatially-varying throughput factor.
+
+```math
+I_{\mathrm{obs}} = I_{\mathrm{true}} \cdot G(x,y)
+```
+
+Taking logs turns that product into a sum, so an *additive* multiscale decomposition can separate the defect by spatial scale consistently with the multiplicative model — a linear decomposition would over- or under-correct depending on local brightness:
+
+```math
+\log I_{\mathrm{obs}} = \log I_{\mathrm{true}} + \log G
+```
+
+The stage runs on the already-background-corrected image. First it builds a **robust signal-protection mask** on the (optionally starless) luminance, so real signal is interpolated across rather than modelled as gradient:
+
+```math
+\mathrm{protect} = I > \mathrm{med}(I) + k \cdot \mathrm{MAD}\,,\qquad \mathrm{MAD} = 1.4826 \cdot \mathrm{median}(|I - \mathrm{med}(I)|)
+```
+
+It then decomposes the log-image with an **à-trous**-style pyramid (successive Gaussian blurs; each detail layer is the difference between consecutive blurs, with the blur scale doubling per layer):
+
+```math
+d_k = c_k - \mathcal{B}_{\sigma_k}(c_k),\quad \sigma_k = \sigma_0 \cdot 2^{k}
+```
+
+The selected band of detail layers is summed into the log-gradient, then re-centred to zero mean (unit median in linear space) and exponentiated back:
+
+```math
+G_{\log} = \sum_{k=k_{lo}}^{k_{hi}} d_k\,,\qquad G_{\log} \leftarrow G_{\log} - \mathrm{median}(G_{\log})
+```
+
+```math
+G = \exp(G_{\log}),\qquad \mathrm{median}(G) \approx 1
+```
+
+Finally the defect is divided out (optionally eased in by a strength blend), and the result is re-centred on the original median:
+
+```math
+\mathrm{out} = (1-s)\,I + s\,(I / G)
+```
+
+### 2.6 Star removal & estimation
+
+Point sources would otherwise dominate the mid-scale layers and be mistaken for structure, so with DarkStar enabled the gradient is **estimated on a starless copy** — CosmicClarity DarkStar removes the stars, the band is extracted from that, and the resulting gradient map is applied to the original (star-bearing) image. The luminance used for both the protection mask and the decomposition is the Rec. 709 weighting:
+
+```math
+Y = 0.2126\,R + 0.7152\,G + 0.0722\,B
+```
+
+The gradient is estimated on luminance and applied to all channels, because these throughput defects are achromatic. The decomposition reuses the same GPU-capable (torch) Gaussian blur as the Multiscale Decomposition tool, and only the layers up to the band's top are computed when the coarse residual isn't needed.
+
+### 2.7 Protecting excluded regions
+
+The multiscale correction runs across the whole frame, but a hand-drawn exclusion area is honoured as a **final composite**: wherever the mask marks protection, the original pixels are kept.
+
+```math
+\mathrm{out} = (1-m)\cdot\mathrm{corrected} + m\cdot I_{\mathrm{orig}}
+```
+
+To avoid a hard seam at the polygon edge, the mask **m** is first blurred with a large Gaussian so its 0→1 transition is spread over a wide, soft band. The blur radius **scales with the image** — by default about **10% of the frame's short side** (roughly 300 px on a 4500×3000 image). This matters: a fixed small feather that looks fine on a screenshot is invisible at full resolution, leaving a visible diagonal line where the correction stops. Scaling the blur to the image makes the protected region dissolve gently into the corrected background at any resolution. A positive override can force an exact blur radius if a particular image wants a tighter or softer edge.
+
+*Because this is a straight composite from the untouched source, whatever the gradient did inside the excluded region is irrelevant — the galaxy or nebula returns exactly as it was, while the background everywhere else stays fully corrected. The same exclusion polygons drawn for the sampler are reused here, so one drawing protects both stages.*
+
+### 2.8 Masking & notes
+
+- With an active mask, the correction is blended back against the source over the mask (`m·out + (1−m)·src`).
+- RGB is fit per channel; the background is upscaled back to full resolution with Lanczos interpolation.
+- Preview and Apply share the same engine; Apply can additionally emit the background as a separate document, and the grip/headless preset stores every parameter (and manual points, when in Manual mode).
+- Multiscale refinement is off by default; when on, its parameters (band, strength, protect-k, DarkStar, residual) are saved with the other ADBE settings and recorded in the applied step's metadata.
 
 ---
 
-## Sampling & Exclusions
-
-* **Smart points**: corners, borders, and quartile tiles.
-* **Bright-region avoidance**: ignore top quantiles in luminance; prefer dim/neutral areas.
-* **Local patch median**: each sample’s value is the median of a ((\text{patch size})) neighborhood.
-* **User polygons**: draw **exclusion polygons** (right-click to close); excluded pixels are never sampled.
-* **Masks** (if present): processing is blended as (m\cdot \text{ABE} + (1-m)\cdot \text{source}).
-
----
-
-## Parameters (UI)
-
-* **Polynomial degree**: (0) (skip poly, RBF-only) … (6).
-* **# Sample points**: count of background probes.
-* **Downsample**: integer factor for fitting speed; full-res background is reconstructed by high-quality resize.
-* **Patch size (px)**: spatial window for per-sample medians.
-* **RBF refinement**: enable/disable; **Smooth** controls (\lambda) (higher = smoother).
-* **Preview background**: toggle between *corrected image* and *background* view.
-* **Create background doc**: export (B) as a separate image.
-
-**Defaults (suggested):** degree (=2), samples (=120), downsample (=4), patch (=15), RBF **on**, smooth (\approx 0.10).
-
----
-
-## Preview & Navigation
-
-Because images are linear, use the built-in display helpers (preview only):
-
-* **Autostretch** (Siril-style MAD) toggle for visualization.
-* **Zoom In/Out** buttons; **Ctrl+Wheel** to zoom at cursor.
-* **Pan**: middle-drag (or Ctrl+left-drag).
-* **Fit**: scale to fit the preview viewport.
-* **Polygons**: left-click to add vertices, **right-click** to close; *Clear Exclusions* removes all.
-
----
-
-## Workflow
-
-1. **Add exclusions** around nebulosity/galaxies and bright stars (optional).
-2. Pick a **degree** (start at 2) and **enable RBF** for complex gradients.
-3. Set **samples**, **patch size**, and **smooth** to taste.
-4. **Preview** → inspect corrected image (or background) with **Autostretch** as needed.
-5. **Apply** to commit (with undo). Optionally **Create background doc**.
-
----
-
-## Color vs Mono
-
-* Internally ABE runs per-channel for RGB (on float ([0,1])).
-* Mono inputs are treated as single-channel throughout; outputs match the input shape.
-* Median re-centering is computed in the **working domain** (after any optional modeling pre-stretch—see below).
-
----
-
-## Notes on Parity with SASv2 (optional)
-
-For 1:1 compatibility with legacy projects, ABE can run in the same **modeling domain** as SASv2:
-
-* A lightweight pre-stretch (per-channel min shift + rational midtone lift to target median) is applied **only for modeling**, then analytically **inverted** after ABE so results return to the source domain.
-
----
-
-## Performance Tips
-
-* **Degree 0 + RBF**: fast, good for mild gradients with local wiggles.
-* **Higher degree**: captures broad vignetting/tilt; avoid overfitting—use RBF for the rest.
-* **Downsample** aggressively for large frames; increase **samples** if the field is uneven.
-* Increase **patch size** in noisy data to stabilize medians.
-
----
-
-## Output
-
-* **Corrected image** (applied to the active document, undoable).
-* **Background image** (optional extra document).
-* **Metadata**: degree, samples, downsample, patch size, RBF on/off, smooth value, and mask usage.
-
----
-
-### Troubleshooting
-
-* **Residual gradient**: raise samples, enable RBF, or bump degree by 1.
-* **Over-correction** in bright structures: expand exclusion polygons and/or increase smoothness.
-* **Banding** after subtraction: lower degree and rely more on RBF; ensure downsample isn’t too coarse.
+*This page mirrors the in-app help for this tool: the document button in its window, or **Help > Documentation** (F1).*
