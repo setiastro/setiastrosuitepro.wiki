@@ -42,6 +42,25 @@ Instead of guessing height from brightness, the Moon type places your image on t
 
 > **Explorer controls.** <br>**Left-drag** — rotate around the spot under the cursor (around the whole Moon when you are far out). <br>**Right-drag** or **Shift+drag** — grab the surface and move across it. <br>**Wheel** — zoom toward the cursor. <br>**Middle-drag** or **Ctrl+drag** — look around from where you are. <br>**W A S D / arrow keys** — fly over the surface; **Q / E** down and up; hold **Shift** to go faster. <br>**Double-click** — fly to that spot. <br>**1 2 3 4** — From Earth (as your telescope saw it), Tilted, Top down (north up), Whole Moon. **H** shows the controls. <br>The panel also has Brightness and Gamma, **Light up shadows** (reveals the terrain in shadowed and night-side areas), the rest-of-the-Moon switch and brightness, and **Save picture**. The status bar shows the latitude, longitude and height under the cursor.
 
+#### Elevation colours and contours
+
+To read heights off the terrain, open **Elevation** in the panel. **Colour by height** tints the surface from purple (low) through blue, green and yellow to red and white (high), with the same colours as the Lunar Solver's elevation overlay. **Colour strength** sets how much of your image shows through; shadows keep their colour, so heights read even where the image is black. **Contour lines** join points of equal height at the interval you pick (Auto chooses about a dozen lines over the colour range); every 4th or 5th line is thicker (the scale says how often), and where lines crowd closer than a few pixels they fade out. A scale in the bottom-right corner gives the values. Heights are true kilometres above the 1737.4 km reference sphere, the LOLA datum, whatever the exaggeration slider says; the status bar reads the height under the cursor in the same units. **From** and **To** set the colour range (Auto: your image's 1st to 99th percentile, so one peak doesn't wash out the rest). The rest of the Moon is coloured on the same scale; contour lines are drawn on your image only, since the global terrain around it is too coarse for them. **Scale on saved pictures** draws the scale into Save picture, Save still and rendered frames; turn it off for clean video frames. Explorer files saved before this feature don't have it: make the 3D view again.
+
+#### Animation and video
+
+The explorer can fly a camera path and render it as an MP4 video or as a numbered image sequence, in the spirit of Google Earth Studio. Open **Animation & video** at the bottom of the panel.
+
+- **Keyframes.** Frame a view and press **Add keyframe** (or **K**). Move somewhere else and add another. The camera glides smoothly through every keyframe, starting and stopping gently. Each keyframe after the first has its seconds from the one before. Click a row to jump there, **Set** replaces it with the current view, and × deletes it. Adding a keyframe while the time slider is between two keyframes splits that stretch at that moment, so later keyframes keep their times. Two identical keyframes in a row make the camera hold still.
+- **Orbit here** makes a 24-second circle around the spot in the middle of the view, at the current height and tilt. Far out, it turns the whole Moon about its axis instead. Untick **Ease in and out** for a seamless loop, and change **Length** to speed up or slow down the whole path.
+- **Time** scrubs through the path; **Play** (or **P**) previews it in real time. **Field of view** is part of each keyframe, so a path can zoom like a lens as well as move.
+- **The lit frame** on screen shows exactly what each rendered picture contains at the chosen **Size**: 720p to 8K, vertical 1080 × 1920 and 2160 × 3840 for phone video, or square.
+- **Render video…** (Format **MP4 video**, the default) saves one MP4 file, ready to play, share or upload. The browser encodes it: H.264 at about 0.2 bits per pixel per frame (about 12 Mbit/s at 1080p 30 fps, 50 Mbit/s at 4K), or VP9 at 8K, where H.264 encoders stop. The info line shows the codec and the expected file size. Chrome and Edge ask where to save it and write it as it renders; other browsers build it in memory and download it at the end. Cancelling keeps the part already rendered as a shorter video. For colour grading or a lossless master, render PNG frames instead.
+- **Render frames…** (Format PNG or JPEG) asks for a folder (Chrome and Edge) and writes `name_00000.png`, `name_00001.png`, … at the chosen frame rate. PNG is lossless; JPEG is smaller. Other browsers download the frames as ZIP files of up to 1 GB each. Frames are drawn off screen in tiles with 4× antialiasing, so the size is not limited by your window or screen. When it finishes, the explorer shows an ffmpeg command that turns the frames into an MP4. Any editor that imports image sequences (DaVinci Resolve, Premiere, Blender) works too.
+- **Save still** renders the current view at the chosen size, for example a 4K thumbnail.
+- **Save / Load** keep the camera path as a small file. Paths are stored in Moon coordinates, so a path saved from one image also flies over another image of the same area. The current path is also remembered by the browser for this explorer file.
+
+Heights in the frames follow the explorer's exaggeration slider, and lighting is your image's own. Close-ups that go below your image's resolution show its pixels, just as the live view does.
+
 ## 3. Common workflow
 
 1. **Open the dialog** on an active image.
@@ -65,18 +84,18 @@ The background behind the planet can be configured three ways:
 - **Background image** (checkbox + Choose… button) — load any image (nebula field, your Milky Way shot, a star cluster). It's resized to fit the ROI and composited behind the planet.
 - **Both** — background image + starfield painted on top.
 
-The **Background depth** slider controls how much the background participates in the stereo parallax, as a percentage of the planet's parallax:
+The **Background depth** slider controls how much the background participates in the stereo parallax, as a multiple of the planet's parallax. The number beside the slider is that multiple (0.25 = 25%, 1.00 = 100%); it runs from −10 to +10 and starts at 3.00:
 
-- **0%** — screen-locked, no parallax. Stars appear to float at the screen plane.
-- **25%** (default for most workflows) — background sits visually behind the planet. Recommended for a clean depth cue without forcing the eye to fuse the stars themselves.
-- **100%** — background at the same depth as the planet (unnatural for astro-stereo, since stars are much farther than planets).
+- **0.00** (0%) — screen-locked, no parallax. Stars appear to float at the screen plane.
+- **0.25** (25%, recommended for most workflows) — background sits visually behind the planet. Recommended for a clean depth cue without forcing the eye to fuse the stars themselves.
+- **1.00** (100%) — background at the same depth as the planet (unnatural for astro-stereo, since stars are much farther than planets).
 - **Negative values** — background in front of the planet. Mostly for creative/weird effects.
 
 > **Background depth and Saturn.** For Saturn specifically the depth sign is auto-flipped internally, so a positive slider value keeps the stars visually *behind* the ring plane as you'd expect, matching your sense of "I'm looking at Saturn with a star field behind it".
 
 ## 6. Workflow recipes
 
-> **Classic planet stereo with 3D glasses.** Planet type: Normal. Output: Anaglyph. Strength: 6°. Turn Starfield on (density 0.03), background depth 25%. Click Generate. Put on red/cyan glasses, look at the preview. The planet pops forward of the stars; you should see curvature in the globe immediately.
+> **Classic planet stereo with 3D glasses.** Planet type: Normal. Output: Anaglyph. Strength: 6°. Turn Starfield on (density 0.03), background depth 0.25. Click Generate. Put on red/cyan glasses, look at the preview. The planet pops forward of the stars; you should see curvature in the globe immediately.
 
 > **Saturn with rings in 3D.** Planet type: Saturn. Output: Anaglyph (or Wiggle for shareable animation). In the disk-adjust dialog, click Auto-detect — this usually catches Saturn's ellipse PA automatically. Fine-tune the ring tilt until the ring major axis matches your real image. The front half of the ring will occlude behind-the-body, the back half will emerge in front, giving a solid 3D feel of the ring plane geometry.
 
@@ -307,7 +326,7 @@ The background depth setting determines how much the background participates in 
 \Delta_{\mathrm{bg}} = p_{\mathrm{depth}} \cdot \Delta_{\mathrm{planet}}
 ```
 
-where p<sub>depth</sub> is the depth percentage from the slider (0 to 1 for 0% to 100%). The background is then shifted by ±½Δ<sub>bg</sub> for the left/right views. At p<sub>depth</sub> = 0 the shift is zero and both views see the same background — the stars appear "screen locked". At p<sub>depth</sub> = 1 the background shifts the same as the planet — stars appear "at planet depth". The 25% default puts stars visually further than the planet, which is the natural astronomical ordering.
+where p<sub>depth</sub> is the slider's value (0.25 for 25%, 1.00 for 100%). The background is then shifted by ±½Δ<sub>bg</sub> for the left/right views. At p<sub>depth</sub> = 0 the shift is zero and both views see the same background — the stars appear "screen locked". At p<sub>depth</sub> = 1 the background shifts the same as the planet — stars appear "at planet depth". A value of 0.25 puts stars visually further than the planet, which is the natural astronomical ordering.
 
 > **Credits.** 3D Projection — the six-mode output system, the four planet-type pipelines, the Saturn ring geometry with front/back occlusion split, the pseudo-surface heightmap with MAD normalization, the galaxy top-down deprojection, the WinJUPOS-style auto-detect, and the Plotly Mesh3d / Scatter3d HTML exports — is original work by **Franklin Marek** for SetiAstro Suite Pro. Standard components credited to the community: OpenCV (`cv2.remap`, `cv2.fitEllipse`, `cv2.connectedComponentsWithStats`) for warping and segmentation; Otsu's method (Otsu 1979) for automatic thresholding; the orthographic sphere-to-disk projection is standard computer graphics; the red/cyan luminance anaglyph convention follows mainstream 3D-glasses practice; Plotly for the interactive 3D exports (via CDN); the equirectangular texture mapping is the standard spherical-image convention used across every 3D rendering engine.
 

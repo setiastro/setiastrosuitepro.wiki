@@ -27,7 +27,7 @@ final  = blend( base, stars, stars_blend, stars_opacity )
 
 1. **Prepare your images in SASpro.** Open your fully-processed nebula shot, then run a star-removal step (Remove Stars tool) to produce a starless view and a stars-only view. Both now exist as docs in SASpro.
 2. **Open Nebula Flythrough** from the Tools menu.
-3. **Pick sources** for each layer from the three Source dropdowns. Starless is required; Mid is "-- none --" by default; Stars is "-- select --".
+3. **Pick sources** for each layer from the three Source dropdowns. Starless is required; Mid is "-- none --" by default; Stars is "-- select --". You can also drag an image's ⧉ tab onto a Source dropdown to choose it.
 4. **Set the camera for the starless layer**: Zoom start 1.0, Zoom end 6.0 is a reliable "fly in" setting. Click a point on the picker image to set the Start center, then click somewhere else for the End center (or just leave both at 0.5).
 5. **Set the camera for the stars layer**: usually a slower zoom (e.g. 1.0 to 3.0) and the same center points. The zoom difference creates parallax.
 6. **Set the output size, FPS, and duration** in the Output panel. 1920×1080 at 30 fps for 10 s is a solid default (300 frames).
@@ -41,7 +41,7 @@ final  = blend( base, stars, stars_blend, stars_opacity )
 
 ## 5. Lens effects
 
-Each layer has an identical "Lens Effects" box with four optional effects, plus a master "Ramp effects with zoom" checkbox that controls when they kick in.
+Each layer has an identical "Lens Effects" box with four optional effects, plus a master "Ramp effects with zoom speed" checkbox that controls when they kick in.
 
 | Effect | What it does | Good for |
 |---|---|---|
@@ -50,7 +50,7 @@ Each layer has an identical "Lens Effects" box with four optional effects, plus 
 | **Zoom blur** | Multi-sample streaking along the radial direction from the zoom center. | Warp-speed stars. Pair with high zoom and Ease In for a dramatic acceleration. |
 | **Chromatic aberration** | Shifts the red channel inward and blue channel outward, each by a few percent per unit strength. | Sci-fi aesthetic, lens-realism look, "cheap telescope" feel. Subtle values (0.1-0.3) sell it; higher is comic-book. |
 
-> **Ramp effects with zoom.** With this checkbox on (default), the effects scale with the *velocity* of the camera's zoom, not the elapsed time. So an effect at full strength only hits when the camera is at its fastest point — meaning Ease In-Out gives you a lovely accelerate-then-decelerate warp arc, while Linear keeps the effect pinned at the strength you dialed in. Turn this off if you want the effect at constant strength throughout.
+> **Ramp effects with zoom speed.** With this checkbox on (default), the effects scale with the *velocity* of the camera's zoom, not the elapsed time. So an effect at full strength only hits when the camera is at its fastest point — meaning Ease In-Out gives you a lovely accelerate-then-decelerate warp arc (full at the middle), Ease In builds to full at the end, and Linear holds the effect at one third of the strength you dialed in. Turn this off if you want the effect at full strength throughout.
 
 ## 6. Blend modes
 
@@ -75,7 +75,7 @@ Twelve blend modes are available for the mid and stars layers:
 
 > **Classic nebula flythrough with parallax.** Starless zoom 1 → 6, Stars zoom 1 → 3.5, both centered on the same bright region. Easing: Ease In-Out. Stars blend: Screen. Duration 12 s at 30 fps. The 1.7× zoom gap between layers creates genuine parallax — stars appear to drift behind the nebula as you dive in.
 
-> **Warp-speed hyperdrive.** Starless zoom 1 → 30 (yes, really), Stars zoom 1 → 20, both centered on the same point. Easing: Ease In (slow start, violent acceleration). Enable Zoom blur on both at \~0.6 strength and Chromatic aberration at \~0.3. Enable "Ramp effects with zoom" so the streaks only appear once the camera starts moving fast. Duration 5-8 s. The Star Wars jump to hyperspace, built from your Orion image.
+> **Warp-speed hyperdrive.** Starless zoom 1 → 30 (yes, really), Stars zoom 1 → 20, both centered on the same point. Easing: Ease In (slow start, violent acceleration). Enable Zoom blur on both at \~0.6 strength and Chromatic aberration at \~0.3. Enable "Ramp effects with zoom speed" so the streaks only appear once the camera starts moving fast. Duration 5-8 s. The Star Wars jump to hyperspace, built from your Orion image.
 
 > **Volumetric nebula with depth warp.** Starless layer only (or very low-opacity stars). Enable Nebula depth warp at strength 0.5, depth blur 10, inverted off (so bright = closer). Zoom 1 → 4 slow Ease In-Out. The bright structures of the nebula actually come forward relative to the background during the zoom — adds a strong 3D feel without needing a stereo pair.
 
@@ -91,7 +91,7 @@ Twelve blend modes are available for the mid and stars layers:
 
 The **Working res** dropdown (in the Output panel) controls the resolution used for the live preview — SD, HD, 2K, 4K, or Full. Smaller working resolutions make the preview more responsive and depth-map calculations faster, especially for very large source images.
 
-> **Export always uses full source resolution.** The working resolution only affects the on-screen preview. When you hit Export, the renderer reaches back to the original full-size images and crops from them, so a 32 megapixel source produces 32-megapixel-fidelity crops regardless of your working-res pick. This means a flythrough at 1920×1080 output stays sharp even at 10× zoom — the pixels are drawn from the original data, not from a downsampled copy.
+> **Export always uses full source resolution.** The working resolution only affects the on-screen preview. When you hit Export, the renderer reaches back to the original full-size images and crops from them, so a 32 megapixel source produces 32-megapixel-fidelity crops regardless of your working-res pick. This means a flythrough at 1920×1080 output stays sharp even at 10× zoom — the pixels are drawn from the original data, not from a downsampled copy. Depth blur and depth warp are measured in full-size pixels; the preview scales them to the working resolution so it shows the same depth effect the export will.
 
 ## 9. GPU vs. CPU rendering
 
@@ -292,7 +292,7 @@ Red zooms in (shifts inward toward center), blue zooms out (shifts outward towar
 
 ### 10.9 Motion-coupled effect ramp
 
-With "Ramp effects with zoom" enabled, each effect's strength is modulated by the current *zoom velocity*, not by elapsed time. For eased time function f(t), the velocity at time t is approximated by a small central difference:
+With "Ramp effects with zoom speed" enabled, each effect's strength is modulated by the current *zoom velocity*, not by elapsed time. For eased time function f(t), the velocity at time t is approximated by a small central difference:
 
 ```math
 v(t) = \frac{f(t + \varepsilon) - f(t - \varepsilon)}{2\varepsilon}
@@ -304,7 +304,7 @@ normalized to a visual ramp:
 \mathrm{ramp}(t) = \mathrm{clip}\!\left(\frac{v(t)}{3}, 0, 1\right)
 ```
 
-with ε = 0.005. The effect strength the user set in the slider is then multiplied by ramp(t) before being applied. For an Ease In curve, v(0) ≈ 0 and v(1) is maximum — so chromatic aberration and zoom blur both ease in with the camera's acceleration. For Linear, v is constant and the effects stay pinned at their slider values. The divisor 3 is empirical: it means Ease In-Out and Linear end up at roughly the same peak effect strength despite having very different velocity curves.
+with ε = 0.005. The effect strength the user set in the slider is then multiplied by ramp(t) before being applied. For an Ease In curve, v(0) ≈ 0 and v(1) is maximum — so chromatic aberration and zoom blur both ease in with the camera's acceleration. For Linear, v = 1 throughout, so the effects stay at one third of their slider values. The divisor 3 is the peak velocity of the Ease In, Ease Out and Ease In-Out curves, so each of those reaches its full slider strength at its fastest point.
 
 ### 10.10 Compositing order
 

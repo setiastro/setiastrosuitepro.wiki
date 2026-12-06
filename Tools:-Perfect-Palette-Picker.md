@@ -23,7 +23,7 @@ Five load slots on the left:
 - **Load OSC1 (Ha/OIII)…** — for dual-narrowband filters that pair Ha and OIII (Optolong L-eXtreme / L-eNhance, IDAS NBZ, etc.). The red channel carries Ha, the green and blue channels together carry OIII.
 - **Load OSC2 (SII/OIII)…** — for the SII+OIII dual-narrowband pairing.
 
-Each load dialog asks whether to pull **From View** (any currently open SASpro document) or **From File** (PNG, TIF, FITS, XISF). The green status line under each slot confirms the loaded source. Minimum requirement is any two of the three narrowband channels, or one OSC image.
+Each load dialog asks whether to pull **From View** (any currently open SASpro document) or **From File** (PNG, TIF, FITS, XISF). You can also drag an image's ⧉ tab onto a slot's button or status line to load that view there. The green status line under each slot confirms the loaded source. Minimum requirement is any two of the three narrowband channels, or one OSC image.
 
 ### 2.1 Linear input toggle
 
@@ -126,6 +126,17 @@ This is where you tune the balance between emission lines without having to rebu
 
 **Workflow suggestion.** Create Palettes once, click through every thumbnail that looks promising at a glance, pin the two or three favourites, then run Push Final on each with the intensity sliders fine-tuned. You'll have three polished versions of the same object in different palettes within a few minutes, ready to compare side-by-side at the end.
 
+### 6.1 Pop Art Collage
+
+**Pop Art Collage…** (below Push Final) puts every palette side by side in one image: a borderless grid of tiles, each labelled with its palette name, sized for a print or a screen. It is a way to compare all 18 at once, and a piece of art in its own right.
+
+- **Palettes** — tick the ones to include (all by default). Palettes that can't be built from the channels you loaded are greyed out.
+- **Size** — print sizes from 8 × 10 in to 20 × 30 in (11 × 14 fits a 14 in frame) at the DPI you choose (300 is photo quality), a 4K or HD screen, or a custom pixel size; portrait or landscape. Portrait is the default: 18 frames from a 3:2 camera fill a tall print as a 3 × 6 grid with almost no cropping.
+- **Layout** — **Columns: Auto** picks the grid that crops the images least for the size; set a number to choose it yourself. A partly filled last row is centred, and the info line says how many cells are empty. **Spacing** adds a black, white or gray gap between tiles (0 = borderless).
+- **Names** — each tile's palette name, with a choice of corner, size (a share of the tile height) and white-on-dark or black-on-light lettering; the outline keeps it readable on any palette.
+
+The preview shows the layout with the Palette Gallery thumbnails (after Create Palettes). **Create Collage** builds every ticked palette at full resolution — each tile is exactly the image Push Final would give for that palette before balancing — centre-crops it to fill its cell, and opens the collage as a new 32-bit image. Save it as TIFF or JPEG for printing. The collage has no plate solution (its geometry is new).
+
 ## 7. Other buttons
 
 - **Clear Loaded Channels** — wipes all five channel slots and the thumbnail cache. Resets the session mismatch acknowledgement so you'll be asked again if the next load has inconsistent sizes.
@@ -138,6 +149,7 @@ Saved to QSettings under the `perfect_palette_picker/` namespace:
 - Main window geometry.
 - Linear input checkbox.
 - Palette Gallery geometry and visibility.
+- Pop Art Collage settings: size, orientation, DPI, layout, names and the palettes left unticked (`perfect_palette_picker/collage/`).
 
 ## 9. Technical details
 

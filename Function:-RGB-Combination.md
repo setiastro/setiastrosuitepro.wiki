@@ -11,7 +11,7 @@ Only one mode is active at a time — the inactive mode's widgets are greyed out
 
 ## 2. Views mode
 
-Four combo boxes — Luminance, Red, Green, Blue — each showing every open document by its window title. Luminance sits first so the rows read in the conventional LRGB order, but it is ignored entirely unless the L option is switched on.
+Four combo boxes — Luminance, Red, Green, Blue — each showing every open document by its window title. Luminance sits first so the rows read in the conventional LRGB order, but it is ignored entirely unless the L option is switched on. You can also drag an image's **⧉** tab onto a list to choose it there.
 
 ### Automatic channel guessing
 

@@ -13,6 +13,8 @@ The **Mode** dropdown selects the pipeline for this run:
 
 The dialog's left column holds the **Sharpen** and **Denoise** groups; the right column holds **Super Resolution** and **Advanced** (chunk, overlap, temporary-stretch assist). Only the controls relevant to the current Mode are visible; the others are hidden to keep the dialog compact.
 
+The dialog works on the active view and follows it: click another image window and the next Execute runs on that image. A run already in progress stays on the image it started with.
+
 ## 2. Sharpen mode
 
 The Sharpen group bundles two independent capabilities — stellar aberration correction and sharpening itself — behind a single Execute. The **Stellar Correction** radio row at the top of the group decides which:
@@ -63,13 +65,13 @@ Super Resolution upscales the image by 2×, 3×, or 4× using a learned prior. T
 
 Unlike interpolation (bilinear, bicubic, Lanczos), the model *invents* plausible high-frequency detail based on patterns it learned during training. On stars this produces tight, round cores at the new resolution. On extended structure (nebulosity, galaxy arms, dust lanes) it produces plausible texture that reads correctly at the new scale but is not literally what a longer-focal-length scope would have captured. Use with the understanding that this is upscaling with invention, not resolution recovery — it's for printing larger, for cropping into small objects, and for making web-sized versions of large captures look pin-sharp.
 
-GPU is used unconditionally for Super Resolution (the models are heavy enough that CPU inference would be prohibitively slow); the GPU dropdown is hidden when this mode is selected. The sharpen and denoise sub-controls are also hidden — super-resolution runs in isolation.
+GPU is used unconditionally for Super Resolution (the models are heavy enough that CPU inference would be prohibitively slow); the GPU dropdown is hidden when this mode is selected. The sharpen and denoise sub-controls are also hidden — super-resolution runs in isolation — and so are Chunk Size and Overlap, which super-resolution does not use.
 
 ## 5. Tile chunk, overlap, and temporary stretch
 
 All AI networks process images in tiles rather than all at once (memory, mostly, and because the training patch size doesn't match arbitrary image sizes). The Advanced group exposes the two knobs that control tiling behavior:
 
-- **Chunk Size** — the tile size in pixels (128, 192, 256, ..., 1024). Default 256. Larger tiles are more coherent (less seam risk) but use proportionally more memory and are harder on low-VRAM GPUs. Smaller tiles use less memory but produce more seams. 256 is a good balance; drop to 192 or 128 for 4GB GPUs; raise to 384 or 512 if you have 12GB+ and want slightly better coherence.
+- **Chunk Size** — the tile size in pixels (128, 192, 256, ..., 1024). Default 512, or 256 with DirectML, which runs 256 px tiles at most whatever is set. Larger tiles leave fewer seams (§13.12); up to 512 the batch shrinks as the tiles grow, so GPU memory stays about the same. Smaller tiles produce more seams; drop to 192 or 128 for 4GB GPUs. 1024 leaves fewest seams but needs two to three times the GPU memory of 512; it suits 12GB+ cards. Super Resolution ignores it, and the aberration-correction pass always runs on tiles of at most 256 px.
 - **Overlap (% of tile)** — how much adjacent tiles overlap, as a percentage of the chunk size. Default 25%. The pixel overlap is computed as:
   ```math
   O_{\mathrm{px}} = C \cdot (\mathrm{pct} / 100)
@@ -163,7 +165,7 @@ The Satellite dialog has its own ❔ button and its own doc entry; this doc cove
 
 ## 12. Credits
 
-> **Models and training.** Franklin Marek, SetiAstro — all neural network architectures, training pipelines, datasets, and weights for stellar aberration correction (V1, V2), stellar sharpening, non-stellar sharpening, standard denoise (`deep_denoise_mono_AI4`, `deep_denoise_color_AI4`), Lite denoise, Walking Noise denoise (`deep_denoise_*_AI4.1w`), super-resolution, and satellite segmentation (`satelliteRemovalAI4`). All models are developed and trained in-house at SetiAstro; the suite is marketed as **SetiAstro Cosmic Clarity** and distributed as part of SetiAstro Suite Pro.<br><br> **SASpro integration.** Dialog UI, preset system, mask blending, mono-preservation, undo-aware history, Hann-blended tiled inference wrappers, GPU provider selection with fallback, temporary-stretch linear assist, Compatibility Mode plumbing, Satellite Removal batch/live-monitor engine, and cache management — all Franklin Marek as part of [SetiAstro Suite Pro](https://setiastro.com).<br><br> **Techniques.** Tiled inference with Hann-windowed overlap-add synthesis is standard practice for processing large images with fixed-input-size networks. MTF (midtone transfer function) stretch for the temporary-stretch assist follows the PixInsight-style formulation with boundary conditions M(0)=0, M(m)=0.5, M(1)=1. Mask blending uses standard alpha composition.<br><br> **Runtime.** PyTorch ([pytorch.org](https://pytorch.org)) for all neural network inference; the GPU acceleration path selects CUDA (NVIDIA) or DirectML / MPS as available on the host system, with transparent CPU fallback.
+> **Models and training.** Franklin Marek, SetiAstro — all neural network architectures, training pipelines, datasets, and weights for stellar aberration correction (V1, V2), stellar sharpening, non-stellar sharpening, standard denoise (`deep_denoise_mono_AI4`, `deep_denoise_color_AI4`), Lite denoise, Walking Noise denoise (`deep_denoise_*_AI4.1w`), super-resolution, and satellite segmentation (`satelliteRemovalAI4`). All models are developed and trained in-house at SetiAstro; the suite is marketed as **SetiAstro Cosmic Clarity** and distributed as part of SetiAstro Suite Pro.<br><br> **SASpro integration.** Dialog UI, preset system, mask blending, mono-preservation, undo-aware history, Hann-blended tiled inference wrappers, GPU provider selection with fallback, temporary-stretch linear assist, Compatibility Mode plumbing, Satellite Removal batch/live-monitor engine, and cache management — all Franklin Marek as part of [SetiAstro Suite Pro](https://setiastro.com).<br><br> **Techniques.** Tiled inference with Hann-windowed overlap-add synthesis is standard practice for processing large images with fixed-input-size networks. MTF (midtone transfer function) stretch for the temporary-stretch assist follows the PixInsight-style formulation with boundary conditions M(0)=0, M(m)=0.5, M(1)=1. Mask blending uses standard alpha composition. Local channel attention in Sharpen and Denoise (§13.12) follows TLC, the Test-time Local Converter of Chu et al., "Improving Image Restoration by Revisiting Global Information Aggregation" (ECCV 2022).<br><br> **Runtime.** PyTorch ([pytorch.org](https://pytorch.org)) for all neural network inference; the GPU acceleration path selects CUDA (NVIDIA) or DirectML / MPS as available on the host system, with transparent CPU fallback.
 
 ## Technical details
 
@@ -292,6 +294,26 @@ For scale factor s and input shape (H, W, C):
 ```
 
 The channel count is preserved (RGB stays RGB; mono — after the usual expand/collapse round-trip — stays mono). Memory footprint scales as s² for the output buffer; a 4× pass on a 6000×4000 input needs \~1.1 GB just for the output float32 buffer, so the Compatibility Mode batch=1 path is often the only viable option on consumer GPUs at 4×.
+
+### 13.12. Local channel attention (TLC)
+
+Every network block scales its features by a learned function of their average (simplified channel attention). The models were trained on 256 px crops, so with a whole-tile average each tile's output follows that tile's own statistics: moving the tile grid changes the result, and tiles larger than 256 px see averages the training never did, which shows as whole-tile blocks in galaxy cores and dark-sky corners. Sharpen and Denoise therefore take the average over a local window the size of the training crop, in every block:
+
+```math
+\mathrm{sca}(y)[i,j] = W \cdot \frac{1}{k_l^2} \sum_{|u|,|v| < k_l/2} y[i+u,\,j+v], \qquad k_l = 256 / 2^{l}
+```
+
+where `l` is the block's level in the network (resolution 1/2<sup>l</sup>) and `W` the block's learned 1×1 weights. With a Chunk Size of 256 or less the window covers the whole tile and nothing changes; with larger Chunk Sizes neighbouring tiles stop disagreeing, so larger tiles now mean fewer seams. The weights are unchanged (inference only). The local average is computed on a grid pooled by k/32 and upsampled bilinearly. The aberration-correction models are the exception: they keep the whole-tile average, and their pass always runs on tiles of at most 256 px, with the overlap scaled to match, whatever the Chunk Size. DirectML runs 256 px tiles at most, so it is unaffected.
+
+### 13.13. Aberration correction in dark areas
+
+The correction pass normalizes the whole image with one curve (median to 0.1, then a pedestal and white compression), so every tile is a crop of the same image. Both correction models replace a tile whose level is below about 0.072 on that scale with a flat background near 0.29; that showed as bright square blocks over dark nebulae and dark-sky corners. Before the models run, dark areas are therefore lifted by a smooth field to a level of at least 0.10:
+
+```math
+L = \mathrm{blur}\big(\mathrm{dilate}(\max(0,\ 0.10 - \mathrm{med}_{32}))\big)
+```
+
+where `med32` is the median of the channel mean over 32 px blocks. L is added to all channels, the tiles run, and L is subtracted again after stitching, so the background keeps its level. Images without dark areas are not changed. If a tile's level still rises by more than 0.03, which the models never do otherwise, that tile keeps its input and the log says how many tiles were left uncorrected.
 
 ---
 

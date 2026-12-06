@@ -62,7 +62,7 @@ Parameters:
 
 - **Intensity** — 0.0 to 1.0, default 0.3. Grain amplitude; scaled internally by 0.15 so even at maximum the effect stays in the visually sensible range.
 - **Grain size** — 0.0 to 5.0, default 1.0. Blur σ applied to the raw noise field to create grain clumps. 0 is single-pixel noise (classic digital grain); higher values produce chunkier texture that reads more like 35mm film.
-- **Colour** — Yes / No. Yes = monochrome grain (same noise applied to all three channels, so the grain is colourless); No = independent noise per channel (produces coloured grain, authentic to early colour film stocks).
+- **Colour** — Yes / No, default No. Yes = independent noise per channel (coloured grain, authentic to early colour film stocks); No = monochrome grain (the same noise applied to all three channels, so the grain is colourless). Presets saved before this option was renamed keep the grain they had.
 
 ### 2.6 Split Tone
 

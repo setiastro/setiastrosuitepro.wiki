@@ -8,7 +8,7 @@ Builds a floating-point mask from a combination of hand-drawn shapes and automat
 > M_{\mathrm{final}}(x,y) = M_{\mathrm{shape}}(x,y) \cdot M_{\mathrm{content}}(x,y)
 > ```
 >
-> If no shapes are drawn, the shape mask is zero everywhere and the final mask is zero — use **Select Entire Image** to put a shape over the whole frame when you want a content-only mask. Edge Blur is applied once, after the product, as a final Gaussian smoothing stage.
+> If no shapes are drawn, the whole frame is used: the shape mask is one everywhere, so a content-driven mask (Range, Star, Colour, etc.) covers the whole image without drawing anything. **Select Entire Image** does the same thing with a visible full-frame shape. Edge Blur is applied once, after the product, as a final Gaussian smoothing stage.
 
 > **Contents**<br> [1. Shape tools](#1-shape-tools)<br> [2. Display stretch and canvas zoom](#2-display-stretch-and-canvas-zoom)<br> [3. Live preview overlay](#3-live-preview-overlay)<br> [4. Binary mask](#4-binary-mask)<br> [5. Range selection](#5-range-selection)<br> [6. Diffuse structure](#6-diffuse-structure)<br> [7. Lightness and chrominance](#7-lightness-and-chrominance)<br> [8. Star mask](#8-star-mask)<br> [9. Color masks](#9-color-masks)<br> [10. Edge blur](#10-edge-blur)<br> [11. Preview and apply](#11-preview-and-apply)<br> [12. Technical details](#12-technical-details)
 
@@ -22,7 +22,7 @@ The shape toolbar at the top offers three modes:
 
 Shapes can be moved after they're drawn: click an unselected shape to select it, drag to reposition. The ellipse rotation handle is on top so it stays grabbable even when the ellipse is resized small.
 
-> **Shortcuts**<br> `Ctrl+Z` — Undo the most recently added shape (removes it from the scene and invalidates the shape-mask cache).<br> `+` / `=` — Zoom in on the live-preview panel (when it has focus).<br> `-` — Zoom out on the live-preview panel.<br> `F` — Fit live-preview to window.<br> `Ctrl+Wheel` — Zoom the drawing canvas (slower, finer step).<br> `Middle/Right-drag` — Pan the live-preview panel.
+> **Shortcuts**<br> `Ctrl+Z` — Undo the most recently added shape (removes it from the scene and invalidates the shape-mask cache).<br> `+` / `=` — Zoom in on the live-preview panel (when it has focus).<br> `-` — Zoom out on the live-preview panel.<br> `F` — Fit live-preview to window.<br> `Wheel` — Zoom the drawing canvas at the cursor (`Ctrl+Wheel` zooms in bigger steps).<br> `Middle-drag` or `Space`+drag — Pan the drawing canvas. While `Space` is held, the left button pans instead of drawing or moving shapes.<br> `Middle/Right-drag` — Pan the live-preview panel.
 
 **Undo Shape** and **Clear Shapes** both exist as explicit buttons. Undo removes just the last shape and refreshes the live preview; Clear removes every shape and refreshes.
 
@@ -36,7 +36,7 @@ Linear astronomical data is almost black on screen — nebula structure sits in 
 
 The display stretch uses SASpro's `stretch_color_image` with a target median of 0.25 and unlinked channels when the input is RGB; for mono input, it uses a simple scale-to-target-median followed by a square-root curve. The stretch is applied once when the toggle flips on, and the view transform (zoom / centre) is preserved so toggling doesn't make the view jump.
 
-Canvas zoom works three ways: the **Zoom In**, **Zoom Out**, and **Fit to Preview** buttons at the top of the dialog; `Ctrl+Wheel` over the canvas; and the `+` / `−` / `F` shortcuts in the live-preview panel. The canvas uses a cosmetic pen for shape outlines, so lines stay 2 px wide on screen at every zoom level — you don't get hair-thin lines at 800% zoom.
+Canvas zoom works three ways: the **Zoom In**, **Zoom Out**, and **Fit to Preview** buttons at the top of the dialog; the mouse wheel over the canvas; and the `+` / `−` / `F` shortcuts in the live-preview panel. To pan the zoomed canvas, drag with the middle mouse button, or hold `Space` and drag with the left button (nothing is drawn while `Space` is held). The canvas uses a cosmetic pen for shape outlines, so lines stay 2 px wide on screen at every zoom level — you don't get hair-thin lines at 800% zoom.
 
 ## 3. Live preview overlay
 
@@ -58,7 +58,7 @@ Edge Blur and the Range Selection sliders have value boxes beside them: type a v
 
 ## 4. Binary mask
 
-The simplest mode. The final mask is just the rasterised shape mask — 1.0 inside any drawn polygon or ellipse, 0.0 outside. Edge Blur is still applied if non-zero, giving a feathered binary selection.
+The simplest mode. The final mask is just the rasterised shape mask — 1.0 inside any drawn polygon or ellipse, 0.0 outside (with no shapes drawn, 1.0 over the whole frame). Edge Blur is still applied if non-zero, giving a feathered binary selection.
 
 Use Binary when you want a clean geometric region (e.g. a rectangle around a galaxy for star removal, a ring around a comet nucleus) with no content-dependent fine-tuning.
 

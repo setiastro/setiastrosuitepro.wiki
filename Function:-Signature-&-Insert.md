@@ -16,7 +16,7 @@ Most sections start collapsed; the ones expanded by default are the ones you rea
 Three ways to add a pixmap overlay, in the Load / Add section:
 
 - **Load Insert from File…** — file-open dialog accepting PNG, JPG, TIFF. PNG alpha is preserved. This is the right choice for transparent logos / signatures.
-- **Load Insert from View…** — pick any other open document from a list; its image becomes an overlay. Loaded as RGB only (no alpha).
+- **Load Insert from View…** — pick any other open document from a list; its image becomes an overlay. Loaded as RGB only (no alpha). You can also drag an image's ⧉ tab onto this button to add it.
 - **Create Insert from Current…** — crop a region of the current base image, upscale by 3×, add it as a new insert. Workflow: click the button, a dialog asks whether to also create callout connector lines back to the source region; then drag a rectangle on the preview to define the source. See § 8 for the callout layer this produces.
 
 **Transparency hint.** The yellow hint at the top of the Load section says it plainly: use Load from File if you want to keep PNG alpha. Loading from an open View captures RGB only.

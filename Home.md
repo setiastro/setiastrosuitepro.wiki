@@ -71,7 +71,7 @@ Every tool's help page, grouped the way the menus are. The same pages open insid
 
 ### Stacking
 
-- **Stacking:** [Stacking Suite](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stacking-Suite) · [Quick Stack](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Quick-Stack) · [Live Stacking](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Live-Stacking) · [Batch Planetary Stacker](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Batch-Planetary-Stacker) · [Planetary Stacker](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Planetary-Stacker) · [Planetary Stacker Viewer](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Planetary-Stacker-Viewer)
+- **Stacking:** [Stacking Suite](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stacking-Suite) · [Quick Stack](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Quick-Stack) · [Live Stacking](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Live-Stacking) · [Batch Planetary Stacker](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Batch-Planetary-Stacker) · [Planetary Stacker](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Planetary-Stacker)
 - **Registration & Alignment:** [Stellar Alignment](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stellar-Alignment) · [Star Registration](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Star-Registration) · [RGB Align](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-RGB-Align)
 - **Mosaics:** [Mosaic Master](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Mosaic-Master) · [Surface Mosaic](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Surface-Mosaic)
 
@@ -93,7 +93,7 @@ Every tool's help page, grouped the way the menus are. The same pages open insid
 
 ### Settings
 
-- [Gaia DR3 Library](https://github.com/setiastro/setiastrosuitepro/wiki/Settings:-Gaia-DR3-Library)
+- [Gaia Local Library](https://github.com/setiastro/setiastrosuitepro/wiki/Settings:-Gaia-Local-Library)
 
 ### Workspace & General
 

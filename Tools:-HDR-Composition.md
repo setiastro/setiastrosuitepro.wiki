@@ -10,7 +10,7 @@ Build one linear frame from two or more aligned exposures of the same filter. Sa
 
 ## 2. Which views
 
-The list starts empty. Pick a view in the dropdown and press **Add**. Only the views in the list are combined; other open views are left alone. **Remove** takes the selected row back out. **Refresh** updates the dropdown after you open another image.
+The list starts empty. Pick a view in the dropdown and press **Add**. Only the views in the list are combined; other open views are left alone. **Remove** takes the selected row back out. **Refresh** updates the dropdown after you open another image. You can also drag an image's ⧉ tab onto the list (or onto **Add**) to add it, or onto the dropdown to choose it there.
 
 **Order does not matter.** Apply works out which frame is the longest exposure from the frames themselves, by comparing the brightness of stars that are unclipped in both, and composes longest-first whatever order the list is in. The list is re-ordered after Apply to show what it actually used. Header exposure times are read too (`EXPTIME`, `EXPOSURE`, `XPOSURE` and others, including XISF properties) and break a tie between frames the measurement cannot separate. **Sort by exposure**, **Up** and **Down** are still there if you want to see or set the order yourself.
 
@@ -29,6 +29,8 @@ The list starts empty. Pick a view in the dropdown and press **Add**. Only the v
 Default 0.800. Lower it when cores clip earlier than that, for example a stack whose stars flatten at 0.6. Raise it only when bright-but-real pixels are being replaced.
 
 A stack does not clip at one level. Each sub is scaled before it is averaged, so cores can flatten anywhere from about 0.7 to 1.0 in the same master. When a core flattens below the threshold, the status line says so and gives a threshold that rebuilds it.
+
+When Apply cannot measure a scale factor, the fix is a **higher** threshold, not a lower one. The scale is measured only on pixels below 90 % of the threshold in both frames, so a lower threshold leaves even fewer of them. The message offers a threshold worked out from the frames (the lowest that leaves enough pixels to measure, and never above the long frame's clip) and retries with it.
 
 ### Mask growth
 

@@ -112,7 +112,6 @@
 - [Live Stacking](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Live-Stacking)
 - [Batch Planetary Stacker](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Batch-Planetary-Stacker)
 - [Planetary Stacker](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Planetary-Stacker)
-- [Planetary Stacker Viewer](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Planetary-Stacker-Viewer)
 - [Stellar Alignment](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stellar-Alignment)
 - [Star Registration](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Star-Registration)
 - [RGB Align](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-RGB-Align)
@@ -155,7 +154,7 @@
 
 <details><summary><b>Settings</b></summary>
 
-- [Gaia DR3 Library](https://github.com/setiastro/setiastrosuitepro/wiki/Settings:-Gaia-DR3-Library)
+- [Gaia Local Library](https://github.com/setiastro/setiastrosuitepro/wiki/Settings:-Gaia-Local-Library)
 
 </details>
 

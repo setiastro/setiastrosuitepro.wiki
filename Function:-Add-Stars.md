@@ -10,7 +10,7 @@ Pick the two layers (from open views or files), choose how they combine, and wat
 - **Stars-Only View** — the star layer to add back. Again, an open view or a file.
 - **Refresh Views** — rebuild the dropdowns after opening or closing images elsewhere in SASpro.
 
-*The two layers must be the same size. The dropdowns list every open view plus a “Load from File” entry; the file buttons set a layer directly from disk.*
+*The two layers must be the same size. The dropdowns list every open view plus a “Load from File” entry; the file buttons set a layer directly from disk. You can also drag an image's ⧉ tab onto a dropdown to choose it.*
 
 ### Blend controls
 

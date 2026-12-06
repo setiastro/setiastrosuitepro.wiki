@@ -16,7 +16,7 @@ Choose an operation, set its one parameter, and click OK. The run is non-modal a
 | Use GPU acceleration | Toggles GPU vs CPU; remembered between sessions. |
 | Grip (bottom-left) | Drag to the canvas to mint a GraXpert shortcut with the operation, parameter, model and GPU setting, or drop on an image to run it headlessly. |
 
-> GraXpert must be installed separately. Point SASpro at the executable once (Preferences, or the file picker that appears on first run) and it's remembered; on macOS you can select the `.app` bundle and SASpro resolves the binary inside it.
+> GraXpert must be installed separately. On Windows SASpro finds GraXpert where its installer puts it. Anywhere else, point SASpro at the program, or the folder it is in, once (Preferences, or the file picker that appears on first run) and it's remembered; on macOS you can select the `.app` bundle and SASpro resolves the binary inside it.
 
 ## 2. Technical details
 
@@ -39,8 +39,9 @@ GraXpert -cmd denoising             input.tif -cli -gpu {true|false} -strength S
 
 ### 2.3 Executable resolution
 
-- Uses the stored path (`paths/graxpert`) if it exists; on macOS a `.app` bundle is resolved to its inner binary and the execute bit is ensured.
-- Otherwise falls back to a configured default, and on macOS/Linux prompts you to locate it (then stores your choice). On Windows it defaults to the configured path or `GraXpert.exe` on PATH.
+- Uses the stored path (`paths/graxpert`) if it exists: the program itself, or the folder it is installed in. Quotes round a pasted path and `%VARIABLES%` are fine. On macOS a `.app` bundle is resolved to its inner binary and the execute bit is ensured.
+- On Windows, when that path isn't there (mistyped, the old `GraXpert-win64.exe` name, GraXpert installed somewhere else), SASpro looks beside it, then on PATH, then where the GraXpert installer puts it (`%LOCALAPPDATA%\Programs\GraXpert`, `Program Files\GraXpert`). What it finds is run and stored, so Preferences shows it; found nowhere, SASpro says so and offers to locate or download GraXpert.
+- On macOS/Linux with no usable stored path it falls back to the default (`/Applications/GraXpert.app` on macOS) or asks you to locate it, then stores your choice.
 
 ### 2.4 Applying the result
 

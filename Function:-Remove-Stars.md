@@ -19,13 +19,12 @@ Pick an engine from the chooser, configure it, and run. Whatever the engine, the
 | Use AMP / RGB + Per-Channel | Mixed-precision for speed; the per-channel mode runs RGB and per-channel passes and averages them (slower, not available for AxiomV3). |
 | Stars-only extraction | **unscreen** or **subtract** (see §2.2). |
 | Live tile preview | Show tiles as they complete in a side window (slower; integrated engine only). |
-| Target background (Advanced) | Auto-estimated from the image; reveal the control to override it. |
 
 ### StarNet
 
-> StarNet is a separate external program (StarNet++ / StarNet2). SASpro runs the executable you point it at (asked for once, then remembered) and auto-detects the classic vs 2.5+ command style.
+> StarNet is a separate external program (StarNet++ / StarNet2). SASpro runs the executable you point it at (asked for once, then remembered; Settings > Preferences > StarNet executable changes it) and auto-detects the classic vs 2.5+ command style. It may be a wrapper script that sets up a GPU runtime and then runs StarNet: SASpro runs the wrapper, takes the command style from the StarNet program the wrapper names, and runs in that program's folder. The StarNet Progress window's first line says which program ran.
 
-StarNet asks whether the current image is **linear**. If yes, SASpro applies the temporary stretch (§2.1) before handing the frame to StarNet and inverts it on the way back; if no, the image is passed through as-is. A progress window streams StarNet's own output, and a stars-only image is produced alongside the starless result.
+StarNet asks whether the current image is **linear**, with the likely answer preselected (a background near black reads as linear). If yes, SASpro applies the temporary stretch (§2.1) before handing the frame to StarNet and inverts it on the way back; if no, the image is passed through as-is. A progress window streams StarNet's own output, and a stars-only image is produced alongside the starless result.
 
 ### CosmicClarity Dark Star
 
@@ -33,9 +32,9 @@ Dark Star runs in-process (its mono AI model must be installed).
 
 | Control | What it does |
 |---|---|
-| Star Removal Mode | **unscreen** or **additive** — how the stars are separated from the background. |
+| Star Removal Mode | **unscreen** or **additive** — how the stars-only image is computed (§2.2; additive is the subtract formula). The starless result is the same either way. |
 | Processing Path | **Mono AI per channel**, **Hybrid Luma + Color** (best balance), or **Color AI only**. |
-| Chunk Size / Overlap (%) | Tile size (power of two) and the overlap fraction between chunks. |
+| Chunk Size / Overlap (%) | Tile size (power of two) and the overlap fraction between chunks. Chunk Size defaults to 1024 (512 with DirectML, which runs 256 px tiles at most); larger tiles leave fewer seams, and the batch shrinks above 512 so GPU memory stays about the same. |
 | Edge Padding | Reflected border added before processing to reduce edge artefacts, cropped back after. |
 | Disable GPU / GPU Compatibility Mode | Fall back to CPU, or use a more conservative GPU path. |
 | Show Extracted Stars | Also push the stars-only image. |
@@ -92,6 +91,7 @@ Unscreen is usually cleaner around bright cores (it doesn't leave dark halos whe
   \mathrm{out}=\mathrm{starless}\cdot m+\mathrm{orig}\cdot(1-m)
   ```
 - A mono source is processed as RGB internally and collapsed back to a single channel on output; the stars-only document follows the same mono/colour shape as the source.
+- Dark Star's networks take their channel-attention average over a local 256 px window, the size of their training crops (halved at each level of the network), not over the whole tile. Without it each 512 px tile followed its own statistics, which showed as square blocks and seams through bright cores. This is TLC, the Test-time Local Converter of Chu et al., "Improving Image Restoration by Revisiting Global Information Aggregation" (ECCV 2022); the weights are unchanged.
 
 ### 2.4 Notes
 

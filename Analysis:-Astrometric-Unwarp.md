@@ -16,8 +16,8 @@ Reasons to actually bake the correction into pixels:
 
 ## 2. Workflow
 
-1. **Plate solve first.** The image must have a WCS with SIP terms. Run the SASpro Plate Solver and leave SIP enabled (the default). Without a WCS, there's nothing to invert; without SIP, there's nothing to remove.
-2. **Open the Unwarp dialog.** The active image is selected automatically. If you have multiple images open, pick the right one from the Source dropdown.
+1. **Plate solve first.** The image must have a WCS with SIP terms. Run the SASpro Plate Solver: there is no SIP switch to set, because the built-in Gaia solver fits SIP terms by itself whenever it matches enough stars (20 or more), and Astrometry.net solutions carry them too. The info readout (step 3) says whether this image got them. Without a WCS, there's nothing to invert; without SIP, there's nothing to remove.
+2. **Open the Unwarp dialog.** The active image is selected automatically. If you have multiple images open, pick the right one from the Source dropdown, or drag an image's ⧉ tab onto the dropdown to choose it. The list and the readout follow images you open, close or plate solve while the dialog is open.
 3. **Check the detected solution** in the info readout — SIP order, pixel scale, input and output dimensions, and growth factor.
 4. **Choose interpolation** — Bicubic (default, best quality), Bilinear (faster), or Nearest (for mask-like data where interpolation would be wrong).
 5. **Decide on canvas expansion** — leave on by default. Turn off only if you absolutely need the output to be the same size as the input and accept that distortion-corrected corners may fall outside the frame.

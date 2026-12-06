@@ -98,7 +98,7 @@ Runs scale → wavelet → denoise in that order on the current HF, overwriting 
 
 ### 3.1 Load Source Image
 
-Pick any currently open SASpro view as the source. The dialog remembers which document you loaded from so **Combine → Update** later writes back there, regardless of what's active now.
+Pick any currently open SASpro view as the source. The dialog remembers which document you loaded from so **Combine → Update** later writes back there, regardless of what's active now. You can also drag an image's ⧉ tab onto this button, onto **Load LF (View)** / **Load HF (View)**, or onto the LF or HF preview to load it there.
 
 ### 3.2 Push LF / Push HF
 

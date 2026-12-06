@@ -6,29 +6,33 @@ At its core the tool solves one equation per channel from a field of catalog sta
 
 > **The image must be linear.** This tool only produces meaningful numbers on linear-light data — the raw master, calibrated stack, or any linear transform of them (crop, mosaic, drizzle). A stretched image breaks the ZP relation: the instrumental magnitudes of the catalog stars no longer sit on a straight line and the fit becomes meaningless. If you've stretched the image for display, revert to the linear version before measuring.
 
-## 1. The four-step workflow at a glance
+## 1. One click: pick the target, then Measure
 
-Measurement always runs in the same order:
+Pick what to measure, then click **Measure**:
 
-> **Step 1 — Fetch catalog stars.** Pull reference stars with known photometry from the local Gaia XP library (primary), SIMBAD (augment), and APASS (last-resort fallback). Needs a plate-solved WCS header. <br>**Step 2 — Compute zero points.** Detect stars in the actual image with SEP, cross-match to the catalog, run per-star aperture photometry, and fit ZP per channel with sigma-clipped linear regression. <br>**Step 3 — Pick target region.** Define what you want to measure — a box, ellipse, freehand lasso, or a single star auto-fit by curve-of-growth — on the linear image. <br>**Step 4 — Measure.** Integrate the region's flux, subtract the automatically-chosen or manually-placed sky background, and report the calibrated magnitude, surface brightness, and uncertainty.
+> **1 — Pick the target.** Click **Star**, **Box**, **Ellipse** or **Freehand**. The picker opens on the active image: click a star (an aperture is fitted to it by curve of growth), or drag over the object. The gold box is the sky background, placed automatically. <br>**2 — Measure.** Click **Measure** in the picker (or in the main window). In one go the tool fetches reference stars with known photometry (§2), fits the zero point of each channel (§3) and measures the target (§5): the calibrated magnitude, surface brightness and uncertainty, shown beside the settings with a summary line, the full report and the zero-point fit of each channel.
 
-Each step produces output you can inspect before continuing. Step 2 opens a scatter plot of catalog mag vs instrumental mag with the fit line and clipped points marked — the plot *is* your calibration's reality check (the Sh 2-68 paper's Figure 2 is this exact plot for three narrowband frames). Step 4 opens a non-blocking results dialog with every number you need, including a Bortle-scale estimate of your sky quality.
+The catalog stars and zero points are kept for the image and its plate solution, so a second target on the same image is measured without searching the catalogs or fitting again. They are made again on their own when the image changes (an edit, Undo, another view becomes active), when it is solved again, or when a setting that shapes the zero points changes (SEP detect σ, ZP sigma-clip, the mono band). After a run the button reads **Measured ✓** until something changes that would give a different answer.
 
-## 2. Step 1 — Fetching catalog stars
+The image must be plate-solved. If it isn't, Measure offers **Plate Solve and Retry** and carries on once it is solved. If the solution doesn't fit the pixels (the image was cropped or resized after it was solved), the stars in the image don't line up with the catalog; the tool says so and offers to solve the image again and retry (§3).
 
-Click **Step 1: Fetch Catalog Stars**. The tool reads the active document's WCS header, builds a field center and radius from the image corners, and queries catalogs in this order:
+The zero-point fit under the results is your calibration's reality check (the Sh 2-68 paper's Figure 2 is this exact plot for three narrowband frames), and the report includes a Bortle-scale estimate of your sky quality. For experts the steps stay available under **Advanced** (**Fetch Catalog Stars**, **Compute Zero Points**, **Show ZP Graphs**, **Clear All**), with every setting that tunes the calibration. Those settings are remembered between sessions; **Reset** puts them back to their defaults.
 
-1. **Local Gaia XP library** (primary) — Gaia DR3 sources with stored BP/RP spectra, matched by position in a radius sweep across your field. Each matched spectrum is integrated through Johnson B / V / R passbands to synthesize per-star photometry, then anchored to each star's real Gaia G magnitude (see §10.5) to put the result on a true magnitude scale. This source is fully offline and typically delivers hundreds to thousands of stars across a modest field.
+## 2. Catalog stars
+
+Measure first needs reference stars with known photometry in the frame. It reads the active document's WCS header, builds a field center and radius from the image corners, and queries catalogs in this order:
+
+1. **Local Gaia XP library** (primary) — every Gaia source in the library (DR4, G 4–17; DR3 in a library installed earlier) that falls inside your frame (earlier versions matched only the stars near a grid of sample points, which found 3–51% of them depending on plate scale). Each matched spectrum is integrated through Johnson B / V and Cousins R passbands to synthesize per-star photometry, calibrated against Landolt standard stars to about 0.01 mag (see §9.5). This source is fully offline and typically delivers hundreds to thousands of stars across a modest field.
 2. **SIMBAD** (augment) — a cone query to SIMBAD at CDS Strasbourg, failing over to the Harvard and IDIA mirrors when it is down (with a VizieR SIMBAD-mirror fallback on separate CDS infrastructure after that). SIMBAD contributes bright saturated stars Gaia XP cannot cover, and lifts identifiers / spectral types / Pickles-match template labels onto the XP matches (2″ cross-match tolerance).
 3. **APASS DR9** via VizieR (last-resort) — only triggered if the Gaia XP + SIMBAD union has fewer than 20 stars. Common on small FOVs with no local Gaia library installed, or during a widespread CDS outage.
 
-The result is a single merged star list cached into the document's metadata under `SFCC_star_list` (shared with the Spectral Flux Color Calibration tool). Subsequent runs on the same document skip the catalog query entirely and use the cache. Use **Clear All** to invalidate it.
+The result is a single merged star list cached into the document's metadata under `SFCC_star_list` (the Variable Stars & Exoplanets tool reads it too). Later runs on the same document skip the catalog query and use the cache as long as it still fits the image's plate solution: the cached stars, projected through the current solution, must land on the pixels they were stored with. After a re-solve, crop or resize the stars are fetched again. **Clear All** (under Advanced) forgets the cache. The cache is not an edit: keeping or clearing it adds no Undo step and leaves the image unmodified.
 
 > **Catalog-source resilience.** SIMBAD and VizieR have had serious outages this year — the SIMBAD TAP endpoint can fail silently for hours. The local Gaia XP library insulates you from all of that: it was promoted to primary catalog source precisely so your workflow stays productive during CDS downtime. If you plan to do serious photometry regularly, install the Gaia XP library through the Gaia Database tool once; the primary catalog becomes read-only disk access from then on.
 
-## 3. Step 2 — Computing zero points
+## 3. Zero points
 
-Click **Step 2: Compute Zero Points**. The tool:
+With the catalog stars in hand, Measure:
 
 1. Runs **SEP** source detection on the gray-mean of the image (or the mono plane for mono images) using the configured **SEP detect σ** threshold.
 2. Estimates the scene FWHM from the median of the detected sources' second-moment semi-axes, and uses that to drive per-star aperture sizing.
@@ -36,28 +40,28 @@ Click **Step 2: Compute Zero Points**. The tool:
 4. Runs **per-star aperture photometry** with sized apertures and local annulus background subtraction (§10.2).
 5. Fits a **sigma-clipped zero point** per channel: computes one ZP candidate per matched star, iteratively rejects outliers at the configured **ZP sigma-clip** threshold (default 2.5σ), and reports the median of the survivors (§10.3).
 
-Three settings govern this stage:
+Three settings govern this stage, all under **Advanced**:
 
 - **SEP detect σ** (2-50, default 5) — detection threshold for source extraction, in multiples of the background noise. Lower picks up fainter stars (more matches, more noise); raise to 8-10 on crowded or noisy fields. Does not affect your target measurement, only the ZP ensemble.
 - **ZP sigma-clip** (1.0-10.0, default 2.5) — sigma-clipping threshold for rejecting outlier stars from the ZP fit, iterated three times. Lower is more aggressive; the default is a safe choice for most fields. Drop to 2.0 in dense fields where blended neighbours contaminate the per-star photometry.
-- **Mono/L band** — for mono images, controls which SIMBAD catalog magnitude the fit uses. **L→V**, **R→R**, **G→V**, **B→B**. For RGB images this is forced: R→Rmag, G→Vmag, B→Bmag.
+- **Mono/L band** — for mono images, controls which catalog magnitude the fit uses. **L→V**, **R→R**, **G→V**, **B→B**. For RGB images this is forced: R→Rmag, G→Vmag, B→Bmag. The line above Advanced says which band the active image is calibrated on.
 
-Afterward, click **Show ZP Graphs** to open a per-channel scatter plot of catalog magnitude vs instrumental magnitude. The fit line is drawn as y = x + ZP, kept points are blue, clipped points are red. For a healthy calibration this looks like a tight straight line across six to eight magnitudes of dynamic range (as in the whitepaper's Figure 2 for all three narrowband frames). A visibly nonlinear plot — sagging at the bright end, hooking at the faint end — means saturation or detection noise is biasing the fit, and the measurement should be redone with revised SEP settings.
+The results show a per-channel scatter plot of catalog magnitude vs instrumental magnitude (**Show ZP Graphs** under Advanced opens it larger, one tab per channel). The fit line is drawn as y = x + ZP, kept points are blue, clipped points are red. For a healthy calibration this looks like a tight straight line across six to eight magnitudes of dynamic range (as in the whitepaper's Figure 2 for all three narrowband frames). A visibly nonlinear plot — sagging at the bright end, hooking at the faint end — means saturation or detection noise is biasing the fit, and the measurement should be redone with revised SEP settings.
 
-> **Low match-rate warning.** If Step 2 matches fewer than \~15% of catalog stars (or fewer than 12 total), the tool warns you with a dialog. This is almost always a WCS problem: the plate solution doesn't match the current pixel grid (because the image was cropped, resized, or the catalog cache is stale from a different crop). The fix is to re-solve *this exact image* and re-run Steps 1 and 2.
+> **When the plate solution doesn't fit the pixels.** With the local Gaia library installed, the stars detected in the image are checked against Gaia through the image's WCS (the same check SPCC and SSSC run). A solution that lines up no better than chance gets a prompt with **Plate Solve and Retry** (**Re-solve and Retry** with the Gaia blind solver once a Blind Solve Index is built), and the run starts over on the new solution. Without the library the match rate decides: if fewer than \~15% of the catalog stars (or fewer than 12) match, the same offer appears, with the match statistics under **Show details** and **Continue Anyway** if you know better. Either way this is almost always a crop or resize after the image was solved.
 
-> **Crowded-field warning.** If 25% or more of your matched stars have a neighbour inside their background annulus, Step 2 appends a *Dense field* note to the status line. The annulus background subtraction is contaminated by neighbour light in that regime, which pulls the faint end of the ZP relation and inflates its scatter. In practice this hits globular cluster cores and some rich galactic disk fields; nebular and galaxy fields are rarely affected.
+> **Crowded-field warning.** If 25% or more of your matched stars have a neighbour inside their background annulus, the summary line above the results carries a *Dense field* note. The annulus background subtraction is contaminated by neighbour light in that regime, which pulls the faint end of the ZP relation and inflates its scatter. In practice this hits globular cluster cores and some rich galactic disk fields; nebular and galaxy fields are rarely affected.
 
-## 4. Step 3 — Picking a target region
+## 4. Picking a target
 
-Click **Step 3: Pick Target Region** to open the region picker. The picker shows your image (optionally autostretched for visibility — the stretch is display-only, your measurement uses the linear pixels) and offers four selection modes selected from the dropdown at the top:
+Click **Star**, **Box**, **Ellipse** or **Freehand** to open the region picker in that mode (Measure with no target opens it too). The picker shows the active image (optionally autostretched for visibility — the stretch is display-only, your measurement uses the linear pixels) and follows it: click another image's window and the picker shows that one. The four selection modes can also be switched from the dropdown at the top:
 
 - **Box** — click-drag a rectangle. Finalizes in red on release.
 - **Ellipse** — click-drag an ellipse. Same interaction.
 - **Freehand** — click-drag a lasso of any shape. Closes automatically when you release the mouse.
 - **Star (auto)** — click near a star's core and the tool runs SEP on a 128×128 window around the click, picks the closest detection, measures its curve of growth, and fits an ellipse enclosing a user-specified fraction of its flux. This is how you do single-star photometry (variable stars for AAVSO, standard stars) without hand-sizing the aperture.
 
-> **Picker controls.** <br>**Left-click drag** — draw a selection (Box/Ellipse/Freehand modes). <br>**Left-click** — identify a star to aperture-fit (Star auto mode). <br>**Mouse wheel** — zoom under the cursor. <br>**Zoom In / Out / Fit / 1:1** toolbar — explicit zoom controls. <br>**Enable/Disable Auto-Stretch** — toggle a display-only stretch to see dim regions. <br>**Find Background** — manually trigger (or re-trigger) the automatic background box placement. <br>**Use Target** — commit the current selection and return to the main dialog.
+> **Picker controls.** <br>**Left-click drag** — draw a selection (Box/Ellipse/Freehand modes). <br>**Left-click** — identify a star to aperture-fit (Star auto mode). <br>**Mouse wheel** — zoom under the cursor. <br>**Zoom In / Out / Fit / 1:1** toolbar — explicit zoom controls. <br>**Enable/Disable Auto-Stretch** — toggle a display-only stretch to see dim regions. <br>**Find Background** — manually trigger (or re-trigger) the automatic background box placement. <br>**Measure** — use the current selection, close the picker and measure it. <br>**Use Target** — use the current selection without measuring (to save it as a region, for example).
 
 ### 4.1 Star (auto) mode: curve-of-growth aperture
 
@@ -78,11 +82,11 @@ Instead of clicking in the picker, you can type a name into the **Find a star by
 
 Because the storage format is in sky coordinates, the same physical patch of the nebula is measured identically across different stacks of the same object — different nights, different filters, different subs, re-registered or re-cropped. In the Sh 2-68 whitepaper this is how the Hα coma was re-measured against two independent background placements with aperture-level agreement to 0.004 mag (Table 2 of the paper). Regions densify to \~64 vertices on save, so distortion-corrected (SIP) WCS solutions re-project faithfully: a straight edge in pixel space on image A becomes a slightly curved edge on image B's pixel grid, exactly as the physics demands.
 
-## 5. Step 4 — Measuring the region
+## 5. The measurement
 
-Click **Step 4: Measure Object Region**. The tool combines the target mask with the background mask (automatically placed by `auto_rect_box` if you haven't drawn one), computes net flux via scaled background subtraction, propagates uncertainty from the background noise and the ZP SEM, applies the systematic floor, and opens a non-blocking results dialog.
+Measure combines the target mask with the background box (placed automatically by `auto_rect_box`; **Find Background** in the picker places it again), computes net flux via scaled background subtraction, propagates uncertainty from the background noise and the ZP SEM, applies the systematic floor, and shows the report in the results panel.
 
-For a **mono** image the results dialog reports:
+For a **mono** image the report gives:
 
 - Net flux and its 1σ uncertainty (both in linear image units).
 - Object area and background area in pixels.
@@ -94,11 +98,11 @@ For a **mono** image the results dialog reports:
 
 For an **RGB** image the same quantities are reported per channel: m\_R, m\_G, m\_B and µ\_R, µ\_G, µ\_B, each with its own ±3σ. The Bortle estimate comes from the green channel.
 
-The dialog is non-modal — you can leave it open while you tweak the region or roll the systematic floor and remeasure. Use **Copy to Clipboard** to paste the full report into an observation log or paper.
+The summary line above the report repeats the headline numbers and how many catalog stars set the zero points. Use **Copy to Clipboard** to paste the full report into an observation log or paper, or **Open in Window** to keep a report on screen while you measure the next target and compare.
 
 ### 5.1 The systematic floor
 
-The **Systematic floor** setting (mag, 0-1.0, default 0.100) is a catch-all for calibration uncertainties not captured by photon and background statistics: ZP colour term, narrowband-to-broadband mapping, flat-field residuals, and the sensitivity of the result to background placement. The reported ± is *3× the combined uncertainty*:
+The **Systematic floor** setting (under Advanced; mag, 0-1.0, default 0.100) is a catch-all for calibration uncertainties not captured by photon and background statistics: ZP colour term, narrowband-to-broadband mapping, flat-field residuals, and the sensitivity of the result to background placement. The reported ± is *3× the combined uncertainty*:
 
 ```math
 \sigma_{\mathrm{tot}} = \sqrt{\sigma_{\mathrm{stat}}^2 + \sigma_{\mathrm{sys}}^2}
@@ -112,7 +116,7 @@ A value of 0.100 mag is defensible for calibrated narrowband surface photometry 
 
 ### 5.2 Four-quadrant background robustness check
 
-Check **Verify against 4-quadrant backgrounds** before measuring and the results dialog gains an extra section: the target is re-measured against the primary background box *plus* an independent 50×50 (or your sized) box automatically placed in each of the four image quadrants. The four quadrant boxes are chosen as the darkest source-free region in each quadrant that does not overlap with the primary background box's keep-out zone, so the quadrant placements can never duplicate your primary.
+Check **Verify against 4-quadrant backgrounds** (under Advanced) before measuring and the report gains an extra section: the target is re-measured against the primary background box *plus* an independent 50×50 (or your sized) box automatically placed in each of the four image quadrants. The four quadrant boxes are chosen as the darkest source-free region in each quadrant that does not overlap with the primary background box's keep-out zone, so the quadrant placements can never duplicate your primary.
 
 The section reports µ measured against each background, their spread (max − min), and a verdict: **ROBUST** if the maximum deviation from the primary measurement sits within the 3σ error envelope, **SENSITIVE** if it exceeds it. "SENSITIVE" is not necessarily wrong — it tells you the measurement depends on where you drew the background box, which may itself be a physical reality (an uneven gradient, a nebula filling most of the frame). "ROBUST" is a strong defence of the quoted value: the Sh 2-68 whitepaper's two-background Hα coma check (0.004 mag agreement, far inside the 3σ envelope) is exactly this check surfaced as a published number.
 
@@ -120,24 +124,24 @@ The **Full Image View** button opens an annotated full-frame overview showing th
 
 ## 6. AAVSO submission
 
-The right-column AAVSO panel wraps the AAVSO Extended-format upload workflow around the measurement engine. The sequence is:
+The AAVSO panel under the results wraps the AAVSO Extended-format upload workflow around the measurement engine. The sequence is:
 
-1. **Measure** a star (Step 4 after picking it in Star-auto mode).
+1. **Measure** a star (click **Star**, click the star in the picker, then **Measure**).
 2. **Identify Target** — queries SIMBAD at the target's centroid RA/Dec and resolves the result to a VSX / AAVSO designation when one exists.
-3. **Add Measurement → AAVSO Batch** — formats one Extended-format row per channel (TR/TG/TB for RGB, or your mono filter) and appends to the batch. The tool prompts for the STARID (prefilled from Identify Target), the check-star name and magnitude (suggested from the brightest in-field catalog star of similar brightness to the target), and airmass if the FITS header doesn't yield one.
+3. **Add Measurement → AAVSO Batch** — formats one Extended-format row per channel (TR/TG/TB for RGB, or your mono filter) and appends to the batch. The tool prompts for the STARID (prefilled from Identify Target), the check-star name and magnitude (suggested from the brightest in-field catalog star of similar brightness to the target, preferring stars the zero-point step measured; a name longer than AAVSO's 20-character limit becomes the star's position, J*hhmmss.s±ddmmss*), and airmass if the FITS header doesn't yield one. Rows are ENSEMBLE rows, so KMAG is the check star *measured* in this image through the same zero point, as AAVSO defines it for ensembles; the catalog value you confirm is used only when the check star wasn't among the measured stars. NOTES records how the zero point was set, from which catalogs, and what KMAG is, and when Gaia XP comparison magnitudes were used it says what they are.
 4. **AAVSO Batch** — opens the batch window. Review, delete bad rows, and export a valid Extended-format file; the tool offers to open the AAVSO WebObs upload page afterward.
 
-The exported file carries 1σ statistical errors (per AAVSO convention), not the 3σ totals the results dialog shows. Your observer code is remembered between sessions. The filter mapping prefers the FITS `FILTER` card when it maps confidently (standard Johnson/Cousins or Sloan letters, Astrodon-labeled filters, "g'" and similar); when it's ambiguous you're prompted with a dropdown pre-selected to the best guess.
+The exported file carries 1σ statistical errors (per AAVSO convention), not the 3σ totals the report shows. Your observer code is remembered between sessions. The filter mapping prefers the FITS `FILTER` card when it maps confidently (standard Johnson/Cousins or Sloan letters, Astrodon-labeled filters, "g'" and similar); when it's ambiguous you're prompted with a dropdown pre-selected to the best guess.
 
 ## 7. The ROI preview and full-image view
 
-The main dialog's right column shows a live crop around your current target region, with the mask drawn as a red translucent overlay. Two controls govern it: **Overlay opacity** (0-1.0, default 0.25) and **ROI padding** (0-200 px around the mask bbox, default 20). The crop stretches for display — it never affects the measurement. This is the fastest way to confirm you're measuring the correct region before clicking Measure.
+The **Target** box shows a live crop around your current target region, with the mask drawn as a red translucent overlay. Two controls under Advanced govern it: **Overlay opacity** (0-1.0, default 0.25) and its **padding** (0-200 px around the mask bbox, default 20). The crop stretches for display — it never affects the measurement. This is the fastest way to confirm you're measuring the correct region before clicking Measure.
 
 The **Full Image View** button opens the whole frame with the same overlays plus the primary and (toggleable) qualifying backgrounds drawn in. This is the publication-ready figure.
 
 ## 8. Clear All
 
-**Clear All** wipes everything: cached stars, computed zero points, drawn regions, and the metadata-cached SIMBAD star list on the active document. Use when the WCS has changed (re-solve, crop, resample) and you need the catalog cross-match done fresh.
+**Clear All** (under Advanced) wipes everything: cached stars, computed zero points, the target, and the star list cached on the active document. Measure already fetches the stars again when the plate solution changes (re-solve, crop, resample); use Clear All to force a fresh catalog search anyway.
 
 ## 9. Technical details
 
@@ -265,31 +269,35 @@ Pixel scale is read from the WCS celestial pixel-scale matrix as the length of i
 
 ### 9.5 Local Gaia XP synthetic photometry
 
-For stars matched out of the local Gaia XP library, the catalog magnitudes used in the ZP fit are not pre-tabulated — they are synthesized from the star's stored BP/RP spectrum by integration through Johnson passbands. Given the flux density *f<sub>λ</sub>*(λ) on the Gaia wavelength grid and the Johnson transmission *T<sub>X</sub>*(λ) for X ∈ {B, V, R}:
+For stars matched out of the local Gaia XP library, the catalog magnitudes used in the ZP fit are not pre-tabulated — they are synthesized from the star's stored BP/RP spectrum. The library's sampled spectra (Gaia DR4, or DR3 in a library installed earlier; 336–1020 nm) are absolutely calibrated, in W m<sup>−2</sup> nm<sup>−1</sup>. Given the flux density *f<sub>λ</sub>*(λ) and the transmission *T<sub>X</sub>*(λ) of the bundled Johnson B, Johnson V and Cousins-type R curves, each band is a photon count:
 
 ```math
-S_X = \int f_\lambda(\lambda)\,T_X(\lambda)\,d\lambda
+S_X = \int f_\lambda(\lambda)\,\lambda\,T_X(\lambda)\,d\lambda
 ```
 
-The raw integrals are on an arbitrary instrumental scale (XP flux units) and are useless as absolute catalog magnitudes directly. To put them on a real magnitude system, each star is anchored to its own real Gaia G magnitude by first synthesizing a Gaia-G instrumental magnitude the same way:
+Vega-system zero points *Z<sub>X</sub>* come from the Pickles A0V template (B−V = V−R = 0 for an A0V star) and a V = 0 flux density of 3.631×10<sup>−11</sup> W m<sup>−2</sup> nm<sup>−1</sup> (Bessell 1998):
 
 ```math
-g_{\mathrm{synth}} = -2.5 \log_{10}\!\int f_\lambda(\lambda)\,T_G(\lambda)\,d\lambda
+X_{\mathrm{raw}} = -2.5 \log_{10} S_X + Z_X
 ```
 
-and then computing a per-star offset to the real Gaia G from the Gaia DR3 catalog:
+A linear colour term per band finishes the calibration, with c = B<sub>raw</sub> − V<sub>raw</sub>. DR4's spectra are calibrated a little differently from DR3's, so each release has its own terms, and every star uses the terms of the release its spectrum came from. For DR4 they were fitted to 15,519 Landolt and Clem & Landolt standard stars brighter than G 17:
 
 ```math
-C = G_{\mathrm{Gaia}} - g_{\mathrm{synth}}
+B = B_{\mathrm{raw}} + 0.0259 + 0.0822\,c \qquad V = V_{\mathrm{raw}} + 0.0083 + 0.0106\,c \qquad R = R_{\mathrm{raw}} + 0.0008 + 0.0308\,c
 ```
 
-The same offset is applied to all three Johnson synthetic magnitudes:
+For DR3, to 3,736 standards brighter than G 15:
 
 ```math
-B,V,R = -2.5 \log_{10}(S_{B,V,R}) + C
+B = B_{\mathrm{raw}} + 0.0266 + 0.0743\,c \qquad V = V_{\mathrm{raw}} + 0.0183 - 0.0055\,c \qquad R = R_{\mathrm{raw}} + 0.0042 + 0.0342\,c
 ```
 
-Because the same multiplicative instrumental scale factor appears in all four integrals, dividing it out via *C* places B, V, R on a real magnitude system star-by-star. Any colour-dependent error in the synthetic Gaia-G passband enters as a systematic that is strongly correlated across all three channels — so it moves the whole ZP up or down together, which the ZP fit absorbs identically to a flat throughput factor. This is why the whitepaper's Figure 2 shows such tight linearity: the per-star anchoring handles the hardest part of making XP spectra behave as catalog photometry.
+Against those standards the DR4 result scatters by 0.016 mag in B, 0.011 in V and 0.011 in R (0.020, 0.013 and 0.013 for the faintest stars, G 16–17), and the DR3 result by 0.015, 0.011 and 0.010. Neither shows a trend in brightness down to its library's limit, and a half-and-half test (fit on one half, check on the other) gives the same scatter. APASS DR9 agrees to about 0.04 mag. The Variable Stars & Exoplanets tool's AAVSO export uses the same magnitudes when APASS and UCAC4 can't be reached.
+
+**Stars brighter than G 4.** Gaia's detectors saturate on them, and their XP spectra come out too blue: against Hipparcos, B−V is 0.05–0.06 mag too blue at G 3.5–4, 0.13–0.18 at G 3–3.5 and 0.35–0.74 brighter than G 3, in DR3 and DR4 alike. The DR4 library leaves them out, so their catalog magnitudes come from SIMBAD (§9.6) when it has them. SASpro carries their DR4 spectra itself for display in the Neighborhood Explorer and WIMI, but no photometry tool reads them. A DR3 library still holds them, from G 2.2.
+
+**Earlier versions** integrated Gaussian stand-ins for the passbands and anchored each star to its Gaia G through a Gaussian G band. That left B, V and R about 0.6, 1.3 and 1.4 mag too faint, so magnitudes measured against the local Gaia XP catalog came out too faint by the same amounts. Measure again any result you kept; a catalog cached on a document by an earlier version is recognised and fetched again.
 
 ### 9.6 Catalog cross-match and union
 
@@ -347,7 +355,7 @@ SIMBAD and APASS provide B, V, and R catalog magnitudes directly. Narrowband fil
 
 The approximation enters the error budget as a per-filter colour term: the catalog's B / V / R passbands are much wider than the narrowband filter, so stars of different spectral types have slightly different throughput ratios, and the ZP shifts by a star-colour-dependent amount. For an ensemble ZP fit over a diverse stellar population this averages out to within the systematic floor (the 0.100 mag default), but strictly it means intra-species comparisons (two \[O III\] measurements of the same object) are more rigorous than inter-species comparisons (an \[O III\] vs an \[S II\] measurement). The whitepaper is explicit about this limitation.
 
-> **Credits.** Magnitude / Surface Brightness Tool — the overall architecture, the local-Gaia-XP synthetic-photometry pipeline with per-star Gaia-G anchoring, the WCS-locked region library, the four-quadrant background robustness check, and the Sh 2-68 whitepaper deployment — is original work by **Franklin Marek** for SetiAstro Suite Pro. The following components are standard and credited to their communities: source extraction via **SEP** (Barbary 2016, Python port of Bertin & Arnouts' SExtractor); catalog data from **Gaia DR3** (ESA/Gaia Collaboration), **SIMBAD** and the **VizieR** SIMBAD mirror (CDS Strasbourg), and **APASS DR9** (AAVSO); object naming via **VSX** and submission format per **AAVSO Extended** specifications; stellar-type templates via the **Pickles** stellar flux library (Pickles 1998); the **Bortle scale** correspondence (Bortle 2001); robust σ from MAD (standard Rousseeuw & Croux convention); separable aperture photometry on background-subtracted stamps (standard SExtractor practice). The published science demonstrating the tool is **Marek (2026)**, *"Calibrated Emission-Line Surface Photometry of the High–Proper-Motion Planetary Nebula Sh 2-68 (PN G030.6+06.2)"*, SetiAstro Technical Note.
+> **Credits.** Magnitude / Surface Brightness Tool — the overall architecture, the local-Gaia-XP synthetic-photometry pipeline with per-star Gaia-G anchoring, the WCS-locked region library, the four-quadrant background robustness check, and the Sh 2-68 whitepaper deployment — is original work by **Franklin Marek** for SetiAstro Suite Pro. The following components are standard and credited to their communities: source extraction via **SEP** (Barbary 2016, Python port of Bertin & Arnouts' SExtractor); catalog data from **Gaia DR4** (DR3 in libraries installed earlier; ESA/Gaia Collaboration; DR4 XP spectra sampled with GaiaXPy 3.0.0, doi:10.5281/zenodo.24749625), **SIMBAD** and the **VizieR** SIMBAD mirror (CDS Strasbourg), and **APASS DR9** (AAVSO); object naming via **VSX** and submission format per **AAVSO Extended** specifications; stellar-type templates via the **Pickles** stellar flux library (Pickles 1998); the **Bortle scale** correspondence (Bortle 2001); robust σ from MAD (standard Rousseeuw & Croux convention); separable aperture photometry on background-subtracted stamps (standard SExtractor practice). The published science demonstrating the tool is **Marek (2026)**, *"Calibrated Emission-Line Surface Photometry of the High–Proper-Motion Planetary Nebula Sh 2-68 (PN G030.6+06.2)"*, SetiAstro Technical Note.
 
 ---
 

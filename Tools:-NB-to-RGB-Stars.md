@@ -19,7 +19,7 @@ Four load slots on the left column, each with a **From View** or **From File** p
 - **Load SII (optional)…** — mono SII star frame. If absent, SII is treated as a clone of Ha for the red channel.
 - **Load OSC stars (optional)…** — a 3-channel star-only image from a dual-band OSC (L-eXtreme, L-eNhance, NBZ, ALP-T, etc.). Can be used on its own, or alongside the mono channels.
 
-Minimum: either an OSC stars frame, or Ha + OIII mono. When both are provided, OSC drives the base R / G / B and the mono channels are blended in. Each loaded source shows a green confirmation line underneath its load button.
+Minimum: either an OSC stars frame, or Ha + OIII mono. When both are provided, OSC drives the base R / G / B and the mono channels are blended in. Each loaded source shows a green confirmation line underneath its load button. You can also drag an image's ⧉ tab onto a slot's button or confirmation line to load that view there.
 
 **Make these star-only images.** Feed this tool images produced by **Remove Stars** on your raw channels (not the full nebular channels). The combine math is tuned for star signal, which is relatively broadband-leaky; nebular signal is nearly pure emission-line and will give odd colours if treated the same way.
 

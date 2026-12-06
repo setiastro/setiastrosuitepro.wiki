@@ -91,7 +91,7 @@ Iterative multiplicative deconvolution. The classical choice for restoring stars
 Single-pass frequency-domain deconvolution. Much faster than RL and less prone to ringing, but less adaptive to local statistics.
 
 - **Noise/Signal (λ)** (0–1, step 0.001, default 0.01) — the stabilising constant. Larger values are more conservative (less sharpening, less noise); very small values approach a pure inverse filter and will amplify noise savagely. 0.005–0.05 covers most use.
-- **Regularization** — either *classical Wiener* (K = λ) or *Tikhonov L2* (K = λ²). Tikhonov is stronger for the same slider value; dial λ down when switching to it.
+- **Regularization** — either *classical Wiener* (K = λ) or *Tikhonov L2* (K = λ²). Since λ is below 1, λ² is smaller, so Tikhonov sharpens harder (and lets more noise through) at the same slider value; **raise** λ when switching to it (the square root of the Wiener value gives the same K, e.g. 0.01 → 0.1).
 - **Deconvolve L\* Only** — same role as the RL checkbox.
 - **Enable de-ring** — same role as the RL checkbox; one bilateral pass after the FFT.
 
@@ -112,7 +112,7 @@ Comet feature enhancer. Rotates a copy of the image by a small angle around a ch
 The oldest practical deconvolution scheme — additive, non-blind, non-regularised. Fast, intuitive, and prone to runaway amplification with too many iterations. Useful when you want a mild sharpening pass without the full RL machinery, and the PSF is a smooth Gaussian.
 
 - **Iterations** (1–1000, default 10).
-- **Relaxation** (0–1, default 0) — the step size. 0 means no change; 0.1–0.3 is a safe exploratory range. Larger values converge faster but can overshoot and ring.
+- **Relaxation** (0–1, default 0.2) — the step size. 0 means no change; 0.1–0.3 is a safe exploratory range. Larger values converge faster but can overshoot and ring.
 
 Van Cittert uses an internally-fixed σ = 3 Gaussian PSF and is applied to each channel independently; the four PSF sliders at the top of the Deconvolution tab are ignored.
 

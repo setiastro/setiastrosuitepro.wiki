@@ -69,7 +69,7 @@ The note under the dropdown describes the selected survey and leads with a **⚠
 
 If you run two scopes on one mount, the wide one is very likely a **better** reference than any survey: it saw the same sky, on the same night, through the same light pollution and the same airglow. A survey tells you where real nebulosity is. A simultaneous wide frame tells you that *and* what the sky was doing at the time.
 
-Choose it from the list of open images, or load a file directly. Two requirements:
+Choose it from the list of open images, or load a file directly. You can also drag an image's ⧉ tab onto the list to choose it. Two requirements:
 
 - **It must cover your whole field.** A narrower reference fails the coverage check rather than quietly fitting against nothing.
 - **It must be plate-solved** — SRGC offers to solve it for you if it is not.
@@ -262,7 +262,7 @@ The correction is **additive**, always. The premise is that what the reference f
 
 Pixels outside the survey footprint come back non-finite and are carried through honestly. A pixel is usable only where *every* reference channel has data, so one channel's footprint edge cannot silently fit against a hole in another. Below 25% coverage the run stops, and the message distinguishes the cases, because they have very different fixes:
 
-- **Partial coverage** — the field runs off the edge of the survey. NSNS stops at dec −16°; the DSS2 options and the Finkbeiner Hα composite are all-sky.
+- **Partial coverage** — the field runs off the edge of the survey. NSNS stops at dec −16°; the DSS2 options and the Finkbeiner Hα composite are all-sky. When the survey you chose covers only part of the sky, SRGC offers **Switch to … and Retry** (from **1. Fetch Reference** too): DSS2 colour for colour data, DSS2 red for mono, and for narrowband SHASSA below dec +15°, otherwise the Finkbeiner composite.
 - **Zero usable pixels** — almost always a rejected or misparsed request rather than a footprint miss, since a genuine miss on a partially covered survey returns a mix.
 - **A constant reference** — the cutout arrived carrying no sky structure at all. A server or request problem, not a coverage one.
 
@@ -270,6 +270,7 @@ Pixels outside the survey footprint come back non-finite and are carried through
 
 - Both background models are fitted in a **linear** domain. The relation being fitted is linear, so a nonlinear display stretch between the two sides of it would be wrong.
 - The preview renders at reduced scale with the rendered buffers cached, so flicking Before/After or dragging Strength is immediate. **Apply always runs on the full-resolution image** — nothing committed depends on the preview path.
+- That full-resolution result is computed in the background as soon as Model & Correct finishes, and again shortly after you change Strength, so Apply normally commits at once. Click Apply before it is ready and the status line says it is finishing the full-resolution correction; it commits when that is done. The pixels are the same either way.
 - Apply is idempotent. Previews and Apply both work from the snapshot taken when the model was built, so applying twice recommits the same pixels rather than correcting twice.
 - The grip at the bottom-left drags out a shortcut carrying the current settings; dropped on an image it runs headlessly, and right-click → Edit preset opens a form for the same parameters. A preset always records a **survey**: a dual-scope reference is one array in one session, and there is no name a later run could resolve back to it.
 - Scripting: `ctx.run_command('srgc', {'degree': 2, 'strength': 80})`. The headless path never starts a blind plate solve — solve the image first, or use the dialog.

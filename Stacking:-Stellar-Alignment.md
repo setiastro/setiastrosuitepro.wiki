@@ -9,7 +9,7 @@ The two top boxes each hold a selector:
 - **Source Image (Reference)** — the image whose pixel grid everything else gets aligned onto. The output image inherits its dimensions and WCS.
 - **Target Image (To be Aligned)** — the image that gets warped. The output is a warped copy of this image, same shape as the source.
 
-Each box offers **From File** (open a FITS or image file) or **From View** (pick any open SASpro document from the dropdown). Click **Refresh** next to a view dropdown if you've opened new images since the dialog launched. Source and target can mix freely — file-against-view, view-against-view, file-against-file.
+Each box offers **From File** (click **Select File** to open a FITS or image file; choosing one ticks From File for you) or **From View** (pick any open SASpro document from the dropdown; whichever is picked when you click Run Alignment is used, so you can change it between runs). Click **Refresh** next to a view dropdown if you've opened new images since the dialog launched. You can also drag an image's **⧉** tab onto a view dropdown to pick it there. Source and target can mix freely — file-against-view, view-against-view, file-against-file.
 
 ## 2. The three alignment methods
 
@@ -46,7 +46,9 @@ Polynomial models always build on top of a base affine or homography — the pol
 
 ## 5. Detection and matching parameters
 
-> **Max control points** — upper bound on the number of star matches used to fit the transform. 250 is the default; 500-1000 helps on very wide fields with many stars, 100 is enough for simple affine fits. <br>**Solve downsample** — the solve runs on a factor-N-downsampled grid for speed, then the result is lifted back to full resolution. Default 3; lower is finer but slower. <br>**Homography RANSAC reprojection (px)** — the inlier threshold when fitting homography or polynomial residuals. Default 3.0 px; raise if your star PSFs are large, lower for sharp sampling. <br>**Detection threshold (σ)** — how many sigma above background a star must stand to be detected. Default 12; lower to 5-8 on sparse fields, raise to 20+ on crowded ones. Use Trial Detect to calibrate.
+> **Max control points** — upper bound on the number of star matches used to fit the transform. 250 is the default; 500-1000 helps on very wide fields with many stars, 100 is enough for simple affine fits. <br>**RANSAC reproj (px)** — the inlier threshold for every model's fit: affine, homography, and the base fit and residual selection under the polynomial models. Default 3.0 px; raise if your star PSFs are large, lower for sharp sampling. <br>**Detection threshold (σ)** — how many sigma above background a star must stand to be detected. Default 12; lower to 5-8 on sparse fields, raise to 20+ on crowded ones. Use Trial Detect to calibrate.
+
+This dialog always matches stars at full size, so it has no **Solve downsample** control; that setting (run the solve on a factor-N-downsampled grid, then lift the result back to full resolution; default 3) belongs to Stacking Suite and Star Registration.
 
 > **Detection settings are shared with Stacking Suite.** The dialog shows this reminder because the solve parameters here save to the same user preference keys that Stacking Suite reads from — once you've tuned them for your rig in either tool, both apply the same settings. The common tuning path is: run Trial Detect in this dialog, pick a σ that gives you a few hundred stars on your typical frame, then those settings carry straight into your next stacking job without re-doing the calibration.
 

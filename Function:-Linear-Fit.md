@@ -7,7 +7,7 @@ The dialog adapts to the active image: RGB images show a channel-target strategy
 | Control | What it does |
 |---|---|
 | Target channel (RGB) | Which channel's median the others are scaled to: **Highest Median**, **Lowest Median**, or an explicit **Red** / **Green** / **Blue**. |
-| Reference view (mono) | Another open image whose median the active mono image is scaled to. If the reference is RGB, a luminance proxy is used (see §2.3). |
+| Reference view (mono) | Another open image whose median the active mono image is scaled to. If the reference is RGB, a luminance proxy is used (see §2.3). You can also drag an image's ⧉ tab onto the list to choose it. |
 | Out-of-range handling | **Clip to \[0..1\]**, **Normalize to \[0..1\] if needed** (default), or **Leave values as-is** — how to treat values pushed outside \[0,1\] by the scale. |
 | Grip (bottom-left) | Drag to the canvas to mint a Linear Fit shortcut with these settings, or drop on an image to apply headlessly. |
 

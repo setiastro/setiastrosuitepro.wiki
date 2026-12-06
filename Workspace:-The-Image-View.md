@@ -28,7 +28,7 @@ The ⧉ handle at the top-left of every view is a shape-shifting drag source. Th
 
 | Modifier | What happens when you drop |
 |---|---|
-| *(none)* | **Duplicate**. Dropping onto the MDI background opens a new window with a duplicate of this image — a fully independent copy with its own undo history. Great for keeping an untouched reference while you process a second copy. |
+| *(none)* | **Duplicate**. Dropping onto the MDI background opens a new window with a duplicate of this image — a fully independent copy with its own undo history. Great for keeping an untouched reference while you process a second copy. **Choose it in a tool**: dropping onto a tool's image field (a channel list in RGB Combination, the Starless and Stars lists in Add Stars, a slot in Perfect Palette Picker, the reference in Star Alignment, the panel list in Mosaic Master, and so on) picks this image there. The field is outlined while the image hovers over it. |
 | **Alt** | **Link views**. Dropping onto another image's view links the two for live pan and zoom sync. You can link any number of views into a group — a third drop joins all three, a fourth makes it four, and so on. Unlink from the right-click menu (see §9). |
 | **Ctrl** | **Copy astrometric solution**. Dropping onto another image's view copies this image's WCS onto that one. Useful if you've plate-solved one frame and want to seed the solution onto a crop, a re-processed version, or a frame that lost its solve. |
 | **Shift** | **Apply as mask**. Dropping onto another image's view sets this image as that image's active mask. The target's title bar turns burgundy and a ■ badge appears in its title; `Ctrl+K` toggles the mask overlay visualisation, `Ctrl+Shift+I` inverts it. |
@@ -159,7 +159,7 @@ Right-click anywhere in the view for the full menu. The items (grouped by sectio
 
 Each of the drag tab's four modes produces a different MIME type on the drag payload, so drop targets can unambiguously identify what's being offered:
 
-- `MIME_VIEWSTATE` — plain drag. Payload includes the source view's id, scale, scrollbar values, autostretch state, and document identity hints (doc pointer, UID, file path, base doc UID). Dropping on the MDI background makes a duplicate; dropping on another view applies the view transform.
+- `MIME_VIEWSTATE` — plain drag. Payload includes the source view's id, scale, scrollbar values, autostretch state, and document identity hints (doc pointer, UID, file path, base doc UID). Dropping on the MDI background makes a duplicate; dropping on another view applies the view transform. Tool fields take it through `view_drop.py`: `install_combo_view_drop` selects the combo item whose document is the dropped view's (matched by view, then document, uid and base document), and `install_view_drop` hands any other field a `DroppedView`; both resolve the source view by `source_view_id` and fall back to the document identity hints.
 - `MIME_LINKVIEW` — Alt+drag. Minimal payload (just the source view id); the drop handler looks up the source in the subwindow registry and establishes the link both ways.
 - `MIME_ASTROMETRY` — Ctrl+drag. Payload is the source document pointer and name. The main window's drop handler resolves it and copies the WCS.
 - `MIME_MASK` — Shift+drag. Payload is a mask-doc pointer plus mode (`replace`), invert flag, and feather radius (reserved for future). The main window's mask-drop handler applies it to the target document.

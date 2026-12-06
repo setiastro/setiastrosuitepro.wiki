@@ -1,4 +1,6 @@
-Physics-grounded colour calibration. SASpro detects stars in the plate-solved frame, matches each one to a **Gaia DR3 XP calibrated spectrum** (or a Pickles library template as fallback), integrates its spectrum through the telescope's filter/sensor/light-pollution curves to predict the expected `R/G, B/G` ratios, measures them in the image, fits a correction model, and applies it.
+Physics-grounded colour calibration. SASpro detects stars in the plate-solved frame, matches each one to a **Gaia XP calibrated spectrum** (or a Pickles library template as fallback), integrates its spectrum through the telescope's filter/sensor/light-pollution curves to predict the expected `R/G, B/G` ratios, measures them in the image, fits a correction model, and applies it.
+
+> **SSSC supersedes SFCC.** [SSSC](https://github.com/setiastro/setiastrosuitepro/wiki/Function:-SSSC-%28Spectrophotometric-Standard-Star-Calibration%29) (Spectrophotometric Standard Star Calibration) gives more accurate colour. SFCC stays for existing workflows, and its window opens with a banner whose **Open SSSC** button switches over; for new images, use SSSC.
 
 ## 1. Using the tool
 
@@ -11,6 +13,8 @@ The image needs a plate solution. If it has none, Calibrate offers to run the pl
 The **White Reference** picks the SED that defines “neutral grey” (default `G2V`, the Sun; Vega / A0V is the usual alternative). The calibrated colours are relative to it: a star with this spectrum comes out R = G = B (§2.5).
 
 Then the actual optical chain: **R Filter**, **G Filter**, **B Filter**, **Sensor (QE)** and up to two **LP/Cut Filter** curves (e.g. an IR-cut and a light-pollution filter). `(None)` is a flat-unity curve. These are read from the shipped `sasp_data.fits` plus a per-user `usercustomcurves.fits`, and every choice is remembered.
+
+**OSC or DSLR camera:** pick the camera's own R, G and B colour curves (the ones published for ZWO and other colour cameras) as the R/G/B filters and `100%_QE_CURVE` as the **Sensor (QE)**: those colour curves already include the sensor's QE, so choosing the sensor's QE as well would count it twice.
 
 - **Filter / Sensor Curves…** — opens the [Curve Manager](https://github.com/setiastro/setiastrosuitepro/wiki/Function:-Filter-&-Sensor-Curve-Manager), the one place to add, label, edit, share and delete curves: paste columns straight from a spreadsheet or web page, import a CSV/TXT, digitize a datasheet chart (screenshot, scan or web graphic), or generate a narrowband / multi-band / broadband filter from its CWL / FWHM / peak specs. It opens with your current R/G/B, sensor and LP choices plotted, and anything you save shows up in these lists immediately. (It replaces the old *Add Custom* / *Remove* buttons.)
 - **Open SASP Viewer** — plots the chain against any star; see below.
@@ -79,7 +83,7 @@ The result pane shows three side-by-side panels, one per channel, each a **diver
 
 *RGB only; no narrowband. The core idea: use each star's real spectrum as a photometric standard. SIMBAD + Pickles can approximate the spectrum from a type label; Gaia XP gives you the actual observed spectrum of that star. SFCC uses XP where it has it and falls back to a hierarchical Pickles match where it doesn't.*
 
-> **Third-party data used.** SFCC relies on **Gaia DR3 XP calibrated spectra** (ESA/DPAC) via `gaiaxpy`, the **Pickles 1998 stellar flux library**, **SIMBAD** (CDS Strasbourg), and **SEP** (Source Extractor as a Python library). The calibration pipeline, the three-model fit, the pivot-at-median application, and all SASpro-specific heuristics below are implemented in SASpro.
+> **Third-party data used.** SFCC relies on **Gaia DR4 XP calibrated spectra** (ESA/DPAC; DR3 in libraries installed earlier) via `gaiaxpy` (DR4 sampled with GaiaXPy 3.0.0, doi:10.5281/zenodo.24749625), the **Pickles 1998 stellar flux library**, **SIMBAD** (CDS Strasbourg), and **SEP** (Source Extractor as a Python library). The calibration pipeline, the three-model fit, the pivot-at-median application, and all SASpro-specific heuristics below are implemented in SASpro.
 
 ### 2.1 Star detection — Auto-σ waterfall
 

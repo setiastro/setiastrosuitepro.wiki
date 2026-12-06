@@ -8,6 +8,8 @@ Classic narrowband palettes (SHO, HOO, …) are a direct R / G / B channel-a
 
 ## 2. The three ways to load data
 
+You can also drag an image's ⧉ tab onto any load button below (or a channel's label) to load that view there, as picking it would.
+
 ### 2.1 Direct mono channels
 
 Load Ha / OIII / SII separately from the **Narrowband channels** group. Each button offers **From View** (any open SASpro document) or **From File** (PNG, TIF, FITS, XISF). The label underneath turns green with the source name when loaded (long paths and view names are elided and shown in full on hover). For HOO scenarios the SII slot is hidden; for all other scenarios all three are required.
@@ -30,7 +32,7 @@ The **Import mapped RGB view** group at the top of column A has four buttons: **
 - **HOS**: R → Ha, G → OIII, B → SII.
 - **HOO**: R → Ha, mean(G, B) → OIII, no SII.
 
-This is the fastest way to re-normalize an existing palette image from Perfect Palette Picker. The source document is tracked so that **Apply to Current View** writes back to the *original* mapped composite, not the temp split channels.
+This is the fastest way to re-normalize an existing palette image from Perfect Palette Picker. The imported view is both the input and the output: **Apply to Current View** writes back to that composite. Click another color image in SASpro and the tool follows it, re-importing from the new view with the same mapping, so the preview and Apply always work on the image you're looking at. Clicking a mono view leaves the import alone.
 
 **Dimension mismatch** is detected automatically. If the loaded channels aren't the same pixel size, you're prompted once per session to resize everything to a reference frame (preferred: Ha, then OIII, then SII) using OpenCV's INTER\_AREA / INTER\_LINEAR.
 
@@ -95,11 +97,15 @@ Range 0.5–2.0, default 1.0. Overall multiplicative gain applied after the othe
 
 ### 7.1 Blend Mode
 
-How the Ha and OIII signals combine in the green and blue channels. Options: **Screen**, **Add**, **Linear Dodge**, **Normal**. Screen is a soft-light-ish layer with less clipping; Add and Linear Dodge produce brighter, warmer results; Normal is a direct blend without any additive behaviour.
+Which two signals are mixed into the green channel. Red is Ha and blue is the normalized OIII in every mode; the mix is linear, `green = Ha Blend × first + (1 − Ha Blend) × second`:
+
+- **Mode 1** — Ha and normalized OIII.
+- **Mode 2** — normalized OIII and original OIII.
+- **Mode 3** — Ha and original OIII.
 
 ### 7.2 Ha Blend
 
-Range 0.0–1.0, default 0.6. How much Ha contributes to the green and blue channels in the bicolour composite. Lower values keep HOO looking distinctly cyan-blue; higher values warm it toward Ha-dominant.
+Range 0.0–1.0, default 0.6. How much Ha contributes to the green channel in the bicolour composite (in Mode 2, how much normalized OIII). Lower values keep HOO looking distinctly cyan-blue; higher values warm it toward Ha-dominant.
 
 ### 7.3 OIII Boost (HOO)
 
@@ -141,7 +147,7 @@ Toggle for showing the preview with a statistical stretch applied (target median
 ## 10. Preview, Apply, Push
 
 - **Preview** — runs the pipeline at reduced resolution (see § 12.6) and shows the result in the right-side preview. The compute is debounced at 250 ms, so dragging a slider doesn't fire a cascade of jobs. Every control change schedules a new preview automatically; this button is for forcing one on demand.
-- **Apply to Current View** — re-runs the pipeline at *full resolution* and writes the result back to the source document. Uses `apply_edit` if the document supports it (history + metadata recorded as “Narrowband Normalization”). When channels came from a mapped RGB view import, Apply writes to that original composite, not to the temp split channels.
+- **Apply to Current View** — re-runs the pipeline at *full resolution* and writes the result into the view named under the button (**Apply writes to:**). After a mapped RGB view import that is the imported composite. With channels loaded one by one, from views or files, it is the active view, and it changes as you click views in SASpro. Uses `apply_edit` if the document supports it (history + metadata recorded as “Narrowband Normalization”). If that view has been closed, the result opens as a new view instead.
 - **Push as New View** — same full-resolution pipeline but opens the result as a new SASpro document titled “NBN &lt;scenario>”.
 - **Clear** — wipes all loaded channels and resets the session mismatch acknowledgement.
 
@@ -231,7 +237,7 @@ For the three three-channel scenarios the inverse-split is direct: SHO is `(SII,
 
 and SII is left as None (HOO doesn't use it). This isn't a mathematically exact inversion when the forward mapping included boosts or lightness overrides — it's the right starting point for re-normalizing an already-assembled composite, not for round-trip exact reconstruction.
 
-> **Credits.** The **narrowband normalization algorithm** — the SHO/HSO/HOS/HOO scenario math, linear and non-linear modes, lightness-source selection, highlight recover/reduction curves, blackpoint reference, Ha blend, OIII and SII boosts, and the PixelMath blend modes (Screen, Add, Linear Dodge, Normal) — is the original work of **Bill Blanshan** ([YouTube](https://www.youtube.com/@anotherastrochannel2173)) and **Mike Cranfield** ([cosmicphotons.com](https://cosmicphotons.com/)). This SASpro port is published with Bill's permission; the core math is not Frank's and credit belongs to its originators. <br><br> The SASpro wrapper is Frank's work: integration with SASpro's **Linear Fit** engine, SCNR as a post-step via SASpro's `remove_green` core, auto-rect **Background Neutralization** via SASpro's `backgroundneutral`, OSC synthesis, **mapped RGB view inverse-split import** for Perfect Palette Picker interop, the async `_NBNWorker` + sequence-gating preview, the scaling-bucket downsample strategy, dimension-mismatch handling, and the dynamic form that shows/hides HOO vs SHO-family controls. Image loading uses SASpro's `legacy.image_manager.load_image`; display stretch uses SASpro's `stretch_color_image`.
+> **Credits.** The **narrowband normalization algorithm** — the SHO/HSO/HOS/HOO scenario math, linear and non-linear modes, lightness-source selection, highlight recover/reduction curves, blackpoint reference, Ha blend, OIII and SII boosts, and the HOO green-channel blend modes — is the original work of **Bill Blanshan** ([YouTube](https://www.youtube.com/@anotherastrochannel2173)) and **Mike Cranfield** ([cosmicphotons.com](https://cosmicphotons.com/)). This SASpro port is published with Bill's permission; the core math is not Frank's and credit belongs to its originators. <br><br> The SASpro wrapper is Frank's work: integration with SASpro's **Linear Fit** engine, SCNR as a post-step via SASpro's `remove_green` core, auto-rect **Background Neutralization** via SASpro's `backgroundneutral`, OSC synthesis, **mapped RGB view inverse-split import** for Perfect Palette Picker interop, the async `_NBNWorker` + sequence-gating preview, the scaling-bucket downsample strategy, dimension-mismatch handling, and the dynamic form that shows/hides HOO vs SHO-family controls. Image loading uses SASpro's `legacy.image_manager.load_image`; display stretch uses SASpro's `stretch_color_image`.
 
 ---
 

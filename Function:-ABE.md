@@ -13,7 +13,7 @@ Set the model parameters, optionally guide the sampling (exclude regions or plac
 | Polynomial degree (0–6) | Order of the smooth large-scale background surface. Higher fits more structure but risks absorbing real signal. **0** skips the polynomial entirely → RBF-only (and enables RBF automatically). |
 | \# sample points | How many background samples the automatic sampler places (Auto mode only — disabled in Manual). |
 | Downsample factor (4–32) | The background is fit on a shrunk copy for speed. Keep it ≥ 4; factor 1 with RBF on can exhaust memory. |
-| Patch size (px) | The window whose *median* is taken at each sample point — larger is more robust to noise and faint stars. |
+| Patch size (px) | The window whose *median* is taken at each sample point, in pixels of the shrunk copy — larger is more robust to noise and faint stars. |
 | Sample mode | **Auto** (ADBE chooses points) or **Manual** (you place them on the preview). |
 | Random seed | Makes the auto sampling reproducible; **-1** = different every run. |
 | RBF refinement + Smooth (×0.01) | Enable a second multiquadric stage that models residual, irregular gradients the polynomial can't; Smooth sets how loosely it fits (higher = gentler). |
@@ -26,8 +26,8 @@ Set the model parameters, optionally guide the sampling (exclude regions or plac
 This is the key choice, and it changes what your mouse does in the preview:
 
 - **Auto mode** — ADBE places all the sample points for you. You don't place points yourself; instead you steer the sampler by drawing **exclusion areas** on the preview (see below) so it stays off bright signal. The **# sample points** value controls how many it places.
-- **Manual mode** — *you* place every sample point by hand on the preview. Exclusion areas aren't used here (there's no auto-sampler to keep out), and **# sample points** is ignored.
-- **Switching modes clears the other's guidance** — going Auto→Manual drops any exclusion areas, and Manual→Auto drops your hand-placed points (Auto will generate its own). So decide the mode first, then do the guidance work.
+- **Manual mode** — *you* place every sample point by hand on the preview, and **# sample points** is ignored. Exclusion areas drawn in Auto still count: a point placed inside one is skipped.
+- **Switching modes** — going Auto→Manual keeps your exclusion areas; going Manual→Auto drops your hand-placed points (Auto will generate its own). So decide the mode before placing points.
 
 ### Auto mode — drawing exclusion areas
 
@@ -46,6 +46,8 @@ In Manual mode you drop sample points exactly where you want the background meas
 
 - **Left-click** on background to add a sample point (drawn as a yellow square).
 - **Right-click** to remove the nearest point.
+- Each square is drawn at the area actually measured: patch size × downsample factor, in image pixels.
+- **Preview** or **Apply** with no points placed asks whether to switch to Auto and run, or to place points first.
 
 Three helpers seed a starting set and switch you to Manual so you can refine by hand:
 
@@ -74,7 +76,7 @@ When enabled, it runs **after** the normal background removal, on the already-fl
 
 ### Navigating the preview
 
-- **Zoom** — mouse wheel (anchored at the cursor; hold Ctrl for finer steps), or the Zoom In / Zoom Out / Fit buttons. Wheel-zoom works even with the cursor over the scrollbars.
+- **Zoom** — mouse wheel (anchored at the cursor; hold Ctrl for bigger steps), or the Zoom In / Zoom Out / Fit buttons. Wheel-zoom works even with the cursor over the scrollbars.
 - **Pan** — middle-drag, or Ctrl + left-drag (works in either mode without adding points or exclusions).
 - **AutoStretch** (toolbar toggle) — screen-stretches the preview so faint gradients are visible; it never affects the data that gets processed.
 

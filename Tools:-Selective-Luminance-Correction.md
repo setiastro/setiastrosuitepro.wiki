@@ -26,7 +26,7 @@ Any manual change to the Luminance Wheel or either slider switches the preset to
 
 ### 2.2 The Luminance Wheel
 
-A circular grayscale ring with two draggable white handles for the lo and hi ends of the band. The convention is unusual but intuitive once you see it: **black** sits at the bottom (270°), **white** sits at the top (90°), and the ring transitions smoothly between the two around the circle. The yellow arc between the handles shows your current luminance range. A small orange marker appears when you click to sample a pixel (see § 3).
+A circular grayscale ring with two draggable white handles for the lo and hi ends of the band. The convention is unusual but intuitive once you see it: **black** and **white** meet at the top, and the ring brightens smoothly counterclockwise from black, through mid-gray at the bottom, back up to white. The yellow arc between the handles shows your current luminance range. A small orange marker appears when you click to sample a pixel (see § 3).
 
 ### 2.3 Low / High sliders
 
@@ -62,7 +62,7 @@ Red semi-transparent overlay in the preview showing exactly which pixels the cur
 
 Two controls:
 
-- **Pick mask from view** — choose any currently open image document as the mask source. The chosen image is squeezed to one channel and resized to match the target.
+- **Pick mask from view** — choose any currently open image document as the mask source. The chosen image is squeezed to one channel and resized to match the target. You can also drag an image's ⧉ tab onto this button to choose it.
 - **Use imported mask** — when checked, bypasses the luminance-band mask entirely. All the mask-build controls above are ignored; the lasso region (if any) still AND's with it.
 
 ### 2.11 Lasso region mask
@@ -71,7 +71,7 @@ Hold **Alt** and drag in the preview to draw a freehand closed region. On releas
 
 ## 3. Preview interaction
 
-> **Mouse**:<br> • **Click** — sample the luminance at that pixel. The wheel shows an orange marker; the readout shows the value as both 0–1 float and 0–255 integer.<br> • **Shift + Click** — sample and set the luminance range to ±0.05 around that value (an 8-bit spread of about ±13 code values).<br> • **Ctrl + Drag** — pan the preview.<br> • **Alt + Drag** — draw a lasso region mask.<br> • **Mouse wheel** — zoom cursor-anchored (plain or Ctrl, with Ctrl using a bigger step).<br> • **Zoom buttons** — zoom out / in / 1:1 / fit.
+> **Mouse**:<br> • **Click** — sample the luminance at that pixel. The wheel shows an orange marker; the readout shows the value as both 0–1 float and 0–255 integer.<br> • **Shift + Click** — sample and set the luminance range to ±0.05 around that value (an 8-bit spread of about ±13 code values).<br> • **Ctrl + Drag** — pan the preview.<br> • **Alt + Drag** — draw a lasso region mask.<br> • **Mouse wheel** — zoom cursor-anchored (plain or Ctrl, with Ctrl using a bigger step).<br> • **Zoom buttons** — zoom out / in / 1:1 / fit.<br> On a Mac, Ctrl is **Cmd** and Alt is **Option**.
 
 ### 3.1 Small-sized Preview (fast)
 
@@ -175,7 +175,7 @@ The Invert checkbox replaces the result with `1 − m`.
 
 ### 12.3 Luminance wheel geometry
 
-The wheel maps angle (in degrees, measured counterclockwise from the positive x-axis) to luminance in \[0, 1\]:
+The wheel maps angle (in degrees, measured from the positive x-axis in screen coordinates, where y points down, so the angle grows clockwise on screen) to luminance in \[0, 1\]:
 
 ```math
 L(\theta) \;=\; \frac{(270^{\circ} - \theta) \;\mathrm{mod}\; 360^{\circ}}{360^{\circ}}
@@ -185,7 +185,7 @@ L(\theta) \;=\; \frac{(270^{\circ} - \theta) \;\mathrm{mod}\; 360^{\circ}}{360^{
 \theta(L) \;=\; (270^{\circ} - 360^{\circ} L) \;\mathrm{mod}\; 360^{\circ}
 ```
 
-Which places `L = 0` (black) at the 270° position (bottom), `L = 1` (white) at 90° (top), and midtones at the sides. The arc from `lo` to `hi` always moves in the direction of *decreasing* angle (i.e. toward higher luminance).
+Which places `L = 0` (black) and `L = 1` (white) together at 270° (the top), `L = 0.5` at 90° (the bottom), and the quarter tones at the sides (0.25 left, 0.75 right). The arc from `lo` to `hi` always moves in the direction of *decreasing* angle (counterclockwise on screen, i.e. toward higher luminance).
 
 ### 12.4 Band-locked contrast (anchored sigmoid)
 
@@ -270,7 +270,7 @@ Slider release and spin-box editing-finished force an immediate repaint so you d
 
 Required for Gaussian edge blur, lasso polygon fill, mask resize, region outline rendering, and HSV conversion inside the saturation path. The `_build_lum_mask` core itself is pure NumPy and runs without cv2; the UI will still work for the band mask path, but blur and lasso fall back to no-op / Matplotlib path respectively.
 
-> **Credits.** The luminance-selective editing concept — build a mask from a brightness band and apply colour/contrast through it — is a classical darkroom and digital-editing move. What's specific to this tool and Frank's work for SASpro: the **circular Luminance Wheel** widget (grayscale ring with black-at-bottom / white-at-top mapping, two draggable handles, sampled-luminance marker), the **soft-mode bump mask** with endpoint-clamped shoulders that keep pure black and pure white in-band, the **anchored-sigmoid band contrast** formula that pins the sigmoid to the band endpoints so contrast only reshapes the midrange of the selected band, the **non-monotonic warning** at `κ < −2/3`, the **reset-adjustments-only** behaviour after Apply (as opposed to Selective Color's full reset), and the UI around all of it. HSV conversion, Gaussian blur, lasso polygon fill, and image resize use **OpenCV**. The luminance-preserving chroma formula and the CMY/RGB adjustment math are the same classical approaches used in Selective Color (§ 13.6 there).
+> **Credits.** The luminance-selective editing concept — build a mask from a brightness band and apply colour/contrast through it — is a classical darkroom and digital-editing move. What's specific to this tool and Frank's work for SASpro: the **circular Luminance Wheel** widget (grayscale ring with black and white meeting at the top, two draggable handles, sampled-luminance marker), the **soft-mode bump mask** with endpoint-clamped shoulders that keep pure black and pure white in-band, the **anchored-sigmoid band contrast** formula that pins the sigmoid to the band endpoints so contrast only reshapes the midrange of the selected band, the **non-monotonic warning** at `κ < −2/3`, the **reset-adjustments-only** behaviour after Apply (as opposed to Selective Color's full reset), and the UI around all of it. HSV conversion, Gaussian blur, lasso polygon fill, and image resize use **OpenCV**. The luminance-preserving chroma formula and the CMY/RGB adjustment math are the same classical approaches used in Selective Color (§ 13.6 there).
 
 ---
 

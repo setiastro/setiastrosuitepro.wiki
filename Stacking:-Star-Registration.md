@@ -1,783 +1,333 @@
-SASpro's complete calibration-and-integration pipeline: from raw camera RAW/TIFF through master darks and flats, debayer, cosmetic correction, satellite trail masking, registration against any alignment model up to 4th-order polynomial, drizzle, up to multi-panel mosaic sets, multi-frame deconvolution, and a final rejected-and-weighted integrated master — all driven from one window, with CPU, CUDA, MPS and DirectML backends shared across every heavy stage.
+Align a batch of frames onto one reference image's pixel grid, by star matching or by plate solution. Targets can be files on disk or images open in SASpro. Aligned files go to an output folder; aligned open images come back into SASpro.
 
-The Stacking Suite is laid out as five tabs along the top (*Pipeline*, *Darks*, *Flats*, *Lights*, *Image Integration*) with a header strip above them (wrench, folder path, Change…, Open Log, document) and almost every parameter you'll want to touch living in the orange-wrench **Stacking Settings** dialog. The sections below walk through each tab in the order you'll meet them, then cover the Settings dialog, then the maths and plumbing behind the scenes.
+> **What this tool is for.** **Stellar Alignment** aligns one image to another, with a preview. **Star Registration** is the batch version: pick a reference, add any number of targets, press **Start Registration**. Every target is resampled onto the reference's pixel grid. FITS targets come out as `*_n_r.fit` files in the output folder, TIFF, PNG, JPEG and XISF targets come out in their own format, and open images are updated in place or opened as new views. The default **Stellar** method is the same registration engine Stacking Suite and Dither Analysis use, and it also writes an `alignment_transforms.sasd` file for drizzle. Use this window when you want aligned frames without an integration: to feed another tool, to inspect frames after alignment, or to register once and integrate several ways later.
 
-> ### Contents
->
-> - [Top row & the wrench](#top-row--the-wrench)
-> - [1. Pipeline](#1-pipeline)
-> - [2. Camera RAW and TIFF frames](#2-camera-raw-and-tiff-frames)
-> - [3. Darks](#3-darks)
-> - [4. Flats](#4-flats)
-> - [5. Lights](#5-lights)
-> - [6. Image Integration](#6-image-integration)
-> - [7. Stacking Settings dialog](#7-stacking-settings-dialog--wrench)
-> - [7.12 Optimize… — tuning for your hardware](#712-optimize--tuning-for-your-hardware)
-> - [8. Profiles](#8-profiles)
-> - [9. Technical details](#9-technical-details)
-> - [9.1 Calibration pipeline](#91-calibration-pipeline)
-> - [9.2 Master-frame integration](#92-master-frame-integration)
-> - [9.3 Normalization & gradient](#93-normalization--gradient)
-> - [9.4 Registration](#94-registration)
-> - [9.5 Frame weighting](#95-frame-weighting)
-> - [9.6 Rejection algorithms](#96-rejection-algorithms)
-> - [9.7 Drizzle](#97-drizzle)
-> - [9.8 Multi-frame deconvolution](#98-multi-frame-deconvolution)
-> - [9.9 Registration Sets](#99-registration-sets)
-> - [9.10 GPU backends](#910-gpu-backends)
-> - [9.11 Hardware tuning — how the optimizer decides](#911-hardware-tuning--how-the-optimizer-decides)
-> - [9.12 File layout & cleanup](#912-file-layout--cleanup)
-> - Credits
+Open it with **Stacking ▸ Stellar Register...** or its toolbar button. The window runs top to bottom in the order you use it: reference, targets, output folder, settings, Start. The grip at the bottom left makes a shortcut to this window: drag it onto the canvas for a desktop shortcut, or onto Essentials to add it there.
 
-## Top row & the wrench
+## 1. Picking the reference
 
-A single strip sits above the tabs and stays visible at all times:
+The reference defines the output grid. Every aligned frame has the reference's width and height and lines up with it pixel for pixel. The **Reference Image** row has two buttons:
 
-| Control | What it does |
+- **From View…** — opens a **Pick Reference View** list of the open images that have pixel data. The active image is preselected and marked *(active)*; double-click an entry to pick it at once. The row then shows `View: <title>`. If no image is open, SASpro offers to open one first.
+- **From File** — loads the reference from disk: FITS (`.fit`, `.fits`), XISF, TIFF, PNG or JPEG. The row shows the file name.
+
+You can also drag an image's **⧉** tab onto the reference row: onto the label that shows the reference, or onto the **From View…** button. That makes the view the reference, exactly as picking it in From View… does.
+
+A view reference is read when you press Start, not when you pick it. Its current pixels and header (including any plate solution) are copied to a temporary FITS for the run, so clicking other images in between does not change the reference. Edits made to the reference view itself before Start are included.
+
+What the reference needs depends on the method (§5). For **Stellar**, it needs enough detectable stars over the area the targets cover; a colour reference is averaged to grey for matching. For the two **WCS** methods, it needs a plate solution.
+
+## 2. Adding targets
+
+> **Select Files** — a multi-select file picker for FITS, XISF, TIFF, PNG and JPEG files. <br>**Select Directory** — adds every file with one of those extensions in one folder. Subfolders are not searched. <br>**From Views…** — opens an **Add Views as Alignment Targets** list of the open images. Ctrl-click or Shift-click to pick several. Views already on the list are greyed out and marked *(already added)*.
+
+Dragging an image's **⧉** tab onto the target list, or onto the **From Views…** button, adds that view as a target. A view that is already on the list is refused: the cursor shows no-drop and nothing is added.
+
+A view target is aligned from its current pixels, not from the file it was loaded from, so an unsaved stack or a work in progress can be registered. Like a view reference, its pixels are read when you press Start.
+
+The list has two columns: **Targets to Align** (the file name or view title; hover a file for its full path) and **Source** (`File` or `View`). A file path that is already listed is not added again.
+
+> **Remove Selected** — removes the highlighted rows. Click, Ctrl-click or Shift-click to select rows. <br>**Clear All** — empties the list. <br>Neither button touches files on disk.
+
+## 3. Output folder and file names
+
+**Select Output Folder** sets where aligned files are written. A folder is required when the list has at least one file target. When every target is an open view it is optional: the run works in a temporary folder, the results go back into SASpro (§4), and nothing is left on disk.
+
+Output names are built from the input file name:
+
+| Input | Output |
 |---|---|
-| **🔧 wrench (orange)** | Opens the **Stacking Settings** dialog — profiles, distortion/transform, alignment, performance, drizzle, MFDeconv tuning, rejection, cosmetic correction, comet, comet star removal. See §7. |
-| **Current Stacking Folder** | Live display of the folder every intermediate file and master will land in. Reads from `stacking/dir` and tooltips the full path. |
-| **Change…** | Picks a new stacking folder. The suite creates `Calibrated/`, `Normalized_Images/`, `Aligned_Images/` and `Masters/` underneath it on demand. |
-| **Open Log** | Raises the dockable Stacking Suite log window. Everything the suite prints is tee'd to this log *and* to `stacking_log.txt` inside the stacking folder, so you have a timestamped record of every run. |
-| **📄 document** | This help page. Added at the far right of the row. |
+| `M31_0001.fit` | `M31_0001_n_r.fit` |
+| `M31_0001_n.fit` (a Stacking Suite normalized frame) | `M31_0001_n_r.fit` — a trailing `_n` is dropped before `_n_r` is added |
+| `M31_0001_n_r.fit` | `M31_0001_n_r.fit` — the name is kept |
+| `M31_0001.tif` | `M31_0001_n_r.tif` |
 
-## 1. Pipeline
+FITS targets are read directly. TIFF, PNG, JPEG and XISF targets are first converted to a temporary 32-bit float FITS, because the alignment workers read FITS only. After the run, each aligned result is written back in its source format, with the source's bit depth and mono or colour layout, and the temporary FITS is deleted. PNG and JPEG results are always 8-bit. For these converted targets, any character in the file name other than a letter, digit, `.`, `_` or `-` becomes `_`.
 
-The default tab, and the easiest way to get a stack out the door. Five cards walk you top-left to bottom-right through the pipeline, each with a traffic-light indicator:
+**Bottom-up FITS.** Siril stores FITS with the bottom row first and tags them `ROWORDER = 'BOTTOM-UP'`; SASpro turns such files the right way up when it opens them. It does the same for a file with no `ROWORDER` card whose `PROGRAM`, `CREATOR` or `SWCREATE` starts with Siril or IRIS. With the Stellar method, each such target is first copied to a temporary top-down FITS, with its plate solution turned to match, so it is matched against the reference the way SASpro shows both. The output keeps the usual name, is stored top-down and is tagged `ROWORDER = 'TOP-DOWN'`. The original file is not changed. The WCS methods read FITS the way SASpro opens them, so they need no copy.
 
-> **Workflow**<br> 1 Darks → 2 Flats → 3 Lights → 4 Calibrate → 5 Register + Integrate.<br> Cards go **red** when nothing is loaded, **yellow** when raw frames are present but no master has been built, and **green** when the step is complete.
+> **Use a separate output folder.** Output names come from the input file name only, not its folder. Two targets with the same name (from two folders, or a FITS and a TIFF with the same stem) get the same output name, and one result overwrites the other. An input that already ends in `_n_r.fit` keeps its name, so if the output folder is that input's own folder, the input is overwritten. Writing into the source folder also mixes originals and aligned copies, which a later run or Stacking Suite can pick up again.
 
-### 1.1 Card controls
+## 4. View output
 
-- **1) Darks** — *Load Raw Darks*, *Load Master Dark*, *Build Master*, *Darks Tab*. Also accepts flat darks and bias frames; they are routed by IMAGETYP into the same tree.
-- **2) Flats** — *Load Raw Flats*, *Load Master Flat*, *Build Master*, *Flats Tab*.
-- **3) Lights** — *Load Lights* (files) or *Load Light Folder* (directory), plus *Lights Tab* to drop into the full view.
-- **4) Calibration** — *Calibrate Lights* runs the pipeline (dark sub → flat div → cosmetic correction → optional pedestal → optional satellite masking). *Refresh Status* re-counts raw and master files.
-- **5) Register + Integrate** — *Register + Integrate* runs the full back-half, *Integrate Only* skips re-registration if `_r.fit` files already exist, and *Image Integration Tab* hands off to the advanced view.
+When the list has at least one view, a **View output (how aligned views are returned to SASpro)** box appears above the status line:
 
-### 1.2 Pipeline buttons at the bottom
+- **Overwrite source view** (default) — the view's pixels are replaced by the aligned result. The change goes into the view's history as *Star Registration*, so it can be undone.
+- **Open as new view** — the aligned result opens as a new image titled `<title> [Registered]`. The original view is not changed.
 
-- **🗑️ Clean Up Intermediate Files** — deletes `Normalized_Images/`, `Aligned_Images/` and loose `.dat`/`.npy`/`.tmp` inside the stacking folder to reclaim disk space between runs.
-- **🚀 Run Full Pipeline** — chains everything: build master darks → build master flats → calibrate lights → register & integrate. Honours the current traffic-light state (will skip steps you don't need) and uses the current Settings for every stage.
+Either way, the aligned file the engine wrote for the view is deleted once its pixels are back in SASpro. If a view's alignment fails, that view is left unchanged.
 
-## 2. Camera RAW and TIFF frames
+## 5. Method and alignment settings
 
-Darks, Flats, Lights and Image Integration take frames as they come off the camera: FITS, XISF, TIFF and DSLR / mirrorless raws (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2, PEF). Add them with the usual **Add Files** / **Add Directory** buttons; there is no conversion step. (Up to 2.0 a *Convert Camera RAW/TIFF* tab wrote debayered FITS copies first. It is gone: SASpro reads these formats itself.)
+The **Advanced — Alignment Settings** box is collapsed when the window opens; tick its title to show the fields. The values are used whether or not the box is ticked.
 
-- **Bayer raws** stay a mosaic. Darks and flats are applied to the mosaic, and the calibrated frame is debayered with the rest, by the method in Settings, using the Bayer pattern LibRaw reports for the camera (written to the calibrated frame as `BAYERPAT`). Converting first debayered before calibration, so its masters were colour.
-- **X-Trans raws** (Fujifilm X-series) are demosaiced by LibRaw when loaded, as the converter did, so their lights, darks and flats are calibrated in colour.
-- **Exposure, ISO, date and camera** come from the raw's EXIF. A raw has no `IMAGETYP` or `FILTER`: the frame type comes from the tab you add it to (or a folder named Darks, Flats, Lights… in a directory scan), and a missing filter is asked for once, as for any frame without one.
-- **TIFF** frames load as stored. A TIFF that SASpro wrote keeps its embedded header; any other has none, so the same rules as raws apply.
-- In **Image Integration**, raws added directly (already calibrated elsewhere, or not at all) are debayered at registration.
+These settings are shared with Stacking Suite and the Stellar Alignment dialog. **Start Registration** saves the current values back, so a change made here carries into the next stacking run. The **Alignment workers** box saves itself as soon as you change it.
 
-## 3. Darks
-
-Groups raw dark/flat-dark/bias frames and turns them into master darks. The tab is split in two: raw darks on the left, controls on the right, and the master-dark list across the bottom.
-
-### 3.1 Left pane: raw darks tree
-
-- **Dark Frames tree** — grouped by exposure (seconds) and image size; metadata column shows file count, total integration time, temperature, gain and offset; each dark's row also shows the night it was shot. Temperatures are grouped in the steps set in Settings (*Temp grouping step*), but the rows show the darks' real temperatures, and master darks are named by their median temperature.
-- **Add Dark Files**, **Add Dark Directory** — adds files or scans a folder. The directory scan honours *Recurse subfolders* and sorts by `IMAGETYP`: darks stay here, flats are routed to the Flats tab, lights to the Lights tab.
-- **Recurse subfolders** — shared with the Flats and Lights tabs via the `stacking/recurse_dirs` setting.
-- **Auto-detect session** — shared with Flats/Lights. Darks don't use sessions, so it doesn't change how they combine; capture dates do that (*New master after a gap of*, 3.2).
-- **Clear Selection** — removes highlighted items from the tree only.
-
-### 3.2 Right pane
-
-- **Exposure Tolerance (seconds)** — 0–30 s window around each exposure for grouping (default 5 s). Prevents a 299.8 s dark being orphaned from a 300.0 s group.
-- **New master after a gap of** — darks with the same exposure, size, temperature, gain and offset make one master until there is a gap of more than this many days between the nights they were shot (default 30 days; *every night* makes one master per night). A dark library shot over a few nights stays one master, while darks from other months or years become separate masters, named by their first night (`MasterDark_2025-11-20_300s_…`). Darks with no capture date combine as before. Each light, and each flat group, then uses the master nearest its own date (the Dark rows on the Flats and Lights tabs show which).
-- **Turn Those Darks Into Master Darks** — the big yellow-bordered button. Builds one master per unique (exposure, size, temperature bucket, gain, offset) group, split where the darks' capture dates leave a gap (above), using the **Calibration Rejection Algorithm** set in Settings (default: Winsorized Sigma Clipping).
-
-### 3.3 Right-click & context
-
-Right-click any raw-dark row for **Set Session Tag…**. Darks don't use session tags (see 3.1); they split by capture date instead (3.2). The tag is kept in the tree for your reference.
-
-### 3.4 Master Darks list
-
-Shows every master dark currently loaded, with its exposure and file path. **Load Master Dark** adds a pre-built master from disk; **Clear Selection** removes items from the list and persists the change.
-
-## 4. Flats
-
-Same shape as Darks, with filter awareness. Each flat group shows the master dark it will use, and you can change it there.
-
-### 4.1 Left pane: raw flats tree
-
-- **Flat Frames tree** — two columns: Filter & Exposure, Metadata. Under each group: its **Dark** row (§4.3) and an **N frames** row; click that to list or hide the group's frames.
-- **Add Flat Files** / **Add Flat Directory** — same semantics as Darks.
-- **Recurse subfolders**, **Auto-detect session** — shared toggles. When Auto-detect is off, the **Manual Session** field below applies to every new flat.
-- **Manual Session** — freeform tag (e.g. `Night1`, `2025-12-13`, `SessionA`). Only used when Auto-detect is off, and master flats always include their session in the key.
-
-### 4.2 Right pane
-
-- **Exposure Tolerance (seconds)** — sub-second precision (0–30 s, step 0.01), persisted. Flats are usually short, so a tight tolerance groups 1.1 s and 1.2 s shots correctly.
-- **Auto-Select Closest Master Dark** — for every flat group, picks a master dark of the same size, then with matching GAIN/OFFSET (within 1 count), then the nearest exposure, then the nearest date, then the nearest temperature. Unchecked, a group gets no dark unless you pick one in its Dark row.
-- **Turn Those Flats Into Master Flats** — builds one master flat per (filter, size, session) group.
-
-### 4.3 Each group's master dark
-
-The **Dark** row under a flat group lists:
-
-- **Auto: &lt;name>** — what Auto-Select picks for this group.
-- Every loaded master dark, with its exposure, gain, temperature and size. One of another size is listed but greyed out.
-- **None** — flats go through without any dark subtraction. Useful for cameras where the flat-dark pedestal is baked in.
-- **Add a master dark…** — loads one (as *Load Master Dark* does) and uses it for this group.
-
-The badge beside it says why: **✓ auto**, **✎ your choice** or **✎ none**, plus a **⚠** when the dark is another size, its exposure differs by more than 5% (or the exposure tolerance), its gain or offset differs, its temperature differs by more than 2 °C, or its darks were shot further from the frames than *New master after a gap of* (3.2). **Turn Those Flats Into Master Flats** uses exactly the dark each row shows.
-
-Right-click a flat group for **Set Session Tag…**, which retags the whole group.
-
-## 5. Lights
-
-Where you load the actual signal data, apply the calibration pipeline, and optionally hand off straight to registration.
-
-### 5.1 Lights tree
-
-Five columns: Filter & Exposure, Metadata, Master Dark, Master Flat, Corrections. Grouped by filter at the top level and by (exposure, size) beneath. Each frame shows the masters it gets (**✎** marks a frame's own pick, §5.6).
-
-Under each group:
-
-- **Dark** — the master dark for the whole group. Auto picks one of the same size, then with matching GAIN/OFFSET, then the nearest exposure, then the nearest date, then the nearest temperature. Frames of one group shot far apart can get different darks; the row then says how many.
-- **Flat** — one row per session (night) in the group, since flats are matched by night. Auto picks a master flat of the same filter and size from the same night, else the nearest night, preferring a matching gain.
-- **N frames** — click to list or hide the group's frames.
-
-Each Dark and Flat row lists **Auto: &lt;name>**, every loaded master (one of another size greyed out), **None** and **Add a master dark/flat…**. Its badge says why: **✓ auto**, **✓ same night**, **≈ nearest night: &lt;date>**, **✎ your choice**, **✎ none**, and a **⚠** when nothing fits or the master is another size, another filter, another gain, or an exposure or temperature away from the frames. When a row's frames would get different masters (different temperatures, say), it reads **Auto: N masters, picked per frame**. **Calibrate Light Frames** uses exactly what each frame shows.
-
-- **Add Light Files**, **Add Light Directory** — files or recursive folder scan.
-- **Remove Selected** — removes highlighted leaves from the tree only.
-
-### 5.2 Options row
-
-- **Recurse subfolders**, **Auto-detect session** — shared toggles.
-- **Auto-register & integrate after calibration** — when checked, the moment calibration finishes the suite switches to Image Integration and clicks *Register and Integrate Images* for you.
-- **Interactive flat strength** — before saving each calibrated group, pops a side-by-side preview letting you tune α (0 = no flat, 1 = normal, 2 = doubled correction) with a live “raw / corrected” view. Lifesaver when your flats slightly over- or under-correct vignetting.
-
-**Manual Session** field: same as Flats, shared via `stacking/session_keyword`.
-
-### 5.3 Corrections row
-
-- **Enable Cosmetic Correction** — MAD-based hot/cold pixel detector with structure protection. On by default. Tuning lives in the Settings dialog (§7.9); the Lights tab has a **🔬 Tune Cosmetic Correction σ…** button that opens a dedicated preview dialog on your selected frame.
-- **Apply Pedestal** — adds a small positive constant *before* dark subtraction so a near-black sky never clips at zero. **Pedestal (0–1000)** below is the DN value; divided by 65535 internally (so 50 ≈ +0.000763 in 0–1 units).
-- **Apply Bias Subtraction (For CCD Users)** — subtracts a scaled master bias. Modern CMOS cameras use correlated double sampling and don't need this; tooltip reminds you.
-
-### 5.4 🔬 Tune Cosmetic Correction σ…
-
-Opens the standalone Cosmetic Correction dialog on your selected light (or the first available). Use the ◀ / picker / ▶ bar at the top to bounce between frames. Adjust Hot σ and Cold σ with the live preview until you're happy with how it handles hot pixels without eating star cores. “Save σ Settings” writes the values back here so calibration uses them.
-
-### 5.5 Satellite trail masking
-
-- **Remove Satellite Trails During Calibration** — after calibration, a CNN finds satellite trails and clips affected pixels to zero. Those pixels are then treated as no-data and excluded during integration, so trails are rejected cleanly without leaving residual bands. Because the trail is baked into the frame, it stays perfectly aligned through registration.
-
-### 5.6 Overrides & context
-
-- **Override Dark Frame**, **Override Flat Frame** — file pickers that load a master and use it for the selection: selected frames get it as their own pick (**✎**), a selected exposure or filter group gets it in its Dark or Flat rows.
-- **🚀 Calibrate Light Frames 🚀** — the big orange button. Runs the two-phase GPU pipeline (see §9.1).
-- **Right-click a light** — *Override Dark Frame*, *Override Flat Frame*, *Use the Group's Dark and Flat* (drops the frames' own picks) and *Set Session Tag…*. Can be applied to a whole exposure group at once.
-
-## 6. Image Integration
-
-The back half of the pipeline. The tree lists calibrated lights ready for registration + integration; the row stack below configures tolerances, output cropping, drizzle, registration sets, MFDeconv, comet/trail modes, GPU backend and the big red launch buttons.
-
-### 6.1 Calibrated Light Frames tree
-
-Four columns: Filter – Exposure – Size, Metadata, Drizzle (per-group indicator), Set (registration-set membership). Grouping follows filter + (exposure ± tolerance) + size, with the tolerances set below.
-
-- **Add Light Files** — adds calibrated `_c.fit` files directly; useful if you pre-calibrated outside the suite.
-- **Remove Selected** — drop frames from this run only.
-
-### 6.2 Tolerance & output row
-
-- **Exposure Tolerance (sec)** — 0–900, step 5. 0 = exact match.
-- **Gain Tolerance** — 0–500, step 5 (default 10). 0 = exact match; 500 = ignore gain. Keeps high-gain and low-gain subs from being stacked together by accident.
-- **Auto-crop output** + **Coverage %** — crops the final image to pixels covered by at least this fraction of frames (default 95%). Prevents the ragged, dark-cornered borders you get from registered mosaics.
-- **Plate solve master(s) before saving** — runs the Gaia DR3 → ASTAP → Astrometry.net waterfall on the final master and merges the WCS into the saved FITS header.
-- **Split dual-band OSC before integration** — splits one-shot narrowband data into channels (SII/OIII → R=SII, G=OIII; Hα/OIII → R=Hα, G=OIII). Produces two mono masters per group.
-- **Advanced Dual NB Split (matrix)** — plate-solves a few subs per dual-band filter, fits an empirical NBExtract mixing matrix, and applies it per-frame instead of the naive R→Hα/G→OIII assignment. Only applies to non-drizzle groups.
-
-### 6.3 Drizzle controls
-
-- **Enable Drizzle** — master toggle.
-- **Scale** — 1×, 2×, 3× output grid.
-- **Drop Shrink** — the pixfrac, 0–1.0 (default 1.0). Smaller values give sharper output at the cost of noise and empty pixels.
-- **CFA Drizzle** — maps R/G/B CFA samples directly into channels (no interpolation). Requires Enable Drizzle; the suite's native way to drizzle one-shot colour.
-- **Debayer** — VNG (highest quality, slower) / Edge-aware / Bilinear / Strict CFA. Only used for non-drizzle OSC integration; ignored when CFA Drizzle is on.
-
-### 6.4 Reference frame
-
-- **Select Reference Frame** — manual pick, locks the reference until you unlock.
-- **Auto-accept measured reference** — the best-scoring frame (by the weighting criteria in §9.5) is used automatically. Checking this disables the manual Select button and unlocks any previously locked reference.
-
-### 6.5 Registration Sets
-
-A full subsystem for independent references — use it for mosaic panels or completely different targets loaded in one run. See §9.9 for the full logic. Controls:
-
-- **Active set** dropdown + **New Set…** — create a named set.
-- **Assign Selected → Set** — moves the highlighted frames (or whole groups) into the active set.
-- **Reset Selected → Default** — unassigns.
-- **Filename keyword** + **Assign from filenames** — looks in each filename for the keyword (default: `Panel`) followed by a separator (space, underscore, hyphen, or dot) and a tag — e.g. `Panel 1`, `Panel_2`, `Panel-3` → three sets. Unmatched frames stay in Default.
-- **Reference for active set** — Pick… (manual) / Auto (best in set).
-
-> Each registration set integrates separately into its own master, with its own reference. Unassigned frames use the Default set and the global reference above. “Already registered” precheck decisions are reused across every set in a single multi-set run so you only get prompted once.
-
-### 6.6 MFDeconv — Multi-Frame Deconvolution
-
-SASpro's multi-frame deconvolution engine, implementing the ImageMM method of Sukurdeep et al. (2025) with original engineering extensions for real astrophotography data — most notably a **rejection-aware MM update** that reuses the stacking rejection maps to exclude satellite trails, aircraft, transient defects and hot-pixel outliers from the per-iteration updates (this is exactly what the *Rejection Strength* control blends).
-
-> **Implementation whitepaper — Franklin Marek (2026):** *“ImageMM: Multi-Frame PSF-Aware Deconvolution — Practical Notes & Implementation Diagram”*, Zenodo working paper, DOI `10.5281/zenodo.17252270` (GPL v3). Documents SASpro's forward model, MM update, super-resolution path, and the rejection-aware extension that is original to this implementation.
-
-Controls (see §9.8 for the maths):
-
-- **Enable MFDeconv during integration** — master toggle.
-- **Super Resolution** + **×** factor — reconstruct on an r× super-res grid using SR PSFs. Compute grows roughly as r^4, so 2× is practical, 3× is heavy, 4× is heroic. Drizzle usually gives better results per minute.
-- **Save intermediate iterative images** — dumps the seed and every iteration into a subfolder next to the final output. Essential for diagnosing bad κ/δ.
-- **Iterations (max)**, **Min iters** — iteration bounds.
-- **Update clip (κ)** — limits per-iteration multiplicative step. κ=1 means no change; 1.05–1.5 is conservative, \~2 is punchier. Tooltip walks through this.
-- **Color mode** — *PerChannel* (RGB independently) or *Luma* (luminance only).
-- **ρ (loss)** — Huber or L2.
-- **Huber δ** — cutoff between quadratic and linear regimes. **Negative values** mean *scale×RMS* (so δ = −2 uses 2×RMS); smaller \|δ\| → more pixels counted as outliers.
-- **Rejection Strength** — 0–1 blend between no-rejection and full-rejection endpoint solves (intermediate values run both and are therefore slower).
-- **Auto Star Mask**, **Auto Noise Map** — session-only toggles (always default to on). Star masks protect stellar cores from ringing; the variance map (noise map) weights the data term per pixel.
-
-### 6.7 Comet + Star-Trail row
-
-- **🌠 Create comet stack (comet-aligned)** — registers on the comet nucleus instead of stars. Mutually exclusive with Drizzle, MFDeconv and Star-Trail.
-- **★★ Star-Trail Mode ★★ (Max-Value Stack)** — skip registration/alignment and use Maximum-Intensity projection for star trails. Mutually exclusive with the others.
-
-### 6.8 Comet options row
-
-- **Pick comet center…** — opens the reference frame and lets you click the nucleus. Enabled only when comet mode is on.
-- **Also output Stars+Comet blend** — produces a feathered blend of the star-aligned and comet-aligned stacks alongside both masters.
-- **Mix** — 0–1 opacity of the comet layer in the blend (default 1.0).
-- **Save all starless comet-aligned frames** — keeps every intermediate starless frame for inspection. Requires comet star removal to be enabled in Settings (§7.12), otherwise greyed with a hover reason.
-
-### 6.9 Output options
-
-**Save rejection layers with master lights** — off in the recommended settings that new installs and Factory Reset use. When on, master light FITS files are saved as multi-extension FITS (MEF) with extra HDUs containing the rejection any-mask, fraction map, and count map — useful for post-mortem analysis and for feeding back into MFDeconv. Off = smaller single-HDU FITS.
-
-**Save per-frame rejection masks** — off by default. When on, the integration also writes one small FITS mask per frame to `Rejection_Masks/<group>/` in the stacking directory, on the registered grid: white (255) = rejected by the rejection algorithm (in any channel), grey (128) = no data in that frame (alignment borders, trails already removed at calibration), black (0) = used. Use it to check what rejection removed from individual frames, for example by blinking the masks against the master. While integrating it holds one byte per pixel per frame in memory (100 frames of 26 MP: about 2.6 GB), as drizzle already does. Applies to normal stacking; comet stacks don't write them.
-
-### 6.10 Backend row
-
-- **Backend: …** — shows the currently detected acceleration backend (CUDA, MPS, DirectML, or CPU).
-- **Install/Update GPU Acceleration…** — downloads PyTorch with the right backend for your hardware. One-time per machine; needs supported Python (3.12/3.13/3.14).
-- **?** — help popup for “GPU still not being used” troubleshooting steps.
-
-### 6.11 Action buttons
-
-- **🔥🚀 Register and Integrate Images 🔥🚀** — the full back-half: register every group against its reference, normalize, reject, weight, integrate, and save.
-- **Skip Registration and Integrate** — integrate only. Expects `_r.fit` registered frames to already exist (from a previous run). Great for re-running integration with different rejection settings.
-- **🗑️ Clean Up Temp Files** — same cleanup action as on the Pipeline tab.
-
-## 7. Stacking Settings dialog (🔧 wrench)
-
-Two scrollable columns. Every parameter is live-persisted to QSettings (`stacking/…` keys), and OK triggers `save_stacking_settings` for a few derived fields. Cancel reverts the dialog's uncommitted changes but keeps anything already persisted mid-session.
-
-### 7.1 Profiles (top strip)
-
-Snapshot/restore your entire stacking configuration under named profiles. **New…** saves the current state under a new name; **Save** overwrites the selected profile; **Load** replaces the current configuration (and restarts the Stacking Suite dialog to force every control to re-sync); **Delete** removes a profile; **Export…** / **Import…** round-trip profiles via JSON. See §8 for the detail.
-
-### 7.2 Distortion / Transform
-
-- **Model** — Affine (fast), No Distortion (rotate/translate/scale), Homography (projective), Polynomial 3rd-order, Polynomial 4th-order.
-- **Max control points** — 20–2000 (default 250). Caps the astroalign triangle set.
-- **Solve grid downsample** — 1–8 (default 3). Lower is finer but slower.
-- **RANSAC reproj (px)** — 0.1–10 (default 3.0). Only used for Homography and No-Distortion models.
-
-### 7.3 Alignment
-
-- **Refinement** — Fast (1 pass) or Accurate (3 passes).
-- **Accept tolerance (px)** — 0.05–5.0 (default 0.2). Residual the solver must get under for success.
-- **Accept max shift (px)** — 0–50 (default 2.0). Reject frames whose residual shift exceeds this after alignment.
-- **Star detect σ** — 0.5–50 (default 20). Detection threshold above background.
-- **Auto threshold (fit Max stars on reference)** — tries SEP thresholds 50→25→12→6→3σ on the reference and picks the lowest that does not exceed Max stars. Prevents oversaturation in dense fields.
-- **Min star area (px)** — connected-pixel floor (default 10). Rejects hot pixels and noise.
-- **Min star FWHM (px)** — 0.5–5.0 (default 1.2). Hot pixels are typically &lt;1 px FWHM.
-- **Max ellipticity** — 0.1–1.0 (default 0.6). Rejects cosmic rays and satellite streaks (0 = round, 1 = line).
-- **Max stars** — 50–5000 (default 100). Astroalign `max_control_points` cap.
-- **Alignment workers** — how many processes the registration solve pass may use. **Auto** (0, the default) lets SASpro decide and the hint beside the box shows what that currently resolves to, e.g. `Auto → 4 (measured (gpu))`. Type a number to pin it. This is the same setting as **Alignment workers** in the Star Registration window's Advanced panel — one value, `stacking/align/workers`, shared between the two the way **Warp interpolation** already is. The **Optimize…** button sets it by measurement; see §7.12.
-
-> **Why this matters more with the GPU detector than with SEP.** SEP is pure CPU and scales cleanly to every core. The GPU star detector does not: each worker process builds its own CUDA context, so past a certain count the card thrashes instead of going faster. Measured on an 8 GB card at 12 MP, 8 workers was the optimum and 16 wedged the card outright. Leave this on Auto unless you have a reason not to.
-
-### 7.4 Performance
-
-- **Use hardware acceleration if available** — master GPU toggle. Falls back to CPU automatically when unsupported.
-- **MFDeconv Engine** — three radios: *Normal*, *Normal (cuDNN-free)* (fallback for older CUDA stacks), *High-Octane (Let 'er rip)* for maximum throughput.
-- **Detected backend** — read-only readout.
-
-### 7.5 Normalization & Gradient (ABE Poly²)
-
-Optional 2nd-order background removal applied to every frame before stacking. See §9.3.
-
-- **Remove background gradient (ABE Poly²)** — master toggle (default off).
-- **Mode** — *Subtract (additive)* for sky-glow / amp-glow residuals; *Divide (flat-like)* for multiplicative illumination issues.
-- **Sample points** — 20–600 (default 120) ABE-style background samples.
-- **Downsample (AREA)** — 1–16 (default 6). Scales the frame down before fitting to speed things up and smooth out small structure.
-- **Patch size (small)** — 5–51 odd (default 15). Local median window inside each sample.
-- **Skip if strength &lt;** — 0–0.20 (default 0.01). Range of the fitted model required to apply it; keeps noiseless skies untouched.
-- **Divide gain limits** — *lo*/*hi* clip for the division gain map (default 0.20 / 5.0). Division mode only.
-
-### 7.6 Drizzle (advanced)
-
-- **Kernel** — Square (pixfrac), Circular (disk), Gaussian.
-- **Kernel width** — pixfrac/radius, 0–1 (default 1.0).
-- **Gaussian σ (px)** — 0.05–3.0, enabled only when Gaussian kernel is selected.
-
-### 7.7 Multi-frame Deconvolution (tuning)
-
-- **Seed image** — *Integrated prepass image* uses the already rejection-cleaned master; *Robust μ–σ (live stack)* is a running mean with sigma clipping; *Median (Sukhdeep et al.)* is a tiled median stack.
-- **Star mask** block — Star detect σ, Dilate (+px), Feather σ (px), Max star radius (px), Max stars kept, Keep-floor (0=hard mask, 0.2=gentle), Ellipse scale.
-- **Variance map** block — VarMap sample stride, VarMap smooth σ, VarMap floor (log10, e.g. −8 = 1e−8 DN²).
-- **Reset MFDeconv to Recommended** — restores a known-good seed+mask+varmap set in one click.
-
-### 7.8 Rejection
-
-- **Algorithm** — 9 options:
-  - *Weighted Winsorized Sigma Clipping* (default — sigma thresholds only)
-  - *Kappa-Sigma Clipping* (sigma + kappa + iterations)
-  - *Simple Average (No Rejection)*
-  - *Simple Median (No Rejection)*
-  - *Trimmed Mean* (trim fraction)
-  - *Extreme Studentized Deviate (ESD)* (threshold)
-  - *Biweight Estimator* (tuning constant)
-  - *Modified Z-Score Clipping* (threshold)
-  - *Max Value* (star-trail mode internally)
-  Only the parameters relevant to your choice are shown.
-- **Frame weighting** — *Balanced*, *PSF-weighted*, *SNR-weighted*, *Star-count-weighted*. See §9.5 for how each shifts the term exponents.
-- **Sigma thresholds** — High / Low (0.1–10 each, default 3.0 / 2.0). Used by all sigma-based algorithms.
-- **Kappa** — 0.1–10 (default 2.5). Used by Kappa-Sigma.
-- **Iterations** — 1–10 (default 3).
-- **ESD threshold**, **Biweight constant**, **Trim fraction**, **Modified Z threshold** — one row each, enabled according to the chosen algorithm.
-
-### 7.9 Cosmetic Correction (Advanced)
-
-- **Enable advanced cosmetic tuning** — unlocks the hot/cold sigma spinboxes below. Off = defaults apply.
-- **Hot σ**, **Cold σ** — 0.1–20 (default 5.0 each).
-- **Protect σ** — always applied, regardless of the advanced toggle. 2–50 (default 5.0). Patches whose local median sits this many σ above background are treated as real signal (star / nebula cores) and left untouched by the hot pass. A lone hot pixel can't move a median, so it's still corrected. Lower = protect more; higher = correct more aggressively. Set very high to disable protection.
-- **Restore Recommended** — one-click defaults.
-
-### 7.10 Comet (High-Clip Percentile tuning)
-
-**High-clip k** / **Percentile p** — parameters of the High-Clip Percentile reducer used for comet nucleus stacks (defaults 1.30 / 25.0). See `_high_clip_percentile` in §9.6.
-
-### 7.11 Comet Star Removal (Optional)
-
-- **Remove stars on comet-aligned frames** — master toggle.
-- **Tool** — StarNet, Cosmic Clarity DarkStar, SyQon (NAFNet), StarXTerminator.
-- **Protect core radius (px)** — keep a disc around the nucleus from being “destarred” (default 22).
-- **Core mask feather (px)** — soften the edge of that disc (default 6).
-
-### 7.12 Optimize… — tuning for your hardware
-
-Beside **Rows per pass** in the General column is an **Optimize…** button. It measures this computer rather than guessing, and writes three settings: which star detector registration uses, how many worker processes it uses, and how many rows go into one integration pass.
-
-The answers are genuinely machine-specific. The same code on the same card picks different values at different sensor sizes, and on a high-core-count CPU with a modest GPU the CPU path can win outright. There is no constant that is right for everyone, which is why this exists.
-
-#### Running it
-
-> **Frame size (H / W)** — use your real sensor. The answer depends on it: the same 8 GB card was happy with 16 workers at 2048×2048 and wedged solid at 3000×4000. <br>**Frames in stack** — a typical session depth. Deeper stacks shift the band-height answer; at 24 frames one machine wanted 32 rows, at 128 frames the same machine wanted 16. <br>**Measure** — the two sweeps are independent and either can be run alone.
-
-All four inputs are remembered, saved both when you press Run and when you close the window, so a large sensor is typed once. If the lights you have loaded disagree with the remembered size, the dialog says so beside the field rather than overriding your choice.
-
-A run takes a few minutes and the GPU will be busy. Cancel stops at the next batch boundary. A configuration that overloads the card is abandoned automatically — see §9.11 for why that matters.
-
-#### Reading the result
-
-```text
-GPU (torch) sweep:
-   gpu x1      3.14s     30.55 frames/s
-   gpu x2      2.21s     43.35 frames/s
-   gpu x4      1.98s     48.47 frames/s
-   gpu x8      2.29s     41.91 frames/s
-   gpu: past the peak at 4 workers — stopping
-CPU (SEP) sweep:
-   cpu x32     3.13s     30.67 frames/s
-GPU wins: 4 workers, 48.47 frames/s — 1.60x the best CPU (32 workers, 30.67 frames/s).
-```
-
-Each line is a real batch of detections through a spawn pool built exactly like registration's, so the numbers are what the pipeline will actually see rather than a synthetic benchmark.
-
-> **The winner is not always the fastest row, and the log says why.** Anything within 3% of the best worker count, or 10% of the best band height, is treated as a tie and the *smaller* value wins — fewer workers means less VRAM and one less CUDA start-up each; a smaller band means less host RAM. When that happens the sweep names the faster option it passed over, the gap, and the threshold:
->
-> ```text
-> ✓ Band height 16 rows: 4.5 Mpx/s.
->    32 rows was fastest at 4.62 Mpx/s, but 16 is within 2.6% of it and holds
->    32.4 MB per band against 64.8 MB.
->    Anything within 10% of the best counts as a tie and the smaller band wins,
->    because band timings move about that much between runs. Set 'Rows per pass'
->    by hand for the outright fastest.
-> ```
-
-#### What it writes
-
-| Setting | Key | Where it shows |
+| Setting | Default | What it does |
 |---|---|---|
-| Star detector (GPU torch or SEP) | `stacking/align/gpu_detect` | chosen automatically; a CPU verdict turns the GPU detector off |
-| Registration workers | `stacking/align/workers` | **Alignment workers**, §7.3 — and the same box in Star Registration |
-| Integration band height | `stacking/chunk_height` | **Rows per pass**, General column |
+| **Method** | Stellar (astroalign) | **Stellar (astroalign)**: matches stars; no plate solution needed. **WCS (plate-solve reproject)**: reprojects each target through its own plate solution (SIP distortion included) onto the reference grid; the reference and every target must be plate-solved. **WCS → Stellar refine**: the WCS reprojection first, then one star-matching correction per frame. |
+| **Model** | Affine (fast) | Shape of the final transform. **Affine (fast)**: shift, rotation, scale and shear. **Homography (projective)**: adds perspective (tilt). **Polynomial (order 3)** / **(order 4)**: a curved fit for wide-field edge distortion. Stellar only. |
+| **Solve downsample** | 3 (1–8) | The star solve runs on frames shrunk by this factor; the result is scaled back to full resolution. Higher is faster, lower is finer. Stellar only. |
+| **Detection threshold (σ)** | 12.0 | How far above the background a star must be, in σ. Lower finds more stars, including noise. Stellar and WCS → Stellar. |
+| **Max stars (limit)** | 500 (50–5000) | Cap on the stars used for matching per frame. Stellar only. |
+| **Min area (px)** | 10 (1–100) | Smallest connected pixel area that counts as a star. For Stellar it is counted on the downsampled solve grid. Stellar and WCS → Stellar. |
+| **Min FWHM (px)** | 1.20 | Detections narrower than this are rejected as hot pixels or cosmic-ray hits. Stellar only. |
+| **Max ellipticity** | 0.60 | Detections more elongated than this (1 − b/a) are rejected. Stellar only. |
+| **RANSAC reproj (px)** | 3.00 | Match tolerance: a star farther than this from its fitted position is treated as a bad match. In this window's engine it is used by the Homography fit; the Affine and Polynomial paths don't use it. Stellar only. |
+| **Stall timeout** | 300 s (30–3600) | Watchdog. If no frame finishes within this time, the frames still running are abandoned and counted as alignment failures, so the run can finish. It is not a per-frame limit: a slow frame is fine as long as others keep finishing. Stellar only. |
+| **Warp interpolation** | Lanczos4 | Kernel for the final full-resolution resample: **Lanczos4** (sharpest; rings on bright stars), **Bicubic / Mitchell** (less ringing, slightly softer), **Bilinear** (softest; no ringing). The anti-ring guard runs with each of them. It applies to the Stellar warp and to the WCS → Stellar correction; the WCS reprojection step itself always uses Lanczos4 with the anti-ring guard. |
+| **Alignment workers** | Auto | Processes for the Stellar solve passes. **Auto** uses the **Optimize…** result if you have run it, otherwise a value derived from your GPU memory; the hint beside the box shows what Auto comes to. **Optimize…** measures this computer and also sets the star-detection backend and whether the anti-ring warp uses the GPU. |
 
-All three are ordinary settings afterwards: override any of them by hand, and they travel with profiles (§8) like everything else. Re-run the optimizer after changing GPU or camera — a stored measurement records the hardware it was taken on and is discarded if that no longer matches, with the hint beside **Alignment workers** saying so.
+Fields that a method does not use are greyed out. With **WCS**, only Method, Warp interpolation and Alignment workers stay active. With **WCS → Stellar refine**, Detection threshold and Min area are active too, because the correction step detects stars.
 
-> **What Optimize does not tune.** Only the registration solve pass and the integration band height. The calibration, measurement, write and prefetch pools are CPU- and I/O-bound and stay at full core count — capping those to a GPU-derived number would make stacking slower, not faster.
+### Trial Detect
 
-## 8. Profiles
+**🔍 Trial Detect** runs star detection with the current Detection threshold on the reference and on the *first* target in the list, and shows the counts beside the button. Green ✓ means a usable count. Yellow ⚠ means 0 stars (lower the threshold), more than 10,000 (consider raising it), more than 50,000 (raise it), or a detection buffer overflow (raise it). It counts on the full-resolution images and without the Min area, Min FWHM and Max ellipticity filters, while registration detects on the downsampled solve grid with those filters, so registration works with fewer stars than Trial Detect reports. Use it as a guide for σ. With the pure **WCS** method it shows a note instead, since no stars are detected.
 
-Profiles exist to let you save a complete working configuration — sigma thresholds, weighting mode, drizzle, MFDeconv tuning, cosmetic sigmas, every setting in §7 — under a name, and bring it back later.
+### The two reset buttons
 
-- Changes made in the Settings dialog are saved *live* to QSettings. “Loading” a profile overwrites those keys and **restarts the Stacking Suite dialog** so every control re-reads them. Expect a brief flicker as the dialog re-opens.
-- **Frank’s Settings (Recommended)** is built in, and a fresh install starts on exactly these settings. When SASpro ships new recommendations the profile is refreshed (your live settings only change when you click *Load*). If you had saved your own settings over it, they are kept as a profile named *My Saved Settings*.
-- Export writes a JSON file with just the shareable keys (nothing machine-specific like absolute paths). Import validates and merges; incompatible or old-format keys are mapped forward where possible.
+> **Reset to Stacking Suite Defaults** (inside the Advanced box) — reloads the fields from the shared saved settings, the values Stacking Suite and the last run used. It does not save anything. <br>**Reset** (beside Start Registration) — puts every setting back to its factory default: the values in the table above, Alignment workers to Auto, and View output to Overwrite source view. The reference, the target list, the output folder and whether the Advanced box is open are left alone. Like any edit, the factory values reach the shared settings on the next Start. Reset does nothing while a run is in progress.
 
-## 9. Technical details
+## 6. Running a registration
 
-*What the suite actually does under the hood, in the order a stack passes through it.*
+Press **Start Registration**. If something is missing, SASpro points at the button you need instead of starting: the reference buttons when there is no reference, **Select Files** when the list is empty, **Select Output Folder** when there are file targets but no folder. Otherwise it copies view targets, a view reference, non-FITS file targets and, for the Stellar method, bottom-up FITS targets (§3) to a temporary folder, saves the settings, and starts the run in the background. The status line turns green and reads `Status: Running…`, and **Start Registration** is unavailable until the run ends.
 
-### 9.1 Calibration pipeline
+The window has no Cancel button. Once started, a run goes to the end; for the Stellar method, the Stall timeout is what ends a run that hangs. The window can't be closed while a run is going: SASpro says so and keeps it open.
 
-Calibration is a two-phase pipelined worker system (`calibrate_lights`):
+### The status line
 
-**Phase 0 — master upload.** Every master dark, master flat and master bias is loaded to CPU, normalized where needed, and uploaded to the GPU exactly once. Interactive flat-strength dialogs (if enabled) are collected upfront so you can configure and walk away.
+Progress is shown on one status line, not in a log or a progress bar. It shows the most recent message only and refreshes up to ten times a second, so fast messages replace each other. A Stellar run goes through these stages:
 
-**Phase 1 — three-thread pipeline.** A producer thread reads raw lights from disk; a GPU thread runs dark subtraction, flat division and cosmetic correction; a consumer thread writes calibrated frames to `Calibrated/`. The three run concurrently so I/O, compute and I/O overlap. Per frame:
+1. **Start** — `Alignment model = affine`.
+2. **Refinement passes** — `⏳ Refinement Pass 1/3…`, `Using 16 processes for stellar alignment (refine=affine).`, then one line per frame such as `Astroalign delta for M31_0012.fit (refine=affine, final=affine): dx=1.42, dy=0.87`. Each pass ends with `Pass 1 delta shifts: [...]` (the first ten frames) and `Within tolerance (≤ 0.20px): N frame(s)`. Later passes start with `Skipping N frame(s) already within 0.20px.`, and `✅ Convergence reached! Stopping refinement.` ends the passes early.
+3. **Finalize** — `📝 Finalize: 8 workers x 2 cv2 threads`, `📝 Finalizing aligned outputs with 8 processes…`, then per frame `🌀 Distortion Correction on M31_0001.fit: warp=affine` and `💾 Wrote M31_0001_n_r.fit [affine]`.
+4. **Wrap-up** — `📌 Marked … as the registration reference (SAS_REF).` when the reference file is also a target, and `✅ Transform file saved as alignment_transforms.sasd`.
 
-```math
-P → L' = \mathrm{clip}(L + P - D_{\mathrm{scaled}},\;0,\;\infty)
-```
+A WCS run shows `WCS registration started — method=wcs, N frames.`, then `WCS reproject: …` for each frame and, with WCS → Stellar refine, `Stellar refine: …`.
 
-```math
-C = L' / F_{\mathrm{norm}}
-```
+### When the run ends
 
-where `P` is the pedestal (if enabled), `D` is the chosen master dark (bias-scaled when a master bias is loaded), and `F_norm` is the normalized master flat (median = 1 per channel). With interactive flat strength on, the effective flat is
+A **Registration Complete** box shows the summary:
 
-```math
-F_{\mathrm{eff}} = 1 + \alpha(F_{\mathrm{norm}} - 1)
-```
+- Stellar: `Registration complete. Valid frames: 41/42.` — frames that got an aligned output, out of the frames in the list.
+- WCS: `WCS registration complete. · 40/42 frames written · 2 skipped (no WCS).`, plus `N failed` when frames raised an error.
+- Then, when they apply: `N view(s) overwritten` or `N view(s) opened as new doc`, `N view(s) skipped (no aligned output)`, and `N target(s) written in their source format`.
 
-with your chosen α. Cosmetic correction then replaces hot and cold outliers with a 3×3 ring median using a MAD-based sigma estimate:
+Always check the count: frames that fail are skipped, never written as broken outputs, so `41/42` means one frame has no aligned file. If the run fails outright, for example because the reference can't be read, a **Registration Error** box gives the reason and the status line turns red. A run that aligned no target at all is a failure too: the box reads `None of the 42 target(s) could be aligned to the reference, so nothing was written.` For the Stellar method it adds a reminder to check that the reference shows the same part of the sky; for the WCS methods, that targets without a plate solution are skipped.
 
-```math
-\sigma = 1.4826 \cdot \mathrm{MAD} = 1.4826 \cdot \mathrm{median}(|x - \mathrm{median}(x)|)
-```
+### Reference without a plate solution
 
-```math
-x_i \to \mathrm{median}(\mathrm{ring}_i)\quad \mathrm{if}\;|x_i - m_i| > k \cdot \sigma_i
-```
+With a WCS method, a reference that has no usable plate solution stops the run with a **Reference Not Plate-Solved** prompt:
 
-with `k` taken from Hot σ / Cold σ. Patches above the `protect_sigma` threshold are left untouched (star / nebula cores). The GPU uses `unfold` for the 3×3 neighbourhoods; the Numba fallback handles cold-cluster guards.
+- **Plate Solve and Retry** (recommended) — solves the reference with the Plate Solver and starts again. A file reference is opened in SASpro and solved there, and that view becomes the reference; the file on disk is not changed.
+- **Register by Stars Instead** — switches Method to Stellar and starts again.
+- **Open the Plate Solver** — opens the Plate Solver window, so you can pick the solver and its settings yourself.
 
-**Phase 2 — satellite trail removal.** After Phase 1 fully completes, every master tensor and cosmetic buffer is freed and the CUDA cache emptied, *then* the satellite CNN runs on the saved frames one at a time. Separate phases mean the CNN never competes with the calibration working set for VRAM — critical on small cards where GPU memory cannot page to host.
+Targets without a plate solution are skipped with `⚠ M31_0007.fit: no usable WCS; skipping (plate-solve it first).` and counted as skipped in the summary.
 
-### 9.2 Master-frame integration
+## 7. Messages that point to a problem
 
-Master darks group by (exposure, size, temperature bucket, gain, offset); master flats by (filter, size, session). Each group is read in row-band tiles sized for your RAM budget, stacked with the Calibration Rejection Algorithm (Winsorized Sigma Clipping by default), and written as 32-bit FITS with a header merged from the input group's representative frame.
-
-Temperature bucketing:
-
-```math
-T_{\mathrm{bucket}} = \mathrm{round}(T / \Delta T) \cdot \Delta T
-```
-
-with `ΔT = 1°C` by default (`stacking/temp_group_step`). Bias scaling for CCD users:
-
-```math
-B^{*} = B + (\mathrm{median}(L) - \mathrm{median}(B))
-```
-
-### 9.3 Normalization & gradient
-
-Before registration, each frame is normalized to a common target median. The method is min-offset + median-match on the luminance channel, with no clipping:
-
-```math
-L = 0.2126\,R + 0.7152\,G + 0.0722\,B
-```
-
-```math
-f' = (f - \min L)\cdot \frac{m^{*}}{\mathrm{median}(L) - \min L}
-```
-
-Rec. 601 luminance for mono treatment of RGB, so colour balance is preserved and only the overall level is matched.
-
-Optional ABE-style poly² gradient removal fits the model
-
-```math
-G(x,y) = a + bx + cy + dx^2 + exy + fy^2
-```
-
-to robustly selected background sample points on a downsampled frame, then either subtracts or divides it back on the full resolution. The “Skip if strength &lt;” guard compares peak-to-peak of `G` against the frame's robust noise so clean skies pass through untouched.
-
-### 9.4 Registration
-
-Reference selection: either you lock a frame (Pick… / Select Reference Frame), or the suite measures every candidate by its combined quality score (see §9.5) and picks the best. Reference lock survives tab changes; auto-accept unlocks it.
-
-Each non-reference frame is solved against the reference with astroalign-style triangle matching on detected stars (SEP, with filters: min area, min FWHM, max ellipticity), then refined by the chosen transform model:
-
-- **Affine** — six degrees of freedom, closed-form least-squares.
-- **No Distortion** — four DoF (rotate / translate / isotropic scale) via RANSAC with the user's reprojection threshold.
-- **Homography** — eight DoF, RANSAC with the user's reprojection threshold.
-- **Polynomial 3rd / 4th order** —
-  ```math
-  x' = \sum_{i+j \leq N} a_{ij}\,x^i\,y^j
-  ```
-  fitted on the dense control-point correspondence, used for wide-field or lens-distorted systems.
-
-Accurate mode re-runs the solve 3 times with the previous solution as warm start; shift tolerance and max shift gate acceptance. Rejected frames are logged and skipped.
-
-### 9.5 Frame weighting
-
-Every frame gets a weight from five measured terms — detected star count (c), mean eccentricity (ε), background level (bg), FWHM proxy, and MAD-based noise estimate — combined multiplicatively with per-mode exponents:
-
-```math
-w = c^{a_c}\,(1 - \varepsilon)^{a_e}\,b^{a_b}\,s^{a_s}\,n^{a_n}
-```
-
-with
-
-```math
-b = \frac{2}{\sqrt{\mathrm{bg}} + 1} - 1
-```
-
-```math
-s = \mathrm{clip}\!\left(\frac{\mathrm{FWHM}_{\mathrm{ref}}}{\mathrm{FWHM}},\;\frac{1}{3},\;3\right)
-```
-
-```math
-n = \mathrm{clip}\!\left(\frac{\mathrm{noise}_{\mathrm{ref}}}{\mathrm{noise}},\;\frac{1}{3},\;3\right)
-```
-
-The modes change only the exponents (*a*s):
-
-| Mode | count | ecc | bg | sharp | snr |
-|---|---|---|---|---|---|
-| **Balanced** (default) | 1.0 | 1.0 | 1.0 | 1.0 | 0.0 |
-| PSF-weighted | 0.5 | 1.0 | 0.5 | 2.0 | 0.0 |
-| SNR-weighted | 0.5 | 0.5 | 1.0 | 0.5 | 2.0 |
-| Star-count-weighted | 2.0 | 0.5 | 0.5 | 0.5 | 0.0 |
-
-The sharpness and SNR ratios are measured against the population median and clamped to \[1/3, 3\] so a single mismeasured frame can't dominate. A frame measured far tighter than the population (ratio &lt; 0.4× or &lt; 0.25×) is treated as a mismeasurement and set neutral.
-
-### 9.6 Rejection algorithms
-
-Rejection runs per output pixel across the registered stack, honouring per-frame weights where applicable. All reducers are implemented in NumPy (CPU) and PyTorch (GPU; cuDNN-free fallback and DirectML workarounds included). Each writes a 3-layer rejection map alongside its scalar output: *any-mask*, *fraction* (fraction of frames rejected), *count* (total frames rejected). These layers can be saved into master lights as additional FITS HDUs.
-
-#### Weighted Winsorized Sigma Clipping (default)
-
-The Pix Insight / APP style: seed with median and robust sigma, Winsorize at *k* sigma, re-measure, iterate:
-
-```math
-\mu_{\mathrm{win}} = \mathrm{mean}(\mathrm{clip}(x,\,\mu - k\sigma,\,\mu + k\sigma))
-```
-
-```math
-\sigma_{\mathrm{winsor}} = 1.134\,\sqrt{\mathrm{Var}(x_{\mathrm{clipped}})}
-```
-
-The 1.134 factor is Huber's exact correction for `k = 1.5`. Outliers (satellite trails) cannot inflate σ, so the rejection bounds track the clean distribution; final output is the weighted mean of survivors only.
-
-#### Kappa-Sigma Clipping
-
-```math
-\mathrm{keep}_i = (\mu - \kappa\sigma \leq x_i \leq \mu + \kappa\sigma)
-```
-
-Median center, std of the kept sample, monotone shrink (rejected pixels stay rejected across iterations), weighted mean of survivors.
-
-#### Extreme Studentized Deviate (ESD)
-
-Generalized ESD (Rosner), externally studentized, vectorized per pixel. Sequentially removes the most extreme remaining value and tests it against the leave-one-out mean/std of the remaining sample (defeats masking); no early stop — the outlier count is the largest step whose test passed. The critical value adjusts for sample size:
-
-```math
-R = \frac{|x_i - \overline{x}|}{s},\quad R > \lambda_{n,\alpha}
-```
-
-```math
-\lambda_{n,\alpha} = t_{n-2,\,1-\alpha}
-```
-
-so your `threshold` keeps its literal “sigmas” meaning on large stacks and inflates automatically on small ones (controls the false-rejection cascade a fixed cutoff would cause).
-
-#### Biweight Estimator (Tukey)
-
-```math
-\hat{\mu} = M + \frac{\sum_{|u_i|<1} (x_i - M)(1-u_i^2)^2}{\sum_{|u_i|<1}(1-u_i^2)^2},\quad u_i = \frac{x_i - M}{c\,\mathrm{MAD}}
-```
-
-with `c` from the tuning-constant setting. Smooth down-weighting of outliers, no hard clip.
-
-#### Trimmed Mean
-
-```math
-\overline{x}_{\alpha} = \frac{1}{N - 2k} \sum_{i=k+1}^{N-k} x_{(i)},\quad k = \lfloor \alpha N \rfloor
-```
-
-Drops the lowest and highest `αN` frames at each pixel before weighted averaging.
-
-#### Modified Z-Score Clipping (Iglewicz & Hoaglin)
-
-```math
-M_i = \frac{0.6745\,(x_i - \mathrm{median}(x))}{\mathrm{MAD}}
-```
-
-Rejects where `|M_i|` exceeds the threshold. Robust to small samples where mean/std fail.
-
-#### Simple Average, Simple Median, Max Value
-
-No rejection. *Max Value* is the engine behind Star-Trail mode: per-pixel maximum across all frames.
-
-#### Comet reducers
-
-Specialised for comet-aligned stacks where stars become trails that must be rejected: Comet Median, Comet High-Clip Percentile (parameters k and p in §7.10), Comet Lower-Trim (30%), Comet Percentile (40th). The high-clip percentile combines a percentile-centre with a sigma-style cap:
-
-```math
-P_{40}(x_{xy}) = \mathrm{quantile}_{0.40}(x_{xy})
-```
-
-```math
-\mathrm{keep}: x_i \leq \mu + k\,|x_i - P_p|
-```
-
-### 9.7 Drizzle
-
-Variable-pixel linear reconstruction, after Fruchter & Hook (2002):
-
-```math
-I'(X,Y) = \frac{\sum_i w_i\,A_i(X,Y)\,I_i(x_i,y_i)}{\sum_i w_i\,A_i(X,Y)}
-```
-
-where each input pixel is “drizzled” onto the output grid as a kernel of area `A_i(X,Y)` centred on the warped position. The kernel is:
-
-- **Square (pixfrac)** — a square of side `p × s`, where `p` is the Drop Shrink (pixfrac, 0–1) and `s` is the pixel size in output units. `p = 1` is PixInsight's “drizzle at native scale”; `p < 1` sharpens at the cost of empty-pixel noise.
-- **Circular (disk)** — a disc of the same radius; smoother than square for small datasets.
-- **Gaussian** — a Gaussian with user-set σ; smoothest, but weakest resolution gain.
-
-Scale 2× / 3× means the output grid has 4× / 9× the pixels of the input. With CFA Drizzle on, R/G/B samples from the Bayer pattern are drizzled directly into the three output channels — no interpolation step, which is the only way to *gain* resolution from one-shot colour.
-
-### 9.8 Multi-frame deconvolution
-
-ImageMM — a majorization-minimization (MM) framework for joint multi-frame restoration and super-resolution (Sukurdeep et al. 2025). The latent sky image `I` is recovered by iteratively minimising a surrogate of the robust data fit across all frames, with per-frame PSFs `H_j` and per-pixel noise variances `v_j`. The multiplicative update, with your κ cap and ρ loss:
-
-```math
-I^{(k+1)} = I^{(k)} \cdot \mathrm{clip}\!\left(\frac{\sum_j H_j^{T}\!\left(\rho'(d_j)/v_j\right)}{\sum_j H_j^{T}(1/v_j)},\;\frac{1}{\kappa},\;\kappa\right)
-```
-
-where `H_j` is the forward operator (blur + warp + down-sample) for frame `j`, `d_j = D_j - H_j I^{(k)}` is the data residual, and `v_j` is the per-pixel variance:
-
-```math
-v_j(x,y) = g\,I_j(x,y) + \sigma_r^2
-```
-
-Huber loss (L2 if you prefer the quadratic regime everywhere):
-
-```text
-  rho(d) =
-    (1/2) d^2            if |d| <= delta
-    delta|d| - (1/2) delta^2  if |d|  > delta
-```
-
-Negative δ means scale×RMS (so δ = −2 uses 2×RMS as the cutoff). Lower \|δ\| → more pixels treated as outliers.
-
-Star masks protect stellar cores from ringing by clamping update ratios near 1:
-
-```math
-M = 1 - \mathrm{keep\_floor} \cdot (1 - M_{\mathrm{raw}})
-```
-
-Super-resolution reconstructs `I` on an r× grid; each `H_j` then includes an r× down-sampling step. Cost scales roughly as r^4.
-
-**Rejection-aware MM — SASpro extension (Marek 2026, DOI `10.5281/zenodo.17252270`).** Before MFDeconv runs, the suite performs its usual robust integration prepass and keeps the per-frame rejection maps that would normally live in the master light's extra FITS HDUs (any-mask, fraction, count — see §9.6 and §6.9). Those rejected pixels — satellite trails, aircraft, cosmic rays, transient defects, hot-pixel outliers — are then *excluded* from the forward operator for the frames that saw them, so the sums `Σ_j H_j^T(·)` only run over good samples per output pixel. The **Rejection Strength** control (§6.6) blends between the rejection-ignoring solve (0.0) and the fully rejection-aware solve (1.0); intermediate values run both endpoints and interpolate the final image. This is why the suite recommends leaving *Save rejection layers with master lights* on when you plan to run MFDeconv — those layers are the extension's input.
-
-### 9.9 Registration Sets
-
-A set is an orthogonal partition that sits above the filter / exposure grouping. Each set has its own reference and integrates to its own master. The queue runs sets serially, buffering the per-set summaries and flushing them as a single run report; the “already registered” precheck choice is remembered across all sets in one run so you aren't prompted repeatedly.
-
-Filename-based assignment uses a regex equivalent to
-
-```text
-keyword[\s_\-.]([^\s_\-.]+)
-```
-
-so `M31_Panel 1_2024-01-02.fit`, `M31_Panel_02.fit` and `M31.Panel.3.fit` all match. Unmatched frames stay in the Default set, which keeps the global reference.
-
-### 9.10 GPU backends
-
-> The Stacking Suite shares one PyTorch runtime (installed via *Install/Update GPU Acceleration…*) across every heavy stage: calibration, cosmetic correction, satellite CNN, rejection reducers, MFDeconv. Backend auto-detection picks the first available of CUDA, MPS (Apple Silicon), DirectML (Windows GPUs via `torch-directml`), falling back to CPU. The `stacking/use_hardware_accel` master toggle disables the GPU path app-wide.
-
-DirectML needs a workaround for a known `torch-directml` bug: `nanmedian`/`nanquantile`/`nanstd` can return empty tensors, so those reductions are forced to CPU and the results moved back to device (one-time warning per session). CUDA uses `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` to reduce fragmentation between the cosmetic pass and the satellite CNN; a device-wide RLock serialises the two so they don't both resident at once (which OOMs small cards on Linux/CUDA where VRAM cannot page).
-
-Supported Python runtimes for GPU install: 3.12, 3.13, 3.14. The installer refuses older/newer versions with platform-specific tips.
-
-### 9.11 Hardware tuning — how the optimizer decides
-
-Two independent questions, measured separately because one does not imply the other. Worker count is about how many *processes* may hold a CUDA context at once; band height is about how much work goes into *one* rejection call in the parent process.
-
-#### Why registration needs a worker cap at all
-
-`star_alignment._make_executor` spawns up to `max(2, min(cpu_count, 32))` processes and every one of them calls `find_transform`. With SEP that pool was free parallelism — pure CPU, no shared resource. With the GPU detector each worker builds its own CUDA context, several hundred megabytes and seconds of start-up apiece, and the pool becomes a contended one. Measured on a 36-core box with an 8 GB card, 24 frames of 2048×2048:
-
-| workers | GPU frames/s | SEP frames/s |
+| Status message | What it means | What to do |
 |---|---|---|
-| 1 | 33.11 | 5.33 |
-| 4 | 98.40 | 22.31 |
-| 8 | **108.62** | 41.00 |
-| 16 | 76.12 | 51.23 |
-| 32 | 0.11 | **70.95** |
+| `Error: Astroalign failed for X – skipping (no transform returned)` | The star solve found no transform for this frame in this pass. | A frame that fails is tried again from scratch in the next pass, if there is one. If it keeps failing, check that it overlaps the reference, and look for clouds, a trail across the brightest stars, or bad focus. Lowering the Detection threshold can help sparse fields. |
+| `Error: Astroalign failed for X: …` | The solve raised an error, for example astroalign ran out of matching triangles. | As above. Run Trial Detect on the reference and this frame. |
+| `Error: Could not load X` | The frame could not be read. | Check the file. |
+| `Could not prepare 'X' (a BOTTOM-UP FITS) for registration: …; skipping.` | The temporary top-down copy of a bottom-up FITS (§3) could not be written, so the frame is left out rather than matched upside down. | Check the file and the free space on the system drive, which holds the temporary folder. |
+| `⏭️ Skipping X — alignment failed, not writing output.` | At finalize, this frame has no transform, so no output is written. | See the first rows. |
+| `⏱️ Alignment stalled: nothing completed in 300s. …`<br>`⏱️ Finalize stalled: nothing completed in 300s. …` | The Stall timeout fired. The frames still running are counted as failures. | Raise Stall timeout for very large frames or crowded fields, or lower Alignment workers if the computer is overloaded. |
+| `⚠️ Finalize error X: …` | The final solve or the write failed for this frame. With Homography or Polynomial, `astroalign produced too few matches (finalize)` means the extra finalize solve found too few stars. | Lower the Detection threshold, or use Affine. |
+| `⚠ Stellar refine skipped (keeping WCS result): …` | WCS → Stellar could not find the star correction for this frame; the WCS-only result is written. | Usually fine. If the stars look doubled after stacking, check both plate solutions. |
+| `Within tolerance (≤ 0.20px): N frame(s)` | N frames moved 0.2 px or less in this pass; later passes skip them. | Nothing; this is normal progress. |
 
-32 workers on the GPU is not a plateau, it is a thousandfold collapse with the card pegged at 100% — 32 CUDA contexts do not fit in 8 GB, so it thrashes. Note also what the last column says about the comparison: SEP spreads over every core, so on a 36-core machine the GPU's advantage through the pool is 1.5×, not the 8× a single-frame measurement suggests. The GPU wins by more as core count falls, which is most users.
+Because the status line keeps only the latest message, most of these are visible only briefly. The dependable checks after a run are the count in the Registration Complete box and which aligned files are in the output folder.
 
-#### Resolution order
+## 8. What gets written
 
-When registration asks how many workers to use, the answer comes from the first of these that applies:
+### Aligned frames (every method)
 
-1. an explicit `stacking/align/workers` above zero — honoured exactly as given, never second-guessed;
-2. a stored measurement whose hardware fingerprint *and* frame size still match;
-3. a VRAM-derived default, roughly 400 MB per worker plus 25 MB per megapixel against 75% of the card — 8 workers on an 8 GB card at 12 MP, 3 at 47 MP.
+- 32-bit float FITS with the reference's width and height. Colour targets stay colour (written channels-first, `NAXIS3 = 3`); mono stays mono.
+- The header is the target's own header plus the registration cards listed below.
+- Converted TIFF, PNG, JPEG and XISF targets end up in their own format (§3); views go back into SASpro (§4).
 
-So an install that never opens the optimizer still gets a safe number, and one that does gets a measured one.
+### Stellar method
 
-#### The watchdog
+- **`alignment_transforms.sasd`** — one plain-text file in the output folder listing each frame's transform, for drizzle integration and other tools that read it. Each run replaces the previous file in that folder. Format in §12.8.
+- **`SASDZ*` header cards** in each aligned FITS. They describe the frame's transform so a drizzle integration can rebuild it even without the `.sasd` file. Details in §12.9.
+- **`SAS_REF = T`** on the aligned copy of the reference, when the reference file is also in the target list. Stacking Suite's **Skip Registration and Integrate** uses it to find the reference among aligned frames.
 
-A worker count too large for the card does not fail, it thrashes: the batch never returns and the GPU sits at 100%. Cancellation cannot help, because a task already running on a wedged device will not notice it. So each batch gets a budget derived from the measurement itself — 1.5× the single-worker time for the same batch, since N workers can never legitimately be slower than one — and on expiry the child processes are terminated, joined and killed. A rung that blows its budget ends the climb; the rung below it stands.
+### WCS methods
 
-One exception: a timeout on the *first* rung does not end the sweep. One worker is the slowest configuration there is, so a timeout there says the batch is too big for a single process, not that the backend is hopeless — the sweep keeps climbing until a rung lands and sets the scale.
+- Each aligned FITS gets `SASREGMD = 'WCS'` or `'WCS_STELLAR'`, the method that produced it.
+- No `.sasd` file and no `SASDZ*` cards are written.
 
-The ladder (1, 2, 4, 8, 12, 16, 24, 32) is coarse, so after the climb stops up to two midpoint probes run between the best rung and whatever ended the sweep above it. If 16 works and 24 is abandoned, 20 and then 22 are tried.
+## 9. No-data and negative pixels
 
-#### Band height
+Parts of the reference grid that a frame does not cover are written as 0, SASpro's no-data value, so integration ignores them. With the Stellar method, NaN pixels in an input frame (for example satellite-trail no-data) stay NaN in the aligned copy and spread slightly through the resampling kernel; infinite values become 0. Star detection works on a copy in which non-finite pixels are replaced with 0, so NaN does not upset the solve.
 
-`torch_rejection` and `torch_calibration` have no worker count — they run in the parent process and the former already serialises GPU access through its own lock. Their tunable is the number of full-width rows handed to one rejection call. Measured on a 3070 Ti at 12 MP, 24 deep, time is almost perfectly *linear* in rows and throughput varies only 1.2× across a 64× range of band sizes, so integration is bound by the rejection arithmetic itself — three iterations of `nanmedian`/`nanstd`, each sorting N values per pixel — not by per-band overhead. The shipped default of 16 is a sound starting point; the optimizer's job here is confirming that on your hardware rather than finding a large win.
+The anti-ring warp floors its result at 0, so negative pixel values in an input frame become 0 in the aligned copy.
 
-Band timings move around 18% between runs, which is why the band tie-break is 10% where the worker one is 3%. Tightening it does not help: on one measured curve a 3% threshold picks 128 rows — eight times the band RAM — to chase a difference smaller than the run-to-run noise.
+## 10. Workflow recipes
 
-### 9.12 File layout & cleanup
+> **Register once, integrate several ways.** Run Star Registration with the Stellar method into an empty output folder. Load the aligned `*_n_r.fit` frames as lights in Stacking Suite and press **Skip Registration and Integrate**, once per integration you want to compare. No frame is registered twice. The `SASDZ*` cards let drizzle rebuild each frame's transform even if the `.sasd` file has since been replaced.
 
-Inside your chosen stacking folder the suite creates:
+> **Align open images without saving them.** Pick the reference with **From View…** or by dragging its **⧉** tab onto the reference row. Drag the other images' tabs onto the target list. Choose **Open as new view** if you want to keep the originals. No output folder is needed, and nothing is written to disk.
 
-| Folder | Contents |
-|---|---|
-| `Masters/` | Master darks, flats, biases — keep these. |
-| `Calibrated/` | Calibrated lights (`*_c.fit`). Delete after integration if disk is tight. |
-| `Normalized_Images/` | Normalized, pre-registration frames. Intermediate; always deletable. |
-| `Aligned_Images/` | Registered `*_r.fit` frames. Keep if you plan to re-integrate with different rejection. |
-| loose `.dat` / `.npy` / `.tmp` | Memmap scratch, transform caches, star catalogues. Always deletable. |
-| `stacking_log.txt` | Timestamped log of every run. |
+> **Combine data from two telescopes.** Plate-solve every image first. Use the image whose framing you want as the reference, set Method to **WCS → Stellar refine**, and run. The WCS step handles the different scale, rotation and field; the star correction tightens the final fit.
 
-Both *Clean Up* buttons remove the intermediate folders and loose scratch files, but never `Masters/` or `Calibrated/`.
+> **One night at a time.** To add each night's frames to the same grid, use the same reference every time and add only that night's frames. The aligned frames collect in the output folder, but `alignment_transforms.sasd` is replaced on each run, so rename it (for example `alignment_night3.sasd`) before the next run if you want to keep it.
 
-> **Credits.** SASpro's Stacking Suite is written and maintained by **Franklin Marek** (SetiAstro). It integrates many standard astronomy-image-processing conventions, which are credited to their originators here.
->
-> - **Winsorized Sigma Clipping** — after Huber (robust statistics). Reduction formulation familiar to users of PixInsight's ImageIntegration and Astro Pixel Processor.
-> - **Kappa-Sigma Clipping** — standard astronomy convention.
-> - **Extreme Studentized Deviate (ESD)** — Rosner, B. (1983). *Percentage points for a generalized ESD many-outlier procedure.* Technometrics 25(2), 165–172.
-> - **Biweight Estimator** — Tukey, J. (1977). *Exploratory Data Analysis*.
-> - **Modified Z-Score** — Iglewicz & Hoaglin (1993). *How to Detect and Handle Outliers.*
-> - **Drizzle** — Fruchter, A. S. & Hook, R. N. (2002). *Drizzle: A Method for the Linear Reconstruction of Undersampled Images.* PASP 114, 144–152.
-> - **Multi-frame deconvolution (ImageMM)** — method of **Sukurdeep, Y., Budavári, T., Connolly, A. J. & Navarro, F.** (2025). *ImageMM: Joint multi-frame image restoration and super-resolution*, arXiv:2501.03002. SASpro's PyTorch implementation, PSF handling, star-mask floor, variance-map tuning, super-resolution path, and the rejection-aware extension are documented in **Marek, F.** (2026). *ImageMM: Multi-Frame PSF-Aware Deconvolution — Practical Notes & Implementation Diagram*, Zenodo working paper, DOI `10.5281/zenodo.17252270` (GPL v3).
-> - **ABE Poly² gradient model** — follows the Automatic Background Extraction conventions popularised by PixInsight; SASpro's sample-point selector, downsampled fit and division-mode gain clip are original.
-> - **Rec. 601 luminance weights** (0.2126, 0.7152, 0.0722) — standard colorimetric convention.
-> - **Astroalign triangle matching** — Beroiz, M. (2020). SASpro supplies the pre-filter (SEP + ellipticity/FWHM gating), transform selection, and multi-pass refinement.
-> - **SEP (Source Extractor on Python)** — Barbary, K. (2016), based on Bertin & Arnouts (1996). Used for star detection in reference auto-pick and alignment.
-> - **Satellite trail CNN** — third-party CNN packaged with SASpro's runtime; invoked here as a post-calibration pass.
-> - **Spectrophotometric Standard Star Calibration** work that informs the plate-solve-first master handling — Franklin Marek, DOI `10.5281/zenodo.23107662` (CC-BY 4.0).
->
-> Pipeline design, the Pipeline-tab card UI, the shared GPU runtime, the three-thread calibration pipeline, Registration Sets, dual-band advanced split, the frame-weighting modes, and the per-group dark/flat overrides are original to this suite.
+> **Frames from another program.** Add TIFF or XISF frames from another tool with **Select Files**. They are aligned and come back as `*_n_r.tif` or `*_n_r.xisf` in the output folder, at their original bit depth.
+
+## 11. Shared engine and settings
+
+The Stellar method runs the same registration engine as Stacking Suite and Dither Analysis. For star detection with SEP and its hot-pixel filters, triangle matching with astroalign, the downsample lift, the anti-ring warp and the WCS reprojection, see [Stellar Alignment](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stellar-Alignment). This page covers what is specific to the batch window.
+
+The settings are stored under `stacking/align/` in SASpro's settings, shared with Stacking Suite and the Stellar Alignment dialog: `method`, `model`, `downsample`, `det_sigma`, `limit_stars`, `minarea`, `min_fwhm`, `max_ellipticity`, `h_reproj`, `timeout_per_job_sec`, `kernel` and `workers`.
+
+## 12. Technical details
+
+*How the Stellar pipeline is staged, the refinement model, workers and timeouts, and the formats of the files it writes.*
+
+### 12.1 Pipeline structure
+
+A Stellar run has two phases: the **refinement passes** and the **finalize pass**. The refinement passes work on the downsampled solve grid and only compute transforms; nothing is written. The finalize pass then reads each frame once at full resolution, applies the final transform, and writes the aligned file. Refinement may touch a frame up to three times, so it stays small; the expensive full-resolution warp happens exactly once per frame.
+
+The reference is converted to grey (the mean of its channels for colour), and its downsampled copy is saved once to a temporary file that every worker memory-maps, instead of being sent to each worker with each job.
+
+### 12.2 Multi-pass refinement
+
+Each pass solves for the delta between the frame, already warped by its accumulated transform, and the reference. The accumulated transform is updated by matrix composition, starting from identity:
+
+```math
+T_i^{(k)} = \Delta T_i^{(k)} \cdot T_i^{(k-1)}, \quad T_i^{(0)} = I
+```
+
+The size of a pass's correction is the length of the delta's translation part:
+
+```math
+d_i^{(k)} = \sqrt{(\Delta t_x)^2 + (\Delta t_y)^2}
+```
+
+A later pass skips every frame whose last delta was below the tolerance ε, and refinement stops early once the largest delta in a pass is below it:
+
+```math
+\max_i \; d_i^{(k)} < \varepsilon, \quad \varepsilon = 0.2\ \mathrm{px}
+```
+
+The window uses at most 3 passes and a tolerance of 0.2 px; neither is adjustable here. Refinement always fits an affine transform, whatever Model is chosen; the model only matters at finalize. A frame that fails in the first pass has no transform and is tried again from identity in the next pass, if there is one.
+
+Every pass reads the original input frame and applies the accumulated transform to it, rather than reading the previous pass's output. No intermediate files are written, and resampling errors don't pile up from pass to pass.
+
+### 12.3 The star solve
+
+Stars are detected on the solve grid with SEP: a 64×64 background mesh, a threshold of σ times the background RMS, then the Min area, Min FWHM and Max ellipticity filters (see [Stellar Alignment](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stellar-Alignment) §10.2). Survivors are taken brightest first into a 4×4 grid of cells, at most 25 per cell, up to Max stars. Because of the 25-per-cell limit, this detector returns at most 400 stars, so Max stars values above 400 change nothing here. The reference's star list is detected once per worker process and reused for every frame that worker handles. When hardware acceleration and GPU star detection are on, a GPU detector can stand in for SEP and picks stars by the same grid rule.
+
+Each frame is first warped onto the reference's solve grid with its accumulated transform, then matched against the reference; the result is lifted back to full resolution (see [Stellar Alignment](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stellar-Alignment) §10.6). If the solve comes out near a quarter turn (90°, 180° or 270°, as after a meridian flip or a camera rotation), it is repeated on an exactly rotated copy of the frame, and the exact rotation is folded into the transform. The final warp then only has to resample a small residual.
+
+### 12.4 Finalize
+
+- **Affine** — the accumulated refinement transform is the final transform; there is no further solve.
+- **Homography** — one more solve on the solve grid, on the frame pre-warped by the refinement transform. A homography is fitted to the matches with RANSAC (RANSAC reproj), lifted to full resolution and composed with the refinement transform.
+- **Polynomial (order 3 / 4)** — one more solve on the solve grid, then a 2-D polynomial of that order is fitted to the matched star pairs by least squares and evaluated into a per-pixel coordinate map for the resample.
+
+For Homography and Polynomial, this finalize solve also checks for a leftover 180° rotation and applies an exact one if it finds it.
+
+The full-resolution resample uses the anti-ring warp: the Warp interpolation kernel's result is clipped to the local minimum and maximum of a bilinear warp, blended toward the bilinear warp around bright stars (a mask grown about 6 px and feathered), and floored at 0. Colour frames are warped in one call, so the star mask comes from the brightest channel. When the GPU warp setting is on (off by default; **Optimize…** can turn it on), a mono frame on the Affine or Homography path with the Lanczos4 kernel can be warped on the GPU; its line then reads `💾 Wrote … [affine +gpu]`.
+
+### 12.5 Workers and executors
+
+The refinement passes use one pool of worker processes for all passes. Its size starts at
+
+```math
+n_{\mathrm{solve}} = \max(2, \min(N_{\mathrm{cores}}, 32))
+```
+
+and the **Alignment workers** setting (or Auto) can only lower it, never raise it. The pool is replaced if a worker crashes or stalls, and is shut down before finalize starts.
+
+Finalize uses its own, smaller pool, because each worker holds a full-resolution frame and its warp buffers in memory. To keep the remaining cores busy, each worker's OpenCV gets several threads, passed to the workers through the `SASPRO_FINALIZE_CV2_THREADS` environment variable:
+
+```math
+n_{\mathrm{fin}} = \max(2, \min(N_{\mathrm{cores}}, 8)), \quad n_{\mathrm{cv2}} = \max(1, \lfloor N_{\mathrm{cores}} / n_{\mathrm{fin}} \rfloor)
+```
+
+On a 16-core machine that is 8 workers × 2 OpenCV threads. Refinement workers use one OpenCV thread each.
+
+Both pools are spawn-mode process pools; each worker opens SASpro's settings store so it sees the same switches as the main program. When SASpro's worker check has found that worker processes can't start (usually a NumPy/SciPy mismatch or mixed Python environments), or a process pool can't be created, a thread pool is used instead. Registration then still completes, but the star solves run one at a time behind a lock, so it is slower.
+
+The WCS methods do not use a pool; they process one frame at a time on the background thread.
+
+### 12.6 Stall timeout and cancellation
+
+Both phases wait on their workers in half-second steps. If no frame has finished for longer than the Stall timeout, the unfinished frames are given up: in the first pass they are marked as failed, in later passes they keep the transform they already had, and at finalize they are marked as failed and not written. The pool is then shut down without waiting for them. A slow frame alone does not trigger the timeout as long as other frames keep finishing.
+
+The engine also checks a cancel flag between frames, but that flag belongs to host windows such as Stacking Suite. The Star Registration window has no Cancel button.
+
+### 12.7 Progress accounting
+
+The engine counts progress in units: one per frame per refinement pass, plus one per frame at finalize. For N frames and P passes the total is
+
+```math
+U = N \cdot P + N
+```
+
+Skipped, converged and failed frames still count their unit. A pass that never runs because refinement converged early adds no units. Stacking Suite and Dither Analysis use this count for their progress bars; the Star Registration window shows only the status line.
+
+### 12.8 The alignment\_transforms.sasd format
+
+A plain-text UTF-8 file, one block per input frame, blocks separated by blank lines:
+
+```text
+REF_SHAPE: 4168, 6252
+REF_PATH: D:\M31\Reference.fit
+MODEL: mixed
+
+FILE: D:\M31\Light_0002.fit
+KIND: affine
+MATRIX:
+0.9999871252418291, -0.004521138742904102, 12.34518302135938
+0.004521138742904102, 0.9999871252418291, -8.763120847330211
+
+FILE: D:\M31\Light_0003.fit
+KIND: homography
+MATRIX:
+0.9998012233645971, -0.004498150322115201, 11.20416639512207
+0.004503317428812266, 0.9997659917348126, -8.104337281945712
+1.203398814327185e-08, -8.112460335902127e-09, 1
+
+FILE: D:\M31\Light_0004.fit
+KIND: affine
+MATRIX:
+UNSUPPORTED
+```
+
+- `REF_SHAPE: H, W` — the reference size in pixels.
+- `REF_PATH` — the reference file's path. For a view reference, or a bottom-up FITS reference that is also a target (§3), it is the path of the temporary copy made at Start, which is deleted when the run ends.
+- `MODEL: mixed` — informational; the real kind is given per frame.
+- `FILE` — the path of the input frame the engine read, not the aligned output. For view targets, converted TIFF, PNG, JPEG or XISF targets and bottom-up FITS targets, that is a temporary file deleted after the run, so only top-down FITS file targets have a lasting path here. In a run with only view targets, the `.sasd` file itself is written to the temporary folder and deleted.
+- `KIND` and `MATRIX` — `affine` with two rows of three, or `homography` with three rows of three. Frames registered with a Polynomial model are listed as `affine` with their refinement transform, since a polynomial map has no small matrix. `UNSUPPORTED` marks a frame that never got a transform, or whose finalize stalled.
+
+Numbers are written with up to 16 significant digits (`{:.16g}`).
+
+### 12.9 FITS header stamps
+
+Every aligned FITS from the Stellar method carries a `SASDZ*` stamp that lets drizzle integration rebuild the frame's transform without the `.sasd` file:
+
+- `SASDZ = T` — the stamp is present.
+- `SASDZKND` — transform kind: `affine`, `homography`, `poly3` or `poly4`.
+- `SASDZRFH`, `SASDZRFW` — reference height and width in pixels.
+- `SASDZORG` — the input frame's file name; a `COMMENT` card `SASDZORGPATH=…` holds its full path.
+- `SASDZNR`, `SASDZNC` — matrix rows and columns (2 × 3 for affine, 3 × 3 for homography).
+- `SASDZ00` to `SASDZ05` (affine) or `SASDZ00` to `SASDZ08` (homography) — the matrix elements, row by row. FITS keywords are limited to 8 characters, hence one card per element.
+
+For targets that went through a temporary copy (views, converted files, bottom-up FITS), `SASDZORGPATH` names that copy, which no longer exists after the run; a drizzle integration of those outputs then deposits the aligned pixels as they are instead of resampling the original. Polynomial frames carry only the kind, the reference size and the input name; drizzle treats them as already warped. The aligned copy of the reference gets `SAS_REF = T` when the reference file is also a target. WCS-method outputs carry `SASREGMD` instead of the `SASDZ*` stamp.
+
+### 12.10 The WCS methods
+
+For each target, the reference's WCS maps each output pixel to the sky and the target's WCS (with SIP) maps that sky position back to a target pixel, where the image is sampled. Only the part of the reference grid that the target covers is processed, in 512-pixel tiles. The map is solved exactly on a grid of nodes and interpolated between them; cells that fail a self-check are solved pixel by pixel. A round-trip check drops pixels where the SIP inverse diverged; those pixels, like everything outside the target's footprint, are 0.
+
+WCS → Stellar refine then runs one astroalign match between the reprojected frame and the reference at full resolution, with the Detection threshold and Min area settings, and applies the resulting correction with the anti-ring warp. If no correction is found, the WCS result is kept.
+
+> **Credits.** SASpro Star Registration — the two-phase refinement/finalize split, the pass-skip convergence model with frame-level composition, the progress unit accounting, the `.sasd` sidecar format, the FITS `SASDZ*` self-description stamp, the process-vs-thread executor fallback, the open-view targets, and the batch WCS methods — is original work by **Franklin Marek** for SetiAstro Suite Pro. The underlying alignment math (star detection, triangle matching, RANSAC, warp, WCS reprojection) is the shared engine documented in [Stellar Alignment](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stellar-Alignment); see that document for citations to astroalign, SEP, OpenCV, scikit-image, scipy, astropy, and the SIP convention.
 
 ---
 

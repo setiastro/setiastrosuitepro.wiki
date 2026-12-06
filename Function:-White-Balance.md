@@ -6,7 +6,7 @@ Pick a mode from the **White Balance Type** dropdown; the relevant controls appe
 
 ### Star-Based (default)
 
-- **Auto σ (waterfall)** — on by default. SASpro tries `σ = 100, 50, 25, 12, 8, 5, 3` in order and stops at the first value that detects ≥ 1200 stars (§2.3). When this is on the slider becomes a read-out of the resolved σ; uncheck to drive it manually. The choice is remembered.
+- **Auto σ (waterfall)** — on by default. SASpro tries `σ = 200, 100, 50, 25, 12, 8, 5, 3` in order and stops at the first value that detects ≥ 1200 stars (§2.3). When this is on the slider becomes a read-out of the resolved σ; uncheck to drive it manually. The choice is remembered.
 - **Detection threshold (σ)** — manual threshold in units of background noise. Lower finds more stars but risks nebulosity and noise.
 - **Advanced Color Matrix WB** — solve a 3×3 matrix that rotates the stellar colour scatter onto the blackbody locus (§2.5), rather than per-channel gains. **Not recommended for narrowband/duoband data** — emission lines sit off the locus and the matrix will shift them.
 - **Autostretch overlay preview** — stretch the on-screen preview so faint stars are visible; the maths runs on the linear data.
@@ -60,7 +60,7 @@ The star-based mode runs a five-step pipeline:
 Rather than guessing a detection threshold for each field, the waterfall tries them in order and stops at the first that works:
 
 ```math
-\sigma \in \{100,\,50,\,25,\,12,\,8,\,5,\,3\}\quad\to\quad \text{stop at first }\sigma\text{ with }N_{\mathrm{stars}}\geq 1200
+\sigma \in \{200,\,100,\,50,\,25,\,12,\,8,\,5,\,3\}\quad\to\quad \text{stop at first }\sigma\text{ with }N_{\mathrm{stars}}\geq 1200
 ```
 
 Only `sep.extract` is retried per rung — the one-off BN pass and SEP background estimation are computed once — so the extra cost is modest even on large frames. If no rung reaches 1200, the lowest (most sensitive) σ is kept so the pipeline still has something to work with. The resolved σ is reported back and drives the slider.

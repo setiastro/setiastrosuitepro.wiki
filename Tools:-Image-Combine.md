@@ -6,9 +6,9 @@ A quick two-image blender — pick **A** and **B** from your open views, choose 
 
 ## 1. Loading images
 
-Both **Source A** and **Source B** dropdowns list every open document with an image. The dropdowns repopulate every time the dialog is shown, so loading a new view and reopening Image Combine always picks it up. The first time you open the dialog it auto-selects the currently active document as A and the next available document as B.
+Both **Source A** and **Source B** dropdowns list every open document with an image. The dropdowns repopulate every time the dialog is shown, so loading a new view and reopening Image Combine always picks it up. The first time you open the dialog it auto-selects the currently active document as A and the next available document as B. You can also drag an image's ⧉ tab onto Source A or Source B to choose it.
 
-A and B **must have the same width and height**. If they don't match, the preview area shows `Images must be the same size.` and Apply refuses with a warning. Channel count may differ: a mono B blended into an RGB A applies the same mono value to all three channels of A, and vice versa.
+A and B **must have the same width and height**. If they don't match, the preview area says so and Apply refuses with a warning. Channel count may differ: a mono B blended into an RGB A uses the same mono value in all three channels of A. The other way round, a mono A blended with an RGB B uses A's value in each of B's channels, so the result is colour and **A becomes an RGB image** (Undo restores the mono original).
 
 ## 2. Blend mode & opacity
 
@@ -88,7 +88,7 @@ R = A\,(1-\alpha) + B\,\alpha
 
 ### 7.2 The seven arithmetic modes
 
-Each produces the `f(A, B)` used in the mix formula above. All operate per-channel in float32 with inputs clipped to `[0, 1]`.
+Each produces the `f(A, B)` used in the mix formula above. All operate per-channel in float32 with inputs clipped to `[0, 1]`. When one image is mono and the other RGB, the mono image's single value enters the formula for each of the three channels, so the output has three channels.
 
 **Add** and **Subtract** — linear combination, clipped:
 

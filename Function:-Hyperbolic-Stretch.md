@@ -6,11 +6,11 @@ Pick a function, set the symmetry point (pivot), and shape the stretch with its 
 
 ### Choosing the function
 
-- **Universal Hyperbolic Stretch (UHS)** — SASpro's own: α sets the slope directly at the symmetry point, β biases shadows against highlights.
+- **Universal Hyperbolic Stretch (UHS)** — SASpro's own: α sets the slope directly at the symmetry point, β adds a broader, gentler contrast around it.
 - **Generalised Hyperbolic Stretch (GHS)** — Cranfield/Payne: D is the overall stretch amount, b controls how tightly it concentrates around SP (and selects hyperbolic / exponential / logarithmic behaviour).
 - **ArcSinh** — gentle, highlight-preserving lift.
 - **Logarithmic** — compresses highlights harder than ArcSinh.
-- **Exponential** — lifts upward from the pivot.
+- **Exponential** — the opposite bend to ArcSinh: lowers contrast around the pivot and steepens the curve toward black and white.
 - **Power of Inverted Pixels (PIP)** — a fixed `x^(1-s·x)` shape; has no pivot.
 
 ### Setting the symmetry point (pivot)
@@ -24,7 +24,7 @@ Pick a function, set the symmetry point (pivot), and shape the stretch with its 
 | Control | What it does |
 |---|---|
 | Channel | Apply to **K** (brightness / all RGB), or a single **R/G/B**. |
-| α / β (UHS) | Slope at SP / shadow–highlight bias. |
+| α / β (UHS) | Slope at SP / broad contrast around SP. |
 | D / b (GHS) | Stretch amount (entered log-scaled) / concentration around SP. |
 | LP / HP / BP (GHS) | Shadow- and highlight-**protection points** and a black-point, all in \[0,1\] (see §2.3). These replace the generic LP/HP below in GHS mode. |
 | Strength (ArcSinh / Log / Exp / PIP) | Intensity of the lift/compression for those functions. |
@@ -52,13 +52,13 @@ and the right half \[SP, 1\] symmetrically onto \[SP, 1\]. LP/HP protection and 
 
 ### 2.2 Universal Hyperbolic Stretch (UHS)
 
-SASpro's own function. The raw response is a rational sigmoid whose exponent is the slope control and whose denominator weight is the bias:
+SASpro's own function. The raw response is a rational sigmoid whose exponent is the slope control and whose denominator weight is a second contrast term:
 
 ```math
 \mathrm{raw}(u)=\frac{u^{\alpha}}{u^{\alpha}+\beta\,(1-u)^{\alpha}}
 ```
 
-α sets the slope *directly at the symmetry point*, and β biases the two halves against each other (the right half uses `1/β`), so shadows and highlights can be pushed asymmetrically. The result is renormalised through the midpoints so it passes through (0,0), (SP, SP) and (1,1). This is **not** a reparameterisation of GHS — UHS gives you a direct handle on the local slope at SP, where GHS sets a global amount and a concentration.
+α sets the slope *directly at the symmetry point* (with β = 1 the slope at SP is α), and β weights the two halves in opposite directions (the right half uses `1/β`). So β > 1 pushes tones below SP darker and tones above SP brighter by matching amounts, a broad contrast around SP (at α = 1, β = 2 raises the slope at SP to about 1.33), and β &lt; 1 flattens. The result is renormalised through the midpoints so it passes through (0,0), (SP, SP) and (1,1). This is **not** a reparameterisation of GHS — UHS gives you a direct handle on the local slope at SP, where GHS sets a global amount and a concentration.
 
 ### 2.3 Generalised Hyperbolic Stretch (GHS)
 
@@ -116,7 +116,7 @@ Three pivot-aware functions sharing the two-half normalisation of §2.1. With `d
 \mathrm{exp:}\quad \mathrm{raw}(x)=e^{\,s\,d}-1
 ```
 
-ArcSinh gives the gentlest highlight roll-off; Log compresses the bright end harder; Exp lifts away from the pivot.
+ArcSinh gives the gentlest highlight roll-off; Log compresses the bright end harder; Exp bends the other way: it flattens the curve at the pivot (tones below SP brighter, tones above SP darker) and steepens it toward black and white.
 
 ### 2.5 Power of Inverted Pixels (PIP)
 

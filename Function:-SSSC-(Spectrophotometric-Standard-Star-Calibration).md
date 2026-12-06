@@ -77,7 +77,7 @@ A run from a shortcut or bundle plate-solves an image that isn't solved yet, and
 
 *RGB only. The core departure from SFCC: SSSC never multiplies by a sensor QE curve. Instead it treats the per-channel system response `R_c(λ)` as the unknown and solves it from the measured photometry of stars with known Gaia XP spectra. The *filter* transmission is the only published optical datum that enters the solver.*
 
-> **Third-party data used.** Gaia DR3 XP calibrated spectra (ESA/DPAC) via `gaiaxpy`; the Pickles 1998 stellar flux library and SIMBAD (CDS Strasbourg) as fallbacks when a field has fewer than 50 XP stars; SEP for source extraction. The empirical system-response solver, the bootstrap-stage machinery, the hat-basis control-point parameterisation, the Stage 3 least-squares solve with its per-star grey factor, the session history, and every SSSC-specific guard below are SetiAstro's own work — see the [published whitepaper](https://doi.org/10.5281/zenodo.23107662) for the formal derivation.
+> **Third-party data used.** Gaia DR4 XP calibrated spectra (ESA/DPAC; DR3 in libraries installed earlier) via `gaiaxpy` (DR4 sampled with GaiaXPy 3.0.0, doi:10.5281/zenodo.24749625); the Pickles 1998 stellar flux library and SIMBAD (CDS Strasbourg) as fallbacks when a field has fewer than 50 XP stars; SEP for source extraction. The empirical system-response solver, the bootstrap-stage machinery, the hat-basis control-point parameterisation, the Stage 3 least-squares solve with its per-star grey factor, the session history, and every SSSC-specific guard below are SetiAstro's own work — see the [published whitepaper](https://doi.org/10.5281/zenodo.23107662) for the formal derivation.
 
 ### 2.1 The model
 

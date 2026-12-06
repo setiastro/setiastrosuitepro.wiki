@@ -26,7 +26,7 @@ Two columns. The left column holds the tile list (open views and added files), t
 
 ## 3. Picking tiles: open views and files
 
-Tiles can be open SASpro views, files on disk, or a mix of both. The list shows every open view with image data first, then any files you have added; tick each panel to include.
+Tiles can be open SASpro views, files on disk, or a mix of both. The list shows every open view with image data first, then any files you have added; tick each panel to include. You can also drag an image's ⧉ tab onto the list to tick that view.
 
 - **Refresh views** — rescans open views; use if you've opened or closed panels since launching the dialog. Ticks on views that are still open are kept, and added files stay in the list.
 - **Select all** / **Select none** — toggles depending on current state.
@@ -58,7 +58,7 @@ On by default. Measures a non-rigid seam correction between each new tile and th
 Dropdown with two choices:
 
 - **Feather** (default) — distance-transform feather weights with optional quality boost. Fast, simple, visually clean on well-equalised data.
-- **MultiBandBlender** — OpenCV's Laplacian-pyramid blender (`cv2.detail_MultiBandBlender`), run in winner-take-all mode where each pixel is owned by exactly one tile. Hides residual brightness differences across seams better than feather can. Requires the `opencv-contrib-python` extras; falls back to Feather with a console warning if the module isn't available in your build.
+- **MultiBandBlender** — OpenCV's Laplacian-pyramid blender (`cv2.detail_MultiBandBlender`), run in winner-take-all mode where each pixel is owned by exactly one tile. Hides residual brightness differences across seams better than feather can. Included in the `opencv-python-headless` build SASpro ships with; falls back to Feather with a console warning if an OpenCV build lacks it.
 
 ## 5. Advanced panel
 
@@ -91,7 +91,7 @@ Click **Advanced…** to open the parameter editor. Groups:
 
 - **Multiband bands** (default 5) — Laplacian pyramid levels when MultiBand blending is selected.
 - **Radial disk brightness model** (on) — when a disk is detected, equalise against the global limb-darkening profile (§9.15) instead of pairwise overlap medians. The decoupling is the point: tiles with zero mutual overlap are still constrained by the shared profile.
-- **Per-tile gradient surface fit** (on) — after the single-gain solve, fit a smooth quadratic gain surface per tile to match seams across panel-level gradients from etalon sweet-spots or vignetting (§9.16).
+- **Per-tile gradient surface fit** (on) — with Equalise brightness on, after the single-gain solve, fit a smooth quadratic gain surface per tile to match seams across panel-level gradients from etalon sweet-spots or vignetting (§9.16).
 
 ### Don't touch unless you know what you're doing
 
@@ -502,7 +502,7 @@ normalised per tile to a `[0, 1]` range. Optionally multiplied by the tile's qua
 
 #### MultiBand
 
-OpenCV's Laplacian-pyramid blender (`cv2.detail_MultiBandBlender`, available with `opencv-contrib-python`). SASpro drives it in **winner-take-all** mode: each pixel gets owned by exactly one tile (the one with the highest `feather × quality` weight), and the blender does the cross-band smoothing across those hard ownership transitions.
+OpenCV's Laplacian-pyramid blender (`cv2.detail_MultiBandBlender`, part of the stitching module in the standard `opencv-python-headless` build). SASpro drives it in **winner-take-all** mode: each pixel gets owned by exactly one tile (the one with the highest `feather × quality` weight), and the blender does the cross-band smoothing across those hard ownership transitions.
 
 At each pyramid level `ℓ`, the output Laplacian is:
 

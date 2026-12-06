@@ -20,25 +20,30 @@ Two sides and one button. On the left, the two mode cards at the top (§5), then
 
 ## 2. Adding panels
 
-**Drop files** from your file manager onto the Panels list, or use **+ Files…** (FITS, XISF, TIFF, PNG, JPG and the common camera raws), **+ Folder…** (every image file in a folder, the quick way to add a Seestar sub-frame folder) or **+ Views…** to take images that are open in SASpro (a picker with *All*, *None* and *Only solved*; useful right after a batch of plate solves). A file that is already in the list is not added twice, and a file that can't be read is named in the status line.
+**Drop files** from your file manager onto the Panels list, or use **+ Files…** (FITS, XISF, TIFF, PNG, JPG and the common camera raws), **+ Folder…** (every image file in a folder, the quick way to add a Seestar sub-frame folder) or **+ Views…** to take images that are open in SASpro (a picker with *All*, *None* and *Only solved*; useful right after a batch of plate solves). A file that is already in the list is not added twice, and a file that can't be read is named in the status line. You can also drag an image's ⧉ tab onto the Panels list (or onto **+ Views…**) to add that open image as a panel.
 
 Each row shows:
 
 - **#** — the panel's number, used on the sky map and the result.
 - **Panel** — a small stretched thumbnail and the name. Hover for the path, size and any warning. A **⚠** marks a panel whose tone scale differs a lot from the others (one stretched, the rest linear: seams won't match, §15.14) or whose pixel scale is more than 10% off the others.
+- **Filter** — the panel's filter, read from its FILTER keyword, else from a `FILTER-xxx` part of the file name (as in Stacking Suite master names). To set it yourself, select rows, right-click and choose **Set Filter…**; **Use the Filter From the File** goes back. Hidden in Robotic Mosaic.
 - **Plate solve** — *✓ Solved*, *✓ Solved (SIP)* (has a SIP distortion solution, §12), *Solved at build* (no plate solution yet; it is solved when you build, §13), or *— star matching* in Seestar mode.
 - **Scale** — arcseconds per pixel, from the plate solution.
 - **Ref** — ★ on the reference panel (§3).
 
 Select rows and press **Remove** or <kbd>Delete</kbd> to take panels out. **Double-click** a row to preview that panel (zoom, pan, auto-stretch toggle).
 
+**Several filters at once.** Add the panels of every filter together (Ha, OIII and SII, or L, R, G and B), and one build makes one mosaic per filter. Panels with the same filter go together. Different spellings of one filter count as one (Ha, H-alpha and Halpha; OIII and O3; L and Lum), and panels with no filter make a mosaic of their own. All the filters' mosaics are laid out on one shared canvas that covers every filter's panels, so they come out the same size on the same sky grid, ready to combine without star alignment. Each filter is still matched on its own: it has its own reference panel (§3), sky level and brightness fit. When the panels carry more than one filter, the line under the options lists the filters, and the Filter column is coloured by filter. This applies to Traditional Panels; Robotic Mosaic averages every frame into one mosaic.
+
 ## 3. The reference panel
 
 One panel anchors the mosaic: its plate solution defines the mosaic's sky frame, and its sky level is the one every other panel's brightness is matched to. By default SASpro picks the plate-solved panel with the most real data (so a large existing mosaic anchors a run instead of a small tile), and of equal ones the panel nearest the field centre (§15.1). The ★ shows the choice before you build. Click another row's ★ column to **pin** that panel as the reference; click it again to go back to the automatic choice.
 
+With several filters (§2), each filter's mosaic has its own reference panel, chosen the same way from that filter's panels, so the list shows one ★ per filter. Pinning a panel replaces only the pin of its own filter.
+
 ## 4. Sky map
 
-Every plate-solved panel is drawn as its real footprint, laid out in the reference panel's frame — the frame the mosaic is built in, so the map looks like the result will. Overlaps show where the panels' tints combine. The reference panel is outlined in gold with a ★; the panel selected in the list is outlined in white, and clicking a footprint selects its row. Arrows mark north and east, a bar gives the scale, and the line along the bottom gives the number of solved panels and the field size. Panels that aren't plate-solved yet can't be placed and are counted there instead.
+Every plate-solved panel is drawn as its real footprint, laid out in the reference panel's frame — the frame the mosaic is built in, so the map looks like the result will. Overlaps show where the panels' tints combine. The reference panel is outlined in gold with a ★; the panel selected in the list is outlined in white, and clicking a footprint selects its row. Arrows mark north and east, a bar gives the scale, and the line along the bottom gives the number of solved panels and the field size. Panels that aren't plate-solved yet can't be placed and are counted there instead. With several filters, footprints are tinted by filter, and panels at the same spot (one field shot in several filters) share one label, such as *1★ 2★ 3★*.
 
 ## 5. Traditional Panels or Robotic Mosaic
 
@@ -85,7 +90,7 @@ After a panel is placed by its plate solution, its stars can be matched to the m
 
 **Star alignment details**: **Stars to detect** for the star refinement (default 200; the detection threshold is chosen from it, §15.16), and the polynomial-warp degree. Not used by Robotic Mosaic.
 
-**Output**: **Plate solve the finished mosaic** against the local Gaia DR3 catalogue (on by default) so its plate solution is tied to stars from every panel rather than to the reference panel's own; and **Auto-stretch the full preview** (the mosaic data stays linear either way).
+**Output**: **Plate solve the finished mosaic** against the local Gaia catalogue (on by default) so its plate solution is tied to stars from every panel rather than to the reference panel's own; and **Auto-stretch the full preview** (the mosaic data stays linear either way).
 
 ## 10. Build Mosaic
 
@@ -100,6 +105,8 @@ Runs the whole pipeline, with a progress window you can cancel:
 7. **Advanced brightness**: the joint solve and the second build (§15.23).
 8. **Final blend**, then the Gaia plate solve of the result if set.
 
+With several filters (§2), the frame in step 4 is built once, over the panels of every filter. Steps 3, 5–7 and the final blend then run for each filter in turn, and the progress window names the filter it is working on. The Gaia plate solve runs once, on the filter mosaic that covers the most sky, and its solution goes to every filter's mosaic, since they share the canvas.
+
 The window stays open, and every option is still there: change one and press Build Mosaic again to rebuild with the same panels.
 
 ## 11. The result and the panel map
@@ -111,6 +118,8 @@ When the build finishes, the finished mosaic replaces the sky map, auto-stretche
 
 **Sky map** switches back to the plan, and **Result** returns. **Full Preview…** (or double-click the mosaic) opens a zoomable window. **Push to New View**, beside Build Mosaic on the bottom row, is greyed out until a mosaic is built; then it turns green and becomes the main button, while Build Mosaic turns plain and reads **Rebuild Mosaic** (it turns blue again when you add or remove panels or change mode, since the mosaic no longer matches them). It opens the mosaic in SASpro as a linear 32-bit image, its plate solution attached under `metadata['original_header']` (so plate-solve-aware tools find it) along with its coverage map; the window stays open.
 
+With several filters, a list beside **Result** switches between the filters' mosaics, and the panel map shows the panels and seams of the filter that is shown. The bottom button reads **Push 3 Mosaics to New Views** (for three filters) and opens all of them; **Push** in the Full Preview opens only the one shown. A mosaic is titled by its filter (*Mosaic Ha*, *Mosaic OIII*…), and its header carries a FILTER card, so palette and narrowband tools know which filter it is. Both happen with a single filter too.
+
 ## 12. SIP and star refinement
 
 A panel whose plate solution carries real SIP distortion (actual non-zero polynomial coefficients, not just declared keywords, §15.18) is always placed by its plate solution: a single global star fit can't reproduce a per-pixel 4th-order SIP resample, and on a corner panel it trades one edge's registration for another's. When at least 80% of the panels carry SIP, Star refine defaults to **Off**, and the line under the options says so; otherwise it defaults to Affine. Once you pick a Star refine setting yourself, that choice stays for the session.
@@ -121,7 +130,7 @@ Panels without a usable plate solution (or every panel, with **Re-solve every pa
 
 ### In-house Gaia solver (first)
 
-SASpro's own blind solver: a quad-hash index over the Gaia DR3 catalogue you downloaded, then a catalogue refinement. No network needed.
+SASpro's own blind solver: a quad-hash index over the Gaia catalogue you downloaded, then a catalogue refinement. No network needed.
 
 ### Astrometry.net (fallback)
 
@@ -141,7 +150,7 @@ with `s` in degrees/pixel and `θ` the orientation in radians. For on-disk FITS 
 A Seestar mosaic is hundreds of 10–20 s frames from an alt-az mount: the scope steps between panel positions and the field rotates through the night. Choose the **Robotic Mosaic** card, add the sub-frame folder with **+ Folder…** and press **Build Mosaic**.
 
 1. **Sky map before solving** — each frame is drawn from the pointing in its header (RA/DEC, with the pixel scale from FOCALLEN and XPIXSZ), dashed because its rotation isn't known yet, over a map of how many frames cover each spot. A banner says the layout is an estimate until the frames are solved. Some smart telescopes record the target's coordinates rather than each panel's, so every frame lands in one spot: the banner says so, and the real layout appears as the frames are solved.
-2. **Plate solve every frame** against your local Gaia DR3 catalogue, seeded by that header pointing: about 1–2 s a frame, several frames at once in worker processes. A frame whose seed is too far off gets a blind quad-index solve. The table shows each frame's state and the sky map fills in with the real, rotated footprints as frames are solved. Solutions are kept in SASpro's cache folder (your frames are never rewritten), so a rebuild doesn't solve again; **Re-solve every panel** under Preparation ignores the cache. Frames that can't be solved are marked ✗ and left out, and remembered: a rebuild doesn't spend a blind solve on them again (**Re-solve every panel** does, and so does changing the file). A failure is only remembered when other frames did solve, so a setup problem such as a missing Gaia library never marks good frames as bad.
+2. **Plate solve every frame** against your local Gaia catalogue, seeded by that header pointing: about 1–2 s a frame, several frames at once in worker processes. A frame whose seed is too far off gets a blind quad-index solve. The table shows each frame's state and the sky map fills in with the real, rotated footprints as frames are solved. Solutions are kept in SASpro's cache folder (your frames are never rewritten), so a rebuild doesn't solve again; **Re-solve every panel** under Preparation ignores the cache. Frames that can't be solved are marked ✗ and left out, and remembered: a rebuild doesn't spend a blind solve on them again (**Re-solve every panel** does, and so does changing the file). A failure is only remembered when other frames did solve, so a setup problem such as a missing Gaia library never marks good frames as bad.
 3. **Lay out the canvas** around every solved frame: a TAN projection at the mean pointing, the frames' pixel scale, north up and east left. It grows to whatever the frames cover. A frame whose plate solution puts it away from every other frame is left out and marked ✗: in a mosaic every frame overlaps another, so that solution is wrong, and placed degrees away it would stretch the canvas until the build failed.
 4. **SRGC per frame** (when Survey colour/gradient correction is on under Preparation) — each frame's light-pollution and moon gradient turns with the field rotation, so averaging the frames leaves blotches and edge steps a flat sky subtraction can't remove. The chosen survey is fetched *once* for the whole area (or the reference from **View reference…** is reused), and each frame is corrected against its own part of it before its sky level is measured. A frame SRGC can't model (outside the survey's footprint, say) is stacked uncorrected and named in the log. If the reference can't be fetched you are asked whether to build without SRGC.
 5. **Place and average** — each frame is debayered (the Stacking Suite's Debayer setting), its own sky level is subtracted, and it is mapped onto the canvas by the exact projective transform between its plate solution and the canvas (the shift and rotation between frames, plus the projection change across a wide mosaic), with the Stacking Suite's anti-ring Lanczos resampling. Frames are averaged with a feather at each frame edge so the change in depth at a frame boundary doesn't show as a step, and the median sky level is added back.

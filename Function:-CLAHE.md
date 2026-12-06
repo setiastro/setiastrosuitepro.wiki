@@ -6,7 +6,7 @@ The active image window is the target — CLAHE runs on its luminance (L\* chann
 
 ## 2. Clip Limit
 
-Slider, 0.1–4.0, default 2.0. The maximum height any single histogram bin can reach within a tile before being clipped and its excess mass redistributed uniformly. This is what distinguishes CLAHE from plain adaptive histogram equalisation.
+Slider, 0.1–20.0, default 2.0. The maximum height any single histogram bin can reach within a tile before being clipped and its excess mass redistributed uniformly. This is what distinguishes CLAHE from plain adaptive histogram equalisation.
 
 - **Low (0.1–1.0)** — aggressive clipping, mild effect. Safe for noisy data where you want some contrast enhancement without lifting background grain.
 - **2.0** (default) — the OpenCV default. Visible contrast lift on most images without noise explosion.
@@ -14,11 +14,11 @@ Slider, 0.1–4.0, default 2.0. The maximum height any single histogram bin can 
 
 ## 3. Tile Size (px)
 
-Slider, 8–512 px, step 8, default 128. The size of each equalisation tile in *image pixels*, not tile count — which is how OpenCV itself takes the parameter. SASpro converts automatically (§ 6.2) so the slider behaves the same way regardless of image resolution: a 128 px tile on a 24 MP frame means the same thing as a 128 px tile on a 6 MP crop.
+Slider, 8–1024 px, step 8, default 128. The size of each equalisation tile in *image pixels*, not tile count — which is how OpenCV itself takes the parameter. SASpro converts automatically (§ 6.2) so the slider behaves the same way regardless of image resolution: a 128 px tile on a 24 MP frame means the same thing as a 128 px tile on a 6 MP crop.
 
 - **Small (16–64 px)** — fine-detail enhancement. Each tile sees only a small neighbourhood, so the histogram equalisation adapts to very local features (micro-contrast in dust, texture in a nebula filament). Risk: amplified noise in truly flat regions, and visible tile-boundary artefacts if the clip limit is low enough that adjacent tiles diverge a lot.
 - **128 px** (default) — the usual working value. Big enough to average over image noise, small enough to pick up medium-scale contrast variation.
-- **Large (256–512 px)** — approaches global equalisation. Softer effect, less local adaptation. Useful for broad gentle contrast lift across a whole widefield.
+- **Large (256–1024 px)** — approaches global equalisation. Softer effect, less local adaptation. Useful for broad gentle contrast lift across a whole widefield.
 
 ## 4. Blend Amount
 

@@ -1,10 +1,10 @@
-Finds the celestial coordinates of every pixel in an image — given a photo of the sky, it works out where the telescope was pointing, at what rotation and scale, and writes a full WCS (World Coordinate System) solution into the image's FITS header. Three solver backends run as a fallback chain: SASpro's **In-House Gaia DR3 solver** first, then **ASTAP** (seeded, then blind), and finally **Astrometry.net** (local solve-field or web API). The Gaia solver also solves **blind** — no coordinates, no field of view, nothing but the star pattern — using a quad-hash index built locally from the Gaia data you already downloaded (§15). Three operating modes: Active View, single File, and Batch directory processing.
+Finds the celestial coordinates of every pixel in an image — given a photo of the sky, it works out where the telescope was pointing, at what rotation and scale, and writes a full WCS (World Coordinate System) solution into the image's FITS header. Three solver backends run as a fallback chain: SASpro's **In-House Gaia solver** first, then **ASTAP** (seeded, then blind), and finally **Astrometry.net** (local solve-field or web API). The Gaia solver also solves **blind** — no coordinates, no field of view, nothing but the star pattern — using a quad-hash index built locally from the Gaia data you already downloaded (§15). Three operating modes: Active View, single File, and Batch directory processing.
 
-> **SASpro-exclusive solver orchestration and in-house Gaia DR3 engine.** The four-pass fallback chain (Gaia DR3 → ASTAP seeded → ASTAP blind → Astrometry.net), the entire **In-House Gaia DR3 plate-solving engine** (triangle-invariant matcher with vertex voting, Hough-space translation accumulator with 3×3 neighbourhood merging, RANSAC similarity and full-affine consensus, spiral seed search over scale and parity variants, pixel-relative RMS quality gate, iterative WCS refinement by reprojection and nearest-neighbour re-match, bidirectional SIP degree search on parameter-penalised residuals, focal-length recomputation from the solved plate scale, failed-match star exclusion for retry rounds), the **native blind solver** (AB-frame quad-hash index built locally from the installed Gaia tiers, scale-banded layer selection, per-quad adaptive code tolerance, Bayesian log-odds verification, and the seed-grade fallback), the acquisition-header-preserving WCS merge policy, the catalog object lookup with M/NGC/IC/Sh2/PK prefix normalisation, the ASTAP seed heuristics (radius/FOV mode controls), the preset system with draggable canvas shortcuts, and the View Bundle application are all original work by **Franklin Marek** for SetiAstro Suite Pro. External solvers (**ASTAP** by Han Kleijn and **Astrometry.net** by Lang et al.) are credited separately in their sections and in the final Credits box.
+> **SASpro-exclusive solver orchestration and in-house Gaia engine.** The four-pass fallback chain (Gaia → ASTAP seeded → ASTAP blind → Astrometry.net), the entire **In-House Gaia plate-solving engine** (triangle-invariant matcher with vertex voting, Hough-space translation accumulator with 3×3 neighbourhood merging, RANSAC similarity and full-affine consensus, spiral seed search over scale and parity variants, pixel-relative RMS quality gate, iterative WCS refinement by reprojection and nearest-neighbour re-match, bidirectional SIP degree search on parameter-penalised residuals, focal-length recomputation from the solved plate scale, failed-match star exclusion for retry rounds), the **native blind solver** (AB-frame quad-hash index built locally from the installed Gaia tiers, scale-banded layer selection, per-quad adaptive code tolerance, Bayesian log-odds verification, and the seed-grade fallback), the acquisition-header-preserving WCS merge policy, the catalog object lookup with M/NGC/IC/Sh2/PK prefix normalisation, the ASTAP seed heuristics (radius/FOV mode controls), the preset system with draggable canvas shortcuts, and the View Bundle application are all original work by **Franklin Marek** for SetiAstro Suite Pro. External solvers (**ASTAP** by Han Kleijn and **Astrometry.net** by Lang et al.) are credited separately in their sections and in the final Credits box.
 
 > **Workflow**<br> Open an image — pick **Active View** (solve current window), **File** (load, solve, save), or **Batch** (whole folder) — set the **Seed mode** (Auto reads your header, Manual lets you type RA/Dec/scale or use **Lookup…** to search 100,000+ catalogued objects, None goes blind) — set the **Solver** preference (default: run all three in the fallback chain) — **Start**.<br><br>With no coordinates at all, or with **Force blind solve** ticked, the Gaia solver finds the field from the star pattern alone. Build the index once from the **Open Gaia Database…** button (§15).
 
-> The in-house Gaia DR3 solver's core idea: find rotation-, scale-, and parity-invariant triangle shapes shared between detected image stars and Gaia catalog stars projected through a seed WCS. Each triangle match is encoded as an invariant pair of side ratios:
+> The in-house Gaia solver's core idea: find rotation-, scale-, and parity-invariant triangle shapes shared between detected image stars and Gaia catalog stars projected through a seed WCS. Each triangle match is encoded as an invariant pair of side ratios:
 >
 > ```math
 > \mathbf{I} = \left(\frac{s_c}{s_a},\;\frac{s_b}{s_a}\right),\quad s_a \leq s_b \leq s_c
@@ -18,7 +18,7 @@ Finds the celestial coordinates of every pixel in an image — given a photo of 
 
 The dialog has four blocks top-to-bottom: the **Mode** selector (Active View / File / Batch), a shared **Seeding & Constraints** group that applies to every mode, the mode-specific controls page (file picker, batch I/O, etc.), and a status strip plus the **Apply to View Bundle…** / **Start** / **Close** buttons. A draggable preset handle in the bottom-left turns your current settings into a reusable shortcut (§12).
 
-The Seeding & Constraints group also carries the two blind-solve checkboxes (§3) and a **quad index status line** reporting how many index layers are built, how many quads they hold, the range of field widths they cover, and how many Gaia catalogue bands are installed — next to an **Open Gaia Database…** button that opens the Gaia DR3 Library where both are managed. The status line reports *coverage* rather than just a count, because each layer answers a band of field widths roughly 4× wide: three layers built tells you nothing useful on its own, but “solves fields 20′ to 34° wide” does. The button is disabled while a solve is running, since rebuilding the index closes the memory maps the running solve is reading from.
+The Seeding & Constraints group also carries the two blind-solve checkboxes (§3) and a **quad index status line** reporting how many index layers are built, how many quads they hold, the range of field widths they cover, and how many Gaia catalogue bands are installed — next to an **Open Gaia Database…** button that opens the Gaia Local Library where both are managed. The status line reports *coverage* rather than just a count, because each layer answers a band of field widths roughly 4× wide: three layers built tells you nothing useful on its own, but “solves fields 20′ to 34° wide” does. The button is disabled while a solve is running, since rebuilding the index closes the memory maps the running solve is reading from.
 
 ## 2. Operating modes
 
@@ -39,8 +39,8 @@ Loops over every image in an input folder, solves each, and saves `<name>_plate_
 Every solver works better when it starts with a rough idea of where the telescope was pointed. The **Seed mode** dropdown picks where that initial guess comes from:
 
 - **Auto (from header)** — reads RA, Dec and pixel scale from the FITS header (CRVAL1/CRVAL2, OBJCTRA/OBJCTDEC, RA/DEC, CD matrix, CDELT, or FOCALLEN + XPIXSZ as a last resort). The usual pick when your acquisition software (NINA, SGP, ASIAIR, etc.) wrote proper mount coordinates.
-- **Manual** — type RA, Dec and scale yourself, or use **Lookup…** to search for a catalogued object (§4). Overrides any header values.
-- **None (blind)** — no seed at all. The in-house Gaia DR3 solver handles this natively from the local quad index (§15), typically in a couple of seconds; ASTAP and Astrometry.net can also solve blindly, but much more slowly.
+- **Manual** — type RA, Dec and scale yourself, or use **Lookup…** to search for a catalogued object (§4). Overrides any header values, in the Gaia pass and the seeded ASTAP pass alike (also with **ASTAP only**).
+- **None (blind)** — no seed at all. The in-house Gaia solver handles this natively from the local quad index (§15), typically in a couple of seconds; ASTAP and Astrometry.net can also solve blindly, but much more slowly.
 
 ### Blind-solve checkboxes
 
@@ -57,7 +57,7 @@ In Manual seed mode three fields are enabled:
 
 - **RA** — accepts `HH:MM:SS[.s]`, decimal hours (0–24), or decimal degrees (0–360).
 - **Dec** — accepts `±DD:MM:SS[.s]` or decimal degrees (−90 to +90).
-- **Scale** — pixel scale in arcseconds per pixel. If you don't know it exactly, 1–2"/px is typical for small refractors, 0.3–0.8"/px for larger scopes under good seeing.
+- **Scale** — pixel scale in arcseconds per pixel. If you don't know it exactly, 1–2"/px is typical for small refractors, 0.3–0.8"/px for larger scopes under good seeing. Leave it empty to use the scale from the image header (focal length and pixel size, or an existing WCS). If the header has none either, type it in (206.265 × pixel size in µm ÷ focal length in mm): without a scale the Gaia solver cannot use the manual position, and ASTAP has to search every scale, which is slower.
 
 ### Lookup…
 
@@ -70,7 +70,7 @@ Name normalisation handles common inconsistencies — both `M42` and `M 42` work
 
 ## 5. Search radius & FOV
 
-These two options only affect **ASTAP**; the in-house Gaia DR3 solver uses its own spiral search (§14.14) and Astrometry.net has its own interface. If you aren't running ASTAP in your fallback chain, you can leave both on Auto.
+These two options only affect **ASTAP**; the in-house Gaia solver uses its own spiral search (§14.14) and Astrometry.net has its own interface. If you aren't running ASTAP in your fallback chain, you can leave both on Auto.
 
 ### Search radius
 
@@ -89,18 +89,18 @@ Which solvers run and in what order:
 
 | Preference | What runs |
 |---|---|
-| **Gaia DR3 → ASTAP → Astrometry.net (all)** | The default four-pass fallback chain (see §7). Fastest overall for well-seeded data; most robust for difficult fields. |
-| **In-House Gaia DR3 only** | Try the Gaia solver and stop. Requires a seed. Pick this when ASTAP catalogs aren't installed or you want the fastest in-house solve on good seeds. |
+| **Gaia → ASTAP → Astrometry.net (all)** | The default four-pass fallback chain (see §7). Fastest overall for well-seeded data; most robust for difficult fields. |
+| **In-House Gaia only** | Try the Gaia solver and stop. Requires a seed. Pick this when ASTAP catalogs aren't installed or you want the fastest in-house solve on good seeds. |
 | **ASTAP only** | Try ASTAP seeded, then ASTAP blind. Classic workflow for people with ASTAP catalogs installed and no Gaia library. |
 | **Astrometry.net only** | Try local `solve-field` if configured, else the web API. Slowest option; most useful when nothing else is available or for cross-checking a questionable solution. |
 
 ## 7. The four-pass fallback chain
 
-With **Gaia DR3 → ASTAP → Astrometry.net (all)** selected, SASpro tries up to four passes in sequence and stops at the first that succeeds:
+With **Gaia → ASTAP → Astrometry.net (all)** selected, SASpro tries up to four passes in sequence and stops at the first that succeeds:
 
-1. **In-house Gaia DR3** — triangle/Hough + RANSAC against the local Gaia catalog. Fast when a seed is available, no external processes, handles rotation/scale/parity automatically. With no RA/Dec in the header it recovers one blind from the quad index first (§15.5), so a missing pointing no longer forces the chain down to ASTAP.
-2. **In-house Gaia DR3, blind retry** — if the seeded attempt above failed, the seed itself is the prime suspect, so SASpro discards both the pointing *and* the scale and asks the quad index outright (§15.6). Runs only when the first pass actually used a seed; costs about a second on a path that has already failed.
-3. **ASTAP seeded** — runs ASTAP with `-ra`, `-spd`, `-scale`, `-r` and computed `-fov` arguments. Very fast when seed is accurate.
+1. **In-house Gaia** — triangle/Hough + RANSAC against the local Gaia catalog. Fast when a seed is available, no external processes, handles rotation/scale/parity automatically. With no RA/Dec in the header it recovers one blind from the quad index first (§15.5), so a missing pointing no longer forces the chain down to ASTAP.
+2. **In-house Gaia, blind retry** — if the seeded attempt above failed, the seed itself is the prime suspect, so SASpro discards both the pointing *and* the scale and asks the quad index outright (§15.6). Runs only when the first pass actually used a seed; costs about a second on a path that has already failed.
+3. **ASTAP seeded** — runs ASTAP with `-ra`, `-spd`, `-scale`, `-r` and computed `-fov` arguments, taken from the header in Auto seed mode and from the manual fields in Manual seed mode. Very fast when seed is accurate.
 4. **ASTAP blind** — runs ASTAP with `-r 179 -fov 0 -z 0`, no coordinates. Slower but can solve from nothing.
 5. **Astrometry.net** — local `solve-field` if the path is configured, otherwise uploads to `nova.astrometry.net` via API. The slowest option; a lifeboat for fields the other solvers can't crack.
 
@@ -110,7 +110,7 @@ Each pass's status is reported live in the dialog's status strip and (for headle
 
 When you click **Start** with Mode = Active View, SASpro grabs the current document's image array and its metadata, derives a seed header, runs the fallback chain, and merges the resulting WCS into the document's header. The merge preserves everything in your acquisition header (OBJECT, EXPTIME, GAIN, FILTER, DATE-OBS, OBSERVER, telescope details, etc.) and only overwrites the WCS/SIP cards — so you don't lose metadata by solving.
 
-The document emits its `changed` signal and the header dock refreshes automatically to show the newly-written CTYPE1/CTYPE2, CRPIX1/CRPIX2, CRVAL1/CRVAL2, CD1\_1…CD2\_2, and (if a Gaia DR3 solve succeeded) `SOLVRMS` / `SOLVP95` / `SOLVNSTR` cards reporting fit quality.
+The document emits its `changed` signal and the header dock refreshes automatically to show the newly-written CTYPE1/CTYPE2, CRPIX1/CRPIX2, CRVAL1/CRVAL2, CD1\_1…CD2\_2, and (if a Gaia solve succeeded) `SOLVRMS` / `SOLVP95` / `SOLVNSTR` cards reporting fit quality.
 
 On success, a non-modal **Plate Solve Successful** popup shows:
 
@@ -122,7 +122,7 @@ On success, a non-modal **Plate Solve Successful** popup shows:
 - Parity (normal vs flipped).
 - Offset from the seed (if a seed was used) in arcminutes.
 - Distortion status (SIP order and term count, or “linear TAN” if no SIP).
-- Fit RMS and matched star count (Gaia DR3 solver only — ASTAP and Astrometry.net don't report residuals).
+- Fit RMS and matched star count (Gaia solver only — ASTAP and Astrometry.net don't report residuals).
 - A **seed-grade** warning, in amber, if the solve came back as a quad-index placement rather than a refined fit (§15.7). Such a solution carries no RMS at all, so without this line it would look like an ordinary solve.
 
 ## 9. File mode
@@ -214,12 +214,12 @@ for the det>0 branch, and the mirrored equivalent for det&lt;0. §14.14 explains
 
 ### 14.4 Gaia library (astrometric vs spectral)
 
-SASpro ships with two Gaia DR3 library formats, pulled from different ESA data products:
+SASpro ships with two Gaia library formats, pulled from different ESA data products:
 
 - **Astrometric tiers** — dense, high-completeness; sourced from Gaia's astrometric catalogue. *Preferred* for plate solving. The solver checks for installed astrometric bands first.
 - **XP spectral library** — sparser but carries low-resolution spectra, used for Spectrophotometric Standard Star Calibration (SSSC). Falls back to this if no astrometric tiers are installed.
 
-Install either (or both) via **Settings → Gaia DR3 Library**. If neither is installed, the Gaia solver refuses with a clear error message pointing to the installer.
+Install either (or both) via **Settings → Gaia Local Library**. If neither is installed, the Gaia solver refuses with a clear error message pointing to the installer.
 
 ### 14.5 Star detection (SEP)
 
@@ -485,7 +485,7 @@ astap.exe -f <tmp.fit>
   -r <radius-deg> -fov <fov-deg> -wcs -sip
 ```
 
-where SPD = Dec + 90°, the radius comes from the Search Radius control (§5), and the FOV comes from the FOV control. Blind invocation (Pass 3) drops the seed arguments and uses `-r 179 -fov 0 -z 0`.
+where SPD = Dec + 90°, RA/Dec and scale come from the header (Auto seed mode) or the manual fields (Manual; an empty Scale field falls back to the header, and `-scale` is left out when neither has one), the radius comes from the Search Radius control (§5), and the FOV is the image height × that scale (`-fov 0` without a scale). Blind invocation (Pass 3) drops the seed arguments and uses `-r 179 -fov 0 -z 0`.
 
 ASTAP's documented exit codes are decoded and reported in the log:
 
@@ -576,7 +576,7 @@ Built from the **Bright (G &lt; 17)** astrometric tier, the figures below are me
 | Layer 1 | 4′ | G ≤ 15.4 | 10′ – 32′ | 34,900,003 | 832 MB | about 6 minutes |
 | Layer 0 | 2′ | G ≤ 17.4 | 5′ – 16′ | 127,719,163 | 2.97 GB | roughly 30–45 min |
 
-Layers 7–2 are marked Recommended and together cover roughly 20′ to 34° — everything most imaging rigs produce — for under 320 MB and a few minutes of building. Layers 1 and 0 are for long-focal-length narrow fields and are the only expensive ones. Build them from the Gaia DR3 Library's **Blind Solve Index** tab, reachable from the **Open Gaia Database…** button in this dialog.
+Layers 7–2 are marked Recommended and together cover roughly 20′ to 34° — everything most imaging rigs produce — for under 320 MB and a few minutes of building. Layers 1 and 0 are for long-focal-length narrow fields and are the only expensive ones. Build them from the Gaia Local Library's **Blind Solve Index** tab, reachable from the **Open Gaia Database…** button in this dialog.
 
 Each layer is a single `.saq` file: a 128-byte header followed by four contiguous memory-mapped arrays (index stars, sorted hash keys, quantised codes, quad references). Nothing is loaded into RAM up front; lookups page in from the map.
 
@@ -640,7 +640,7 @@ Sometimes the quad index identifies the field correctly and the refinement still
 
 The WCS is built from the quad match's own centre, scale, roll and parity — not the header's rotation, since a wrong CROTA2 is one of the reasons refinement fails in the first place. Expect accuracy of a few pixels: enough to know what you photographed and to overlay a catalogue, not enough to measure with.
 
-> **Credits.** The **solver orchestration** (four-pass fallback chain with cross-solver state preservation and settings restoration), the **In-House Gaia DR3 engine** (triangle-invariant matcher with vertex-vote-and-RANSAC consensus, Hough translation-vote fallback with 3×3 neighbourhood merging and similarity-RANSAC refinement, spiral seed search over scale and parity variants, iterative WCS refinement with pixel-relative convergence, pixel-relative RMS quality gate, failed-match catalog-star exclusion for retry rounds, SIP-order-by-match-count fitting, focal-length recomputation from solved plate scale, bidirectional SIP degree search on parameter-penalised residuals, unit-vector projection-point centroid for pole- and wrap-safe TAN fitting), the **native blind solver and its locally-built quad index** (layer design and scale banding, `.saq` memory-mapped index format, multi-process local builder, per-quad adaptive code tolerance, quad-seeded grid collapse, automatic blind retry after a failed seeded solve, and the labelled seed-grade fallback), the **acquisition-header-preserving WCS merge policy**, the **catalog object lookup** with M/NGC/IC/UGC/Sh2/LBN/LDN/Abell/PK/PN-G/Arp prefix normalisation and both bundled bright-star and 100 000+-object catalog search, the **ASTAP seed heuristics** (radius and FOV mode controls, scale-aware FOV computation, exit-code decoding and sidecar validation), the **preset system with draggable canvas shortcuts**, and the **View Bundle application** are all original work by **Franklin Marek** for SetiAstro Suite Pro. <br><br> Standard algorithms credited to community: triangle star-pattern matching follows **Groth (1986, AJ 91:1244)**, with the invariant-pair + vertex-vote formulation and RANSAC consensus structure following **Beroiz, Cabral & Sanchez (2020, A&C 32:100384)** (astroalign); Hough-transform catalog matching follows **Hough (1962, US Patent 3,069,654)** and **Ballard (1981, Pattern Recognition 13(2):111)**, with the voting-on-translation-offsets application following **Tabur (2007, PASA 24:189)**; FOCAS voting-based catalog matching is **Valdes et al. (1995, PASP 107:1119)**; RANSAC is **Fischler & Bolles (1981, Comm. ACM 24(6):381)**. FITS WCS standards: TAN gnomonic projection follows **Greisen & Calabretta (2002, A&A 395:1061)**; SIP distortion polynomial follows **Shupe et al. (2005, ADASS XIV)**; the four-star AB-frame geometric hash and the Bayesian log-odds acceptance test used by the blind solver follow **Lang, Hogg, Mierle, Blanton & Roweis (2010, AJ 139:1782)**, implemented natively against SASpro's own locally-built Gaia quad index. <br><br> External tools and libraries: **ASTAP** is Han Kleijn's standalone plate solver (used as an external process; SASpro drives it with seed arguments and parses its `.wcs` sidecar); **Astrometry.net** is **Lang et al. (2010, AJ 139:1782)** with the web API at `nova.astrometry.net` and local `solve-field` both supported. **Gaia DR3** catalog data is **Gaia Collaboration et al. (2023, A&A 674:A1)**, delivered through SASpro's local astrometric-tier library (preferred) or the XP-spectral library (fallback, shared with SSSC). **SEP** (Barbary 2016, JOSS 1:58) provides star detection, deriving from **Source Extractor** (Bertin & Arnouts 1996, A&AS 117:393). **Astropy** provides FITS I/O, the `WCS` class, `fit_wcs_from_points`, `proj_plane_pixel_scales`, and `SkyCoord`. **SciPy** provides `cKDTree` / `KDTree` for nearest-neighbour matching and `linalg.lstsq` for affine fits. **NumPy** provides the array engine, **PyQt6** provides the UI framework (including `QProcess` for driving external solvers), and **requests** provides HTTP transport for the Astrometry.net API.
+> **Credits.** The **solver orchestration** (four-pass fallback chain with cross-solver state preservation and settings restoration), the **In-House Gaia engine** (triangle-invariant matcher with vertex-vote-and-RANSAC consensus, Hough translation-vote fallback with 3×3 neighbourhood merging and similarity-RANSAC refinement, spiral seed search over scale and parity variants, iterative WCS refinement with pixel-relative convergence, pixel-relative RMS quality gate, failed-match catalog-star exclusion for retry rounds, SIP-order-by-match-count fitting, focal-length recomputation from solved plate scale, bidirectional SIP degree search on parameter-penalised residuals, unit-vector projection-point centroid for pole- and wrap-safe TAN fitting), the **native blind solver and its locally-built quad index** (layer design and scale banding, `.saq` memory-mapped index format, multi-process local builder, per-quad adaptive code tolerance, quad-seeded grid collapse, automatic blind retry after a failed seeded solve, and the labelled seed-grade fallback), the **acquisition-header-preserving WCS merge policy**, the **catalog object lookup** with M/NGC/IC/UGC/Sh2/LBN/LDN/Abell/PK/PN-G/Arp prefix normalisation and both bundled bright-star and 100 000+-object catalog search, the **ASTAP seed heuristics** (radius and FOV mode controls, scale-aware FOV computation, exit-code decoding and sidecar validation), the **preset system with draggable canvas shortcuts**, and the **View Bundle application** are all original work by **Franklin Marek** for SetiAstro Suite Pro. <br><br> Standard algorithms credited to community: triangle star-pattern matching follows **Groth (1986, AJ 91:1244)**, with the invariant-pair + vertex-vote formulation and RANSAC consensus structure following **Beroiz, Cabral & Sanchez (2020, A&C 32:100384)** (astroalign); Hough-transform catalog matching follows **Hough (1962, US Patent 3,069,654)** and **Ballard (1981, Pattern Recognition 13(2):111)**, with the voting-on-translation-offsets application following **Tabur (2007, PASA 24:189)**; FOCAS voting-based catalog matching is **Valdes et al. (1995, PASP 107:1119)**; RANSAC is **Fischler & Bolles (1981, Comm. ACM 24(6):381)**. FITS WCS standards: TAN gnomonic projection follows **Greisen & Calabretta (2002, A&A 395:1061)**; SIP distortion polynomial follows **Shupe et al. (2005, ADASS XIV)**; the four-star AB-frame geometric hash and the Bayesian log-odds acceptance test used by the blind solver follow **Lang, Hogg, Mierle, Blanton & Roweis (2010, AJ 139:1782)**, implemented natively against SASpro's own locally-built Gaia quad index. <br><br> External tools and libraries: **ASTAP** is Han Kleijn's standalone plate solver (used as an external process; SASpro drives it with seed arguments and parses its `.wcs` sidecar); **Astrometry.net** is **Lang et al. (2010, AJ 139:1782)** with the web API at `nova.astrometry.net` and local `solve-field` both supported. **Gaia** catalog data is **Gaia Collaboration et al. (2023, A&A 674:A1)**, delivered through SASpro's local astrometric-tier library (preferred) or the XP-spectral library (fallback, shared with SSSC). **SEP** (Barbary 2016, JOSS 1:58) provides star detection, deriving from **Source Extractor** (Bertin & Arnouts 1996, A&AS 117:393). **Astropy** provides FITS I/O, the `WCS` class, `fit_wcs_from_points`, `proj_plane_pixel_scales`, and `SkyCoord`. **SciPy** provides `cKDTree` / `KDTree` for nearest-neighbour matching and `linalg.lstsq` for affine fits. **NumPy** provides the array engine, **PyQt6** provides the UI framework (including `QProcess` for driving external solvers), and **requests** provides HTTP transport for the Astrometry.net API.
 
 ---
 

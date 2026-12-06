@@ -16,7 +16,7 @@ The right pane shows the live result at the current zoom. It updates automatical
 
 ### Broadband RGB
 
-Pick your base RGB image from the top dropdown. All currently open documents with an image are listed. **↺ Refresh** re-reads the open document list without resetting your other picks — use it after you've loaded new images into SASpro.
+Pick your base RGB image from the top dropdown. All currently open documents with an image are listed. **↺ Refresh** re-reads the open document list in every dropdown, including the rows added with **+ Add Filter**, without resetting your picks — use it after you've loaded new images into SASpro. You can also drag an image's ⧉ tab onto this dropdown, or onto an enabled channel's source dropdown, to choose it.
 
 ### The three fixed narrowband channels
 

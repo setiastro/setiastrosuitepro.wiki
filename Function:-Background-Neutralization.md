@@ -12,9 +12,9 @@ Pick a patch of empty sky — manually or automatically — and click **Apply Ne
 
 ### Preview & apply
 
-- **Enable Auto-Stretch** toggles a non-destructive preview stretch so you can see faint background structure while picking a patch; the data processed on Apply is always the linear source.
-- **Zoom In / Out / Fit to View** navigate the preview; the wheel also zooms (anchored under the cursor). While the user hasn't manually zoomed, resizes refit automatically.
-- **Apply Neutralization** commits a “Background Neutralization” step (and records the sample box so the operation is replayable); **Cancel** closes without changes. The dialog follows the active image window, so clicking a different view loads it in place.
+- **Toggle Auto-Stretch** toggles a non-destructive preview stretch so you can see faint background structure while picking a patch; the sample box stays put, and the data processed on Apply is always the linear source.
+- **Zoom In / Out / Fit to View** navigate the preview; the mouse wheel scrolls a zoomed-in preview rather than zooming. While the user hasn't manually zoomed, resizes refit automatically.
+- **Apply Neutralization** commits a “Background Neutralization” step (and records the sample box so the operation is replayable); **Cancel** closes without changes. The dialog follows the active image window, so clicking a different view loads it in place and clears the sample box: draw a new one, or click Find Background, for that image.
 - **Grip** (bottom-left) drags to the canvas to mint a shortcut — with a box, as a `rect` preset; without one, as `auto` so each drop re-finds its own patch.
 
 ## 2. Technical details

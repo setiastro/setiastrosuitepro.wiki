@@ -52,7 +52,7 @@ The middle-panel **Object Types** filter further narrows by what the catalog's T
 10. **Type** — object type (Galaxy, Planetary Nebula, Open Cluster...).
 11. **Magnitude** — visual magnitude where known.
 12. **Size (arcmin)** — angular size, usually major × minor. Abell clusters show galaxy count instead.
-13. **Score** — 0-100 observability score for tonight.
+13. **Score** — 0-100 observability score for the night that holds your Date and Time. A night runs noon to noon, so a time after midnight (01:30 on the 4th) scores the night that began on the evening of the 3rd. The right-click Visibility Plot, Weekly Score, Full Year Analysis and Field Rotation show that same night.
 14. **Community** — ✓ (green) when the object falls inside a published footprint on the **Seti Astro Community Atlas** (fetched in the background from the atlas CDN; the mark appears a few seconds after Calculate finishes).
 
 Sort by any column (click the header). Size column is smart: `12.0 x 8.5` sorts by the larger dimension, `Num Galaxies: 51` sorts by galaxy count, plain numbers sort numerically.

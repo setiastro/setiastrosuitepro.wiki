@@ -2,7 +2,7 @@ A named group of SASpro views and / or disk files that can be targeted together 
 
 > **Workflow**<br> **Open View Bundles**. **Create a bundle** (New Bundle) and give it a name (F2 or double-click). **Add targets** three ways: drag view tabs onto the dialog / bundle chip, click **Add from Open…** for a checkbox picker of all open views (with Select All), or use **Add Files…** / **Add Directory (Recursive)…** for disk files. **Drop a shortcut** onto the dialog, the Views list, or the bundle's chip to apply it to every target in the bundle. **Drop a Function Bundle** to apply its whole step sequence to every target. **Compress to Chip** pins the bundle as an orange chip on the shortcut canvas.
 
-> The signature behaviour of this tool is **mixed on-disk + in-memory targeting**. A single bundle can carry both open views (identified by their document pointer) and disk files (identified by path), and when a shortcut lands on the bundle, SASpro handles each kind correctly: views get the shortcut dispatched to their MDI subwindow and process in place; files are loaded headlessly into a transient `ImageDocument`, processed through the same dispatcher via a fake-subwindow shim, and saved back to disk — without ever appearing in the MDI or the DocManager. The file path is the critical bit: it lets you batch 100 raw frames through a pipeline overnight without opening 100 tabs.
+> The signature behaviour of this tool is **mixed on-disk + in-memory targeting**. A single bundle can carry both open views (identified by their document pointer) and disk files (identified by path), and when a shortcut lands on the bundle, SASpro handles each kind correctly: views get the shortcut dispatched to their MDI subwindow and process in place; files are loaded headlessly into a transient `ImageDocument`, processed through the same dispatcher via a fake-subwindow shim, and saved to disk (as copies in a folder you pick, or over the originals; SASpro asks first, see §10) — without ever appearing in the MDI or the DocManager. The file path is the critical bit: it lets you batch 100 raw frames through a pipeline overnight without opening 100 tabs.
 
 > **Contents**<br> [1. The bundle concept](#1-the-bundle-concept)<br> [2. Adding views](#2-adding-views)<br> [3. Adding files](#3-adding-files)<br> [4. Removing and per-item actions](#4-removing-and-per-item-actions)<br> [5. Applying a shortcut](#5-applying-a-shortcut)<br> [6. Applying a Function Bundle](#6-applying-a-function-bundle)<br> [7. The view-bundle chip](#7-the-view-bundle-chip)<br> [8. Technical details](#8-technical-details)
 
@@ -134,7 +134,7 @@ For each file target, the chain is:
 4. sw    = _FakeSubWindow(view)           # has .widget() returning the view
 5. for step in steps:
        mw._handle_command_drop(step, target_sw=sw)
-6. save_image(doc.image, path, …)      # legacy I/O writes back to disk
+6. save_image(doc.image, target, …)    # the original, or a copy in the chosen folder (§10)
 ```
 
 The two shim classes are small by design:
@@ -161,7 +161,12 @@ save_image(
 )
 ```
 
-The default target path is the source path (overwrite). An alternate `out_dir` can be passed through the UI-based save path (`_apply_payload_to_single_file_via_ui`) if a non-destructive copy is wanted; the headless path currently always overwrites.
+When the bundle holds files, SASpro asks where the results go before anything runs:
+
+- **Save Copies to a Folder…** (recommended) — pick a folder; each result is saved there under its own file name and the originals stay as they are. A name that is already taken in that folder (or used by another file of the same run) gets `_1`, `_2`, … added. The summary says which folder the copies are in.
+- **Overwrite the Originals** — each result is saved over its file. There is no undo.
+
+Cancel (or cancelling the folder picker) stops before any view or file is processed.
 
 Format is inferred from the target path's extension. JPEG is normalised to `jpg`. Original header, bit depth, and mono flag flow through from the loaded document's metadata so round-tripping preserves what matters.
 
