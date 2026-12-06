@@ -137,7 +137,7 @@ A large detection counts as a star when it is bright (its core at least 90 % of
 The checkbox **Augment with Gaia Local DB** fills in the stars SEP missed — typically bright saturated stars (where SEP's background estimate breaks down and no detection fires) and faint catalogued stars that didn't pass the detection threshold. Requires:
 
 - A plate-solved image (the dialog needs the WCS to project catalogue positions to pixels). Opening Mask Creation on an unsolved doc greys the checkbox out with an explanatory tooltip.
-- At least one installed Gaia Local DB astrometric band (configured under Settings → Gaia Local DB Library → Astrometry).
+- At least one installed Gaia Local DB astrometric band (configured under Settings → Gaia Local Library → Astrometry).
 
 The **Max G** spinner (6.0–20.0, default 17.0) controls how deep the catalogue query goes. 17 is a good default for most data; raise to 18–19 for very deep or narrowband imaging where the extra faint stars are worth masking.
 
@@ -390,7 +390,7 @@ with the sigma left for OpenCV to derive automatically from the kernel size via 
 >
 > - **SEP (Source Extraction and Photometry)** — Barbary, K. (2016). “SEP: Source Extraction and Photometry.” *Journal of Open Source Software*, 1(6), 58. DOI: 10.21105/joss.00058. SEP is a Python port of core routines from SExtractor (Bertin & Arnouts 1996, “SExtractor: Software for source extraction,” *A&AS* 117, 393–404); SASpro uses it for star detection in the Star Mask path.
 > - **OpenCV** — Bradski, G. (2000). “The OpenCV Library.” *Dr. Dobb's Journal of Software Tools*. Used for polygon and ellipse rasterisation (`fillPoly`, `ellipse`), Gaussian blurring, colour-space conversions (`COLOR_RGB2HLS`, `COLOR_RGB2YCrCb`), and image resampling.
-> - **Gaia Data Release 3** — Gaia Collaboration (2023). “Gaia Data Release 3: Summary of the content and survey properties.” *A&A* 674, A1. DOI: 10.1051/0004-6361/202243940. The Gaia augment uses catalogue positions and G-band photometry from DR3, queried through SASpro's local Gaia DB implementation.
+> - **Gaia Data Release 4** — Gaia Collaboration (2026). “Gaia Data Release 4: Summary of the contents and survey properties.” *A&A*, Gaia DR4 special issue. Libraries installed before DR4 are **Gaia Data Release 3** — Gaia Collaboration (2023). “Gaia Data Release 3: Summary of the content and survey properties.” *A&A* 674, A1. DOI: 10.1051/0004-6361/202243940. The Gaia augment uses catalogue positions and G-band photometry from your local Gaia library, DR4 or DR3.
 > - **ITU-R Recommendation BT.601** — “Studio encoding parameters of digital television for standard 4:3 and wide-screen 16:9 aspect ratios.” The luminance coefficients (0.2989, 0.5870, 0.1140) used by the Lightness component come from this standard.
 > - **HSL/HSV colour space** — Smith, A. R. (1978). “Color gamut transform pairs.” *SIGGRAPH Computer Graphics*, 12(3), 12–19. OpenCV's `COLOR_RGB2HLS` implements the standard HLS transformation; the hue-angle slicing used by the colour masks is a direct consequence of this geometry.
 > - **Diffuse structure detector** — `diffuse_structure_mask` and `suggest_diffuse_structure_settings` live in SASpro's `imageops` module; see Credits in that module for its own references.

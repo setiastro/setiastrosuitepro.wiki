@@ -250,7 +250,7 @@ Four columns: Filter – Exposure – Size, Metadata, Drizzle (per-group indicat
 **Output**:
 
 - **Auto-crop output** + **Coverage %** — crops the final image to pixels covered by at least this fraction of frames (default 95%). Prevents the ragged, dark-cornered borders you get from registered mosaics.
-- **Plate solve master(s) before saving** — runs the Gaia DR3 → ASTAP → Astrometry.net waterfall on the final master and merges the WCS into the saved FITS header.
+- **Plate solve master(s) before saving** — runs the Gaia → ASTAP → Astrometry.net waterfall on the final master and merges the WCS into the saved FITS header.
 - **Save rejection layers with master lights**, **Save per-frame rejection masks** — §6.9.
 
 **Grouping & Debayer**:
