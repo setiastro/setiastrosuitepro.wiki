@@ -2,9 +2,21 @@ Replace the luminance channel of an RGB image with luminance taken from another 
 
 ## 1. Opening the dialog
 
-The active image window is the **target** — its colour is kept and its luminance is replaced. It must be a 3-channel RGB image; mono or RGBA targets are refused with a message. The dialog then lists every other open image that could serve as the luminance source (mono, or any image whose first channel can be used as L); if nothing qualifies, you're told to open one.
+The active image window is the **target** — its colour is kept and its luminance is replaced. It must be a 3-channel RGB image; mono or RGBA targets are refused with a message. The dialog then lists every other open image that could serve as the luminance source (mono, or any image whose first channel can be used as L); if nothing qualifies, you're offered the chance to open one, and the dialog opens once it's loaded.
 
-This dialog is a modal picker — there's no live preview and no Push. On OK, the chosen settings run immediately against the target document as a single undoable edit named “Recombine Luminance”. Cancel leaves everything alone.
+The dialog is a window you can leave open: the preview fills the left side, the settings sit on the right, and nothing touches the target until you click **Apply**. The target is fixed for the life of the dialog (its name is shown at the top of the settings); to recombine into a different image, click that image and open the tool again. The source list follows the images you open and close while the dialog is up, and you can drag an image's tab onto the list to pick it.
+
+A **Preview tab** works as a target too. When the source is the same size as the full image, the same area is cut out of it, so the preview tab is recombined with its own part of the L.
+
+### The preview
+
+Every change to the source, the profile or a slider updates the preview once you pause (the sliders are debounced, so dragging one doesn't queue a stack of renders). The work runs off the main window's thread, so SASpro stays responsive while it renders.
+
+- **After / Before / Split / Side by side** — the same compare bar as the other preview tools. **Hold to compare** (or hold **Space**) peeks at the original; in Split mode drag the divider in the image.
+- **Zoom** — mouse wheel zooms about the cursor, drag pans, and the buttons give Zoom Out, Zoom In, **1:1** and **Fit** (Fit keeps the image fitted as you resize the window).
+- **Whole frame + zoomed detail** — the full frame is rendered from a copy at most 1600 px on its long side. When you zoom in past that copy, the visible area is recomputed at screen resolution, and at **1:1** or closer at full resolution, so chrominance NR and noise look exactly as they will after Apply.
+- **Auto-stretch preview** — a display-only stretch, measured once on the target and used for both Before and After, so the comparison shows only what the recombine changes. It's switched on automatically when the target looks linear and off when it is already stretched. Apply never stretches anything.
+- **Mask** — when the target has an active mask, the preview blends through it exactly as Apply will: white areas take the recombine, black areas keep the original. Applying, removing or inverting the mask while the dialog is open updates the preview.
 
 ## 2. Luminance source
 
@@ -49,7 +61,7 @@ When the dialog opens, and whenever you change the source dropdown, SASpro picks
 - **4. Global default** — whatever profile you last confirmed in this dialog is remembered on the main window as `self.luma_method` and reused.
 - **5. Rec.709** — final fallback.
 
-Once you manually pick a profile from the dropdown (as opposed to accepting the auto-selection), SASpro stops re-selecting on subsequent source-combo changes — your choice sticks for the rest of the dialog's lifetime. Clicking OK persists that choice as the new global default.
+Once you manually pick a profile from the dropdown (as opposed to accepting the auto-selection), SASpro stops re-selecting on subsequent source-combo changes — your choice sticks for the rest of the dialog's lifetime. Clicking Apply persists that choice as the new global default.
 
 ## 4. Blend strength
 
@@ -63,7 +75,7 @@ At 1.00 the new L replaces the old entirely; at 0.70 you keep 30% of the origina
 
 ## 5. Advanced controls
 
-Collapsed by default; click the **▶ Advanced** button to expand. All four sliders operate before the final result is written, in the order Saturation → Chrominance NR → Recombine.
+Collapsed the first time; click the **▶ Advanced** button to expand (the dialog remembers whether you left it open). All four sliders operate before the final result is written, in the order Saturation → Chrominance NR → Recombine.
 
 ### Saturation boost
 
@@ -89,9 +101,27 @@ Collapsed by default; click the **▶ Advanced** button to expand. All four slid
 
 0.00 to 1.00, default 0.00. Compresses large upward scale factors so that highlights don't blow out when the new L is substantially brighter than the target's own L. See § 8.6 for the compression curve — above k ≈ 0.3 the knee becomes visible; most work is fine at 0.00.
 
-## 6. OK / Cancel
+## 6. Apply / Reset / Close
 
-OK persists the chosen profile as the new default and runs `apply_recombine_to_doc` against the target. The resulting edit shows up in Undo History as “Recombine Luminance”; the log records source title, target title, profile, and all four Advanced values. Cancel discards every slider state — nothing is persisted except through OK.
+**Apply** persists the chosen profile as the new default, runs the recombine on the full-resolution target (the same function the headless command uses) and closes the dialog. The resulting edit shows up in Undo History as “Recombine Luminance”; the log records source title, target title, profile, and all four Advanced values. **Reset** puts every slider back to its default and re-picks the profile for the chosen source; the source, the Advanced fold and the preview settings stay as they are. **Close** discards every slider state — nothing is persisted except through Apply.
+
+Apply also records its settings, so **Replay Last Action** and the replay history can run the same recombine again (on the full image behind a Preview tab, for example).
+
+### Masks
+
+An active mask on the target limits the recombine to the mask's white areas: the result is `original·(1−M) + recombined·M`, the same blend every SASpro tool uses. Grey areas get a partial recombine. This applies to Apply, to shortcuts and to scripts alike, and the log line says “through the active mask” when one was used.
+
+### The grip: shortcuts and headless runs
+
+The small icon at the bottom left of the dialog is a grip. Drag it onto the empty canvas to make a shortcut with the dialog's current settings, including the luminance source by name. Double-click that shortcut to open the dialog with those settings; drop it on a colour image to apply them straight away, without the dialog. A plain Recombine Luminance shortcut with no settings still opens the dialog when dropped on an image.
+
+A shortcut names its source, so the image it names must be open when you drop it. If it isn't, SASpro says so and changes nothing; it never substitutes another image's luminance.
+
+The settings a shortcut or script can carry:
+
+- `source_title` — the luminance image's name (its window name or file name). Without it, the first open mono image is used, else the first other one.
+- `method` — the weighting profile key, e.g. `rec709`, `max` or `sensor:Sony IMX571 (ASI2600/QHY268)`.
+- `blend`, `soft_knee`, `pedestal`, `saturation_boost`, `chrominance_nr_sigma` — the sliders, with the dialog's defaults (1.0, 0.0, 0.05, 0.0, 0.0).
 
 ## 7. Companion: Extract Luminance (button, no dialog)
 
@@ -106,10 +136,10 @@ There's no dialog for the extract side — a toolbar button on the main window p
 Inside `apply_recombine_to_doc`:
 
 ```text
-rgb_target  ─▶  saturation boost  ─▶  chrominance NR  ─▶  recombine(., new_L)  ─▶  out
+rgb_target  ─▶  saturation boost  ─▶  chrominance NR  ─▶  recombine(., new_L)  ─▶  mask blend  ─▶  out
 ```
 
-Both pre-passes act on colour-space representations that leave luminance invariant, so they can't change the Y value SASpro is about to overwrite. New L is independently computed from the source document (passed through if mono, computed by `compute_luminance` if RGB).
+Both pre-passes act on colour-space representations that leave luminance invariant, so they can't change the Y value SASpro is about to overwrite. New L is independently computed from the source document (passed through if mono, computed by `compute_luminance` if RGB). The mask blend runs only when the target has an active mask, and blends against the original target (before the saturation and chrominance passes), with the mask nearest-resized to the image.
 
 ### 8.2 Saturation boost (HSV path)
 

@@ -82,13 +82,14 @@ Every way of adding files (the bar at the bottom, the Pipeline cards, the Add bu
 - **Masters go to the master lists**, whichever button brought them in. A file is a master when its `IMAGETYP` says so (*Master Dark*, *Master Flat*, *MasterBias*: PixInsight writes these, in FITS and in XISF's `imageType`), when its file name says *master* or *stacked* as a word of its own (SASpro's `MasterDark_…`, PixInsight's `masterFlat_BIN-1_…`, Siril's `dark_stacked`), or when `NCOMBINE` or `STACKCNT` says it combines more than one frame. Master darks, master bias frames and master flat darks go to **Master Darks**; master flats to **Master Flats**. 32-bit float pixels alone don't make a master: Siril converts raw frames to float.
 - **Raw frames** go by `IMAGETYP`, then by a folder named Darks, Flats, Lights…, then by the file name (`dark_001`, `FLAT_Ha_0001`). Bias and flat-dark frames count as darks.
 - **Left out**: finished stacks (`MasterLight_…`, `IMAGETYP = MASTER STACK`) and rejection, weight and slope maps. They are not frames to calibrate.
+- **Culled frames**: files named `Bad_…` (any case), the prefix Blink's *Rename Flagged Images* adds, are left out of folder scans and of the Calibrated folder's frames on the Image Integration tab. A file picked by hand with Add Files still goes in.
 - **Files that say nothing** about their kind: from an Add Darks/Flats/Lights button they are taken as that kind. From **Add Directory…** at the bottom, the suite asks once what they are (lights, darks, flats, or leave them out).
 
 After a folder scan, or when a file went somewhere other than the button's own tab, a bubble lists how many of each kind went where.
 
 ### 1.4 Before you run: settings that cost quality
 
-**Run Full Pipeline**, **Calibrate Lights**, **Register & Integrate** and **Integrate** first check the settings against the frames loaded. When one would cost the stack quality, a **Before You Run** window lists it with a green button that fixes it; **Run Anyway** runs with the settings as they are (red when something on the list makes the stack noticeably worse), and **Cancel** stops. The checks:
+**Run Full Pipeline**, **Calibrate Lights**, **Register & Integrate** and **Integrate** first check the settings, masters and filter names against the frames loaded. When one would cost the stack quality, a **Before You Run** window lists it with a way to fix it (a green button, or for masters the group's master list); **Run Anyway** runs with the settings as they are (red when something on the list makes the stack noticeably worse), and **Cancel** stops. The checks:
 
 | Setting | Why it costs quality | Fix |
 |---|---|---|
@@ -102,8 +103,11 @@ After a folder scan, or when a file went somewhere other than the button's own t
 | SNR-weighted frame weighting | Scores noise alone, so dew, haze and cloud score well. | Switch to Balanced |
 | CFA Drizzle on fewer than 64 frames (96 at 3×) | Too few samples to cover every output pixel: patches. | Drizzle the debayered frames, for this run |
 | Apply Bias Subtraction with a master dark | A master dark built from raw darks already holds the bias, so it comes off twice and pixels pushed below zero are lost. | Turn off Bias Subtraction |
+| Split dual-band OSC with lights that aren't dual-band | The split stacks emission lines only and replaces every group with its line groups. Next to a dual-band filter, a colour group whose filter it doesn't know (L-Pro, UV/IR) is split as Hα + OIII and gets no colour master; mono L/R/G/B frames, and colour frames through a single line filter, get no master at all (red). | Turn off the split, and stack those groups in a run of their own |
+| A master dark or flat that doesn't match its lights | Darks: another size, an exposure more than 5% off, another gain or offset, or a temperature more than 5 °C away take off the wrong amount of dark current (the Lights tab badge already flags 2 °C). Flats: another size, filter or gain. Every frame is checked against the master it actually gets, masters picked per frame included (amber). | Each group that is off is listed with its master list, the one in its Dark or Flat row on the Lights tab: pick another master, or *Add a master dark…* / *Add a master flat…* to load one from disk. Under each list the window says whether a loaded master would match, or which master to build (“No loaded master dark is 30 s, gain 110, −10 °C”). **Run Anyway** calibrates with the masters shown. |
+| Two filter names that may be one filter, not answered yet | Duo-Band next to HO or SO, say, left for later when the lights were added (§5.1). Kept apart, each name makes its own master from part of the frames (amber). | Stack Them Together; **Run Anyway** keeps them apart |
 
-**Calibrate Lights** on its own checks only the bias; with *Auto-register & integrate after calibration* on, it checks everything. Groups of fewer than 3 frames are left out of the rejection checks (no method can reject on 2). Star Trail mode picks Max Value on purpose. What you decide here is not asked again during the run: the ESD and CFA questions that used to come up after registration stay quiet. Untick **Check settings before each run** in the window, or in Stacking Settings → General, to run without the pause; the ⚠ line on the Pipeline page stays.
+**Calibrate Lights** on its own checks only the bias, the masters and the filter names; with *Auto-register & integrate after calibration* on, it checks everything. **Register & Integrate** and **Integrate** don't check the masters: calibration is done by then. Groups of fewer than 3 frames are left out of the rejection checks (no method can reject on 2). Star Trail mode picks Max Value on purpose. What you decide here is not asked again during the run: the ESD and CFA questions that used to come up after registration stay quiet. To start runs without the window, untick **Show these warnings before each run** in it, or **Warn about problems before each run** in Stacking Settings → General; the ⚠ line on the Pipeline page stays.
 
 ## 2. Camera RAW and TIFF frames
 
@@ -111,7 +115,7 @@ Darks, Flats, Lights and Image Integration take frames as they come off the came
 
 - **Bayer raws** stay a mosaic. Darks and flats are applied to the mosaic, and the calibrated frame is debayered with the rest, by the method in Settings, using the Bayer pattern LibRaw reports for the camera (written to the calibrated frame as `BAYERPAT`). Converting first debayered before calibration, so its masters were colour.
 - **X-Trans raws** (Fujifilm X-series) are demosaiced by LibRaw when loaded, as the converter did, so their lights, darks and flats are calibrated in colour.
-- **Exposure, ISO, date and camera** come from the raw's EXIF. A raw has no `IMAGETYP` or `FILTER`: the frame type comes from the tab you add it to (or a folder named Darks, Flats, Lights… in a directory scan), and a missing filter is asked for once, as for any frame without one.
+- **Exposure, ISO, date and camera** come from the raw's EXIF. A raw has no `IMAGETYP` or `FILTER`: the frame type comes from the tab you add it to (or a folder named Darks, Flats, Lights… in a directory scan), and a missing filter is asked for once, as for any frame without one. (For FITS and XISF frames the filter comes from `FILTER`, or, when that is missing, from `FILTER1`, `INDI FILTER` or `ESO INS FILT1 NAME`.)
 - **TIFF** frames load as stored. A TIFF that SASpro wrote keeps its embedded header; any other has none, so the same rules as raws apply.
 - In **Image Integration**, raws added directly (already calibrated elsewhere, or not at all) are debayered at registration.
 
@@ -154,7 +158,7 @@ Same shape as Darks, with filter awareness: raw flats on the left, master flats 
 - **Recurse subfolders**, **Auto-detect session** — shared toggles. When Auto-detect is off, the **Manual Session** field beside them applies to every new flat.
 - **Manual Session** — freeform tag (e.g. `Night1`, `2025-12-13`, `SessionA`). Only used when Auto-detect is off, and master flats always include their session in the key.
 - **Exposure Tolerance (seconds)** — sub-second precision (0–30 s, step 0.01), persisted. Flats are usually short, so a tight tolerance groups 1.1 s and 1.2 s shots correctly.
-- **Auto-Select Closest Master Dark** — for every flat group, picks a master dark of the same size, then with matching GAIN/OFFSET (within 1 count), then the nearest exposure, then the nearest date, then the nearest temperature. Unchecked, a group gets no dark unless you pick one in its Dark row.
+- **Auto-Select Closest Master Dark** — for every flat group, picks a master dark of the same size, then with matching GAIN/OFFSET (within 1 count), then the nearest exposure, then the nearest date, then the nearest temperature. When none matches both gain/offset and exposure, it picks by measured dark level, as for lights (§5.1, Dark). Unchecked, a group gets no dark unless you pick one in its Dark row.
 - **Turn Those Flats Into Master Flats** — builds one master flat per (filter, size, session) group.
 
 ### 4.3 Each group's master dark
@@ -178,9 +182,19 @@ Where you load the actual signal data, apply the calibration pipeline, and optio
 
 Five columns: Filter & Exposure, Metadata, Master Dark, Master Flat, Corrections. Grouped by filter at the top level and by (exposure, size) beneath. Each frame shows the masters it gets (**✎** marks a frame's own pick, §5.6).
 
+**One filter under two names.** Groups follow the filter name in each frame's header, and capture programs write one filter in different ways. Names that differ only in spelling join one group as the lights come in, without asking: Hα, Ha, H-alpha and Hydrogen; SII, S2 and Sulfur; OIII, O3 and Oxygen; L, Lum and Luminance; R and Red; Ha/OIII, HaO3 and HO; SII/OIII, SiO3 and SO; “Ha 7nm” and “H-alpha 7 nm”. The group keeps the name loaded first, and the log says which names joined it. A bandwidth or a maker's name keeps names apart: Ha 3nm and Ha 7nm, or L-eXtreme and L-Ultimate, are two filters.
+
+Names that may or may not be one filter are asked about once the lights are added: a dual-band name that doesn't say which lines it passes next to a dual-band name that does (Duo-Band and HO, or Duo-Band and SO: older Dwarf files say Duo-Band, newer ones HO), and the same lines written two ways where one name is only the lines (Ha and Baader Ha 7nm).
+
+- **Same Filter: Stack Together** makes one group. It takes the name that says which lines it passes (HO, not Duo-Band, since the dual-band split reads the lines from the name), else the name with more frames.
+- **Different Filters: Keep Apart** keeps one group, and one master, per name, and isn't asked again.
+- **Decide Later** leaves the question to the pre-run check (§1.4).
+
+Calibration writes the group's name into each calibrated frame's FILTER, so registration and integration keep the grouping. The Image Integration tab groups calibrated frames the same way. The answers last until **Clear All**.
+
 Under each group:
 
-- **Dark** — the master dark for the whole group. Auto picks one of the same size, then with matching GAIN/OFFSET, then the nearest exposure, then the nearest date, then the nearest temperature. Frames of one group shot far apart can get different darks; the row then says how many.
+- **Dark** — the master dark for the whole group. Auto picks one of the same size, then with matching GAIN/OFFSET, then the nearest exposure, then the nearest date, then the nearest temperature. Frames of one group shot far apart can get different darks; the row then says how many. <br>**When no master matches both the gain/offset and the exposure**, Auto measures instead of ranking by the headers: gain numbers mean different things from one camera maker to the next, so “nearest gain” would be a guess. It measures each master dark's level (its median, read once per file), draws a straight line *level = pedestal + dark current × exposure* through those points, reads off the level a master at the frames' own exposure and gain would have, and picks the master closest to it. The line comes from the masters at the frames' gain when there are two or more exposures of them; with one, from that master's level and the slope measured on the other gains; with none, from one line through every master. Fewer than two exposures in all: Auto falls back to the header ranking. The badge then reads *✓ auto, by measured dark level*, still with the gain or exposure warning, and the stacking log has a `📏 Auto dark` line with the numbers. An exact match always wins without measuring.
 - **Flat** — one row per session (night) in the group, since flats are matched by night. Auto picks a master flat of the same filter and size from the same night, else the nearest night, preferring a matching gain.
 - **N frames** — click to list or hide the group's frames.
 
@@ -312,8 +326,8 @@ Controls (see §9.9 for the maths):
 
 - **🌠 Create comet stack (comet-aligned)** — registers on the comet nucleus instead of stars. Mutually exclusive with Drizzle, MFDeconv and Star-Trail.
 - **★★ Star-Trail Mode ★★ (Max-Value Stack)** — skip registration/alignment and use Maximum-Intensity projection for star trails. Mutually exclusive with the others.
-- **Split dual-band OSC before integration** — splits one-shot narrowband data into channels (SII/OIII → R=SII, G=OIII; Hα/OIII → R=Hα, G=OIII). Produces two mono masters per group.
-- **Advanced Dual NB Split (matrix)** — plate-solves a few subs per dual-band filter, fits an empirical NBExtract mixing matrix, and applies it per-frame instead of the naive R→Hα/G→OIII assignment. Only applies to non-drizzle groups.
+- **Split dual-band OSC before integration** — splits one-shot narrowband data into channels (SII/OIII → R=SII, G=OIII; Hα/OIII → R=Hα, G=OIII). Produces two mono masters per group. When the loaded colour lights name a dual-band filter (L-eXtreme, L-Enhance, L-Ultimate, ALP-T, NBZ, HaO3, HO, SiO3, SO…) and the split is off, a line under it names them, as does the section's summary when it is folded. The split makes line masters only: stack broadband colour (L-Pro, UV/IR) and mono L/R/G/B groups in a run of their own; the pre-run check names any it would split or leave out.
+- **Advanced Dual NB Split (matrix)** — plate-solves a few subs per dual-band filter, fits an empirical NBExtract mixing matrix, and applies it per-frame instead of the naive R→Hα/G→OIII assignment. The star colours for the fit are measured on those subs' calibrated Bayer mosaics demosaiced bilinear, which keeps each channel's own light; RCD and the other sharper demosaics blend an undersampled star's channels and would overstate the cross-talk. Each line frame is the blend of unmixed line and raw channel that NBExtract's Extract makes, kept linear for integration, and the log lists the R, G and B weights each line gets. Only applies to non-drizzle groups.
 
 ### 6.8 Comet options (Special Modes)
 
@@ -338,7 +352,12 @@ Controls (see §9.9 for the maths):
 
 Pinned at the bottom of the tab.
 
-- **👁 Interactive: Review subs interactively before stacking** — after the subs are measured, a plot of every sub's weighted score per filter, with a red line you drag: subs below it get weight 0 and stay out of this stack (the files are not touched). Its Advanced view shows FWHM, eccentricity, background, star count and noise side by side. It needs *Reject score outliers* on in Stacking Settings (§7.9) and at least 10 subs of a filter; without the review, subs below median − k·σ of the score are left out automatically. The same switch as on the Pipeline page.
+- **👁 Interactive: Review subs interactively before stacking** — after the subs are measured, a plot of every sub's weighted score per filter, with a red line you drag: subs below it get weight 0 and stay out of this stack (the files are not touched). Its Advanced view shows FWHM, eccentricity, background, star count and noise side by side. It needs *Reject score outliers* on in Stacking Settings (§7.9) and at least 10 subs of a filter; without the review, subs below median − k·σ of the score are left out automatically. The same switch as on the Pipeline page. <br>Its **Red subs** list says what happens to the red ones:
+  - **Keep the files, leave them out of this stack** (recommended) — weight 0 for this stack only; a later run measures them again.
+  - **Move them to a folder after stacking** — Apply asks for the folder. Once the stack is written, each red sub's original light file and SASpro's calibrated copy of it are moved there (a name already in the folder gets `_1`, `_2`…), and both leave the Lights and Image Integration lists.
+  - **Delete them permanently after stacking** — asks first. Once the stack is written, the same files are deleted. There is no undo.
+  - **Stop stacking and look at them in Blink** — the run stops there, and every sub the review showed opens in the Blink Comparator with the red ones flagged (“Sub review: below the red line” in its Quality column). The red subs leave the Image Integration list, but their files are not touched. Cull in Blink (flag with **F**, or remove frames from its list), then click **→ Stacking: Integration**: with nothing selected every unflagged sub goes back, or select the ones to send. For each filter you send, the subs sent are the ones stacked, and that filter's other reviewed subs leave the Image Integration list and their lights the Lights list (files untouched). A filter you don't send stays as it was, so filters can be sent one at a time, and culling more and sending again decides it again. A send of only red subs just adds them back. Frames you move or delete from Blink's right-click menu leave the Stacking Suite's lists too. Then run the stack again. Offered when the Stacking Suite was opened from the main window.
+  Move and Delete wait until the stack is written, since the run still reads the frames (MFDeconv too). A run that is stopped or fails moves and deletes nothing.
 - **🔥🚀 Register and Integrate Images 🔥🚀** — the full back-half: register every group against its reference, normalize, reject, weight, integrate, and save.
 - **Skip Registration and Integrate** — integrate only. Expects `_r.fit` registered frames to already exist (from a previous run). Great for re-running integration with different rejection settings.
 - **🗑️ Clean Up Temp Files** — same cleanup action as on the Pipeline tab.

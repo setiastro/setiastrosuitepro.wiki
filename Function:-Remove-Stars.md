@@ -4,6 +4,12 @@ Separate stars from the background with your choice of engine — SyQon Starless
 
 Pick an engine from the chooser, configure it, and run. Whatever the engine, the outcome is the same shape: the starless image is blended back through any active mask and applied as a “Stars Removed” step, and — if you ask for it — a stars-only image opens as a new `_stars` document.
 
+### RC-Astro Tools masks
+
+StarXTerminator, BlurXTerminator and NoiseXTerminator in the separate **RC-Astro Tools** dialog all honour the active mask, which is captured when processing starts. Black protects, white applies the full result, and gray blends the two. Invert the mask to swap protected and processed areas. With StarXTerminator, fully protected areas contribute no stars to the optional stars-only image.
+
+RC-Astro clips input to \[0, 1\]. Protection uses this clipped input, so values outside that range are not preserved.
+
 ### SyQon Starless
 
 > SyQon's starless models (Nadir, Axiom V2 / V2.1 / V2.2 / V3, Signal 1.0) are SyQon's own, obtained from SyQon — SASpro integrates them. Use the **Get Starless Model Here…** button to obtain a model, then **Install Downloaded Model…**.

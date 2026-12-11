@@ -78,6 +78,8 @@ Choose it from the list of open images, or load a file directly. You can also dr
 
 ### 2.3 The controls
 
+**Strength** and the dust mote switch sit on the main panel; everything else in this table is under **Advanced**. Closed, Advanced's header reads *Defaults*, or lists every setting you have changed from the defaults and what it is set to, so a closed section never hides a change.
+
 | Control | What it does |
 |---|---|
 | Work resolution | Long side of the grid the reference is fetched on and *both* backgrounds are modelled at. A gradient is low-frequency by definition, and NSNS resolves \~10″ anyway, so larger is slower without being better. 1024 is right. |
@@ -104,7 +106,7 @@ Everything above is **additive** — sky added on top of your signal. Dust motes
 
 ### 2.4 Running it, and reading the views
 
-**Fetch & Model** does the work; **Apply** commits it. The six view tabs are where the tool earns your trust:
+The three steps run top to bottom: **1. Fetch Reference** downloads the reference and shows it (optional, but worth it on an unfamiliar field), **2. Model & Correct** does the work, and **3. Apply** commits it. The step to take next is highlighted. Change something that makes the reference or the model out of date (the survey, a model setting, an exclusion zone) and the highlight goes back to that step. The six view tabs are where the tool earns your trust:
 
 | View | What to look for |
 |---|---|

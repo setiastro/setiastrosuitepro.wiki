@@ -26,7 +26,7 @@ NBExtract sidesteps all of that by fitting the mixing matrix from your actual da
 
 The window works like SFCC and SSSC: the settings sit in a column on the left with two buttons under them, and the results open to the right after the first calibration.
 
-1. **Calibrate.** One click. If the image isn't plate-solved yet it offers to solve it. It detects the stars with SEP, matches them to the local Gaia library and keeps the ones with Gaia XP spectra (the same star search SPCC uses, without SPCC's spectral typing: no SIMBAD query, no Pickles templates, since NBExtract calibrates on Gaia XP stars alone). It then measures the brightest of those stars, integrates each XP spectrum over the two filter windows, fits the 3×2 mixing matrix by iterative sigma-clipped NNLS (§ 11.3), and auto-derives the Q regularisation values from the result (§ 11.5). The summary (§ 5) and four charts (§ 6) appear beside the settings, and the button turns into a quiet **Calibrated ✓**.
+1. **Calibrate.** One click. If the image isn't plate-solved yet it offers to solve it. It detects the stars with SEP, matches them to the local Gaia library and keeps the ones with Gaia XP spectra (the same star search SPCC uses, without SPCC's spectral typing: no SIMBAD query, no Pickles templates, since NBExtract calibrates on Gaia XP stars alone). It then measures the brightest of those stars (more of them when the fit hasn't settled, § 4), integrates each XP spectrum over the two filter windows, fits the 3×2 mixing matrix by iterative sigma-clipped NNLS (§ 11.3), and auto-derives the Q regularisation values from the result (§ 11.5). The summary (§ 5) and four charts (§ 6) appear beside the settings, and the button turns into a quiet **Calibrated ✓**.
 2. **Extract.** Enabled once there is a calibration. Solves the per-pixel inverse system (§ 11.6), applies the Q-blended regularisation (§ 11.7), optionally matches each output median to the corresponding source channel, and creates two new monochrome documents (one per emission line). The button then reads **Extracted ✓** and NBExtract stays open so you can look at the result; close it when you're done.
 
 Q only shapes the extraction, so you can open **Advanced**, change Q (§ 7) and Extract again without calibrating again: the button turns back into Extract as soon as Q or the median match changes, and each Extract makes a new pair of documents to compare. Changing the filter type, a centre or bandwidth, Max cal stars or the star detection settings drops the calibration: Calibrate turns bright again and Extract waits for it.
@@ -52,7 +52,9 @@ Two rows, one per line. **Centre (nm)** is the emission line rest wavelength (se
 
 ### Max calibration stars
 
-Spinner, 6–2000, default 300. Caps the number of Gaia XP stars used to fit the mixing matrix. Candidates are sorted by SEP flux descending so the brightest 300 (which have the cleanest photometry and the best XP spectrum SNR) are selected. 300 is genuinely more than enough for a stable NNLS fit on most frames; increase it for very sparse fields where you don't have 300 bright XP stars to work with. The magnitude histogram among the charts (§ 6) shows the limiting G magnitude the cap reached.
+Spinner, 6–2000, default 300: how many Gaia XP stars, brightest first, Calibrate starts with (bright stars have the cleanest photometry and the best XP spectra). After the fit it checks whether the fit has settled, that is, whether another draw of as many stars would give the same cross-talk: how much of each line leaks into the channels other than its main one (§ 11.3). If a leak could still move by more than 2 % of the line's main channel, it measures the next brightest stars too, doubling the count, until the fit settles or the field runs out of XP stars. The status line gives the result (“cross-talk settled to ±1.1 %”), and the magnitude histogram among the charts (§ 6) shows how deep the measured stars went. 300 settles on most fields; starting from 30, a squid nebula master needed 120.
+
+A leak that hasn't settled is what over- or under-subtracts one line from the other. Too much Ha in G leaves dark Ha shapes in the OIII; too little leaves faint bright ones.
 
 ### Star detect σ
 
@@ -60,20 +62,20 @@ The SEP detection threshold, shared with SPCC. **Auto** (on by default) steps do
 
 ## 5. Calibration summary
 
-Above the charts, Calibrate sums up the calibration (this one is from a crop of an IC 1805 Ha/OIII master):
+Above the charts, Calibrate sums up the calibration (this one is from a dual-band master of the Squid and Bat nebulae, Ou4 and Sh2-129, on an IMX571 colour camera):
 
 ```text
-Calibrated from 228 Gaia XP stars (3,060 matched · 71 outliers clipped) in 3.4 s.
-Condition number 1.16: well-conditioned — channels separate cleanly. Auto Q₁ 0.90 · Q₂ 0.77.
-R   100.0% Ha    0.0% OIII
-G    13.3% Ha   86.7% OIII
-B     9.2% Ha   90.8% OIII
+Calibrated squid.fit from 234 Gaia XP stars (5,757 matched · 53 outliers clipped) in 4.4 s.
+Condition number 2.21: well-conditioned — channels separate cleanly. Auto Q₁ 0.82 · Q₂ 0.24.
+R    65.0% Ha   35.0% OIII
+G     9.0% Ha   91.0% OIII
+B     5.1% Ha   94.9% OIII
 ```
 
 What to read here:
 
 - **Star counts** — how many Gaia XP stars the fit kept after its iterative outlier rejection, how many detected stars matched a Gaia XP spectrum, and how many the rejection clipped. 200+ stars after clipping is healthy; dropping below 50 after clipping is a sign of a problematic frame.
-- **Per-channel sensitivity rows** — the percentage of each channel's response that comes from each line. In a clean Ha/OIII extraction R should be dominated by Ha (> 80%) and G dominated by OIII (> 55%); B typically picks up some OIII and little Ha. Big deviations from this pattern are diagnostic of filter/sensor behaviour your QE curves wouldn't have told you about.
+- **Per-channel sensitivity rows** — the percentage of each channel's response that comes from each line. In a clean Ha/OIII extraction R is mostly Ha and G mostly OIII; B typically picks up some OIII and little Ha. Big deviations from this pattern are diagnostic of filter/sensor behaviour your QE curves wouldn't have told you about.
 - **Condition number** — separation quality, see § 9.
 - **Q⊂1⊂, Q⊂2⊂** — the automatically derived regularisation blend factors, see § 7.
 
@@ -104,7 +106,7 @@ What to look for:
 
 ### Bottom left: Gaia XP stars by magnitude
 
-Every star in the field with a Gaia XP spectrum, by Gaia G magnitude, with a dashed line where the Max cal stars cap (§ 4) cuts in. The calibration uses roughly the stars to the left of the line (the cap takes the brightest by measured flux, which tracks G closely).
+Every star in the field with a Gaia XP spectrum, by Gaia G magnitude, with a dashed line where the stars Calibrate measured end (Max cal stars, or more when the fit needed them, § 4). The calibration uses roughly the stars to the left of the line (it takes the brightest by measured flux, which tracks G closely).
 
 ### Bottom right: Calibration star spectra and the filter windows
 
@@ -163,7 +165,7 @@ where `bmeas` is the measured `(R, G, B)` triplet, `s` is the `(S1, S2)` inte
 
 ### 11.2 XP spectrum integration
 
-For each calibration star, NBExtract loads its Gaia XP low-resolution spectrum (continuum flux density `f(λ)` sampled from \~336 nm to \~1020 nm), normalises it to unit total flux, and integrates over the two top-hat filter windows:
+For each calibration star, NBExtract loads its Gaia XP low-resolution spectrum (continuum flux density `f(λ)` sampled from \~336 nm to \~1020 nm) as calibrated flux, the star's brightness included just as it is in the measured R, G and B, and integrates over the two top-hat filter windows:
 
 ```math
 S_i \;=\; \int_{\lambda_i - \mathrm{BW}_i/2}^{\lambda_i + \mathrm{BW}_i/2} f(\lambda)\,d\lambda\,,\quad i = 1, 2
@@ -171,13 +173,19 @@ S_i \;=\; \int_{\lambda_i - \mathrm{BW}_i/2}^{\lambda_i + \mathrm{BW}_i/2} f(\la
 
 The integration is a trapezoid rule over the spectrum's native sampling, with linear interpolation at the window boundaries if they don't fall on sample points. The star is skipped if either integrated flux comes back zero or negative (window outside the XP coverage, degenerate spectrum, etc.).
 
+Both window fluxes of every star are then divided by one constant, the median calibration star's whole XP flux. That keeps the matrix on the numeric scale it always had and changes nothing else. (Until 2026-12-07 each spectrum was scaled to unit total flux. That took the brightness out of `S` but not out of the measured side, so the fit tried to explain brightness with colour and moved with the star count: on one squid nebula master, 300 and 500 stars put 34 % and 10 % of G's response on Ha, and the 300-star matrix left the Ha of the Bat nebula as dark shapes in the OIII.)
+
 ### 11.3 Iterative sigma-clipped NNLS fit
 
-Each of the three measurement channels is fitted independently by non-negative least squares against the per-star `(S1, S2)` design matrix:
+**The measured side.** Every calibration star is measured through one aperture radius, `r = clip(2.5 × median a, 3, 12)` px, from SEP's size `a` of the first (brightest) stars. The PSF is the same for a faint star as for a bright one, so every star then loses the same share of its light outside the aperture in each channel, and the matrix rows absorb it; a radius from each star's own SEP size (smaller for fainter stars) lost a share that changed with brightness and colour. The background is the median of an annulus around the star (SFCC's radii, `rin = clip(3r, 6, 40)`, `rout = clip(5r, rin+2, 60)`), taken off the aperture sum: it removes the sky and any nebulosity the star sits on. A star is left out as saturated when its core reaches 95 % of the brightest cores' level in any channel, or is flat-topped (4 or more aperture pixels within 0.3 % of the peak: a core clipped below the frame's top, as after dark subtraction and flat division).
+
+Each of the three measurement channels is fitted independently by non-negative least squares against the per-star `(S1, S2)` design matrix, each star's equation divided by its own window flux so that a star counts by its colour, not its brightness. (Unweighted, the few brightest stars, the ones most likely saturated, set the matrix.)
 
 ```math
-\min_{a_c, b_c \,\geq\, 0}\;\sum_{j=1}^{N} \left(y_{c,j} - a_c S_{1,j} - b_c S_{2,j}\right)^2
+\min_{a_c, b_c \,\geq\, 0}\;\sum_{j=1}^{N} \left(\frac{y_{c,j} - a_c S_{1,j} - b_c S_{2,j}}{\tilde S_{1,j} + \tilde S_{2,j}}\right)^2
 ```
+
+with `S̃` each window flux over its median across the stars.
 
 Design matrix columns are median-normalised before the fit so NNLS isn't fighting scale differences between `S1` and `S2`; the coefficients are rescaled back after. The three per-channel coefficient pairs become the rows of the 3×2 matrix `A`:
 
@@ -198,6 +206,8 @@ and sigma-clipped at the 3σ MAD level:
 ```
 
 The fit is repeated with the surviving stars for up to 3 iterations or until no star is clipped. The clip is held off if fewer than 6 stars would remain (NNLS becomes under-constrained below that count).
+
+**Has it settled?** The fit is repeated on 60 bootstrap redraws of the same stars (a fixed seed, so a calibration repeats exactly). Each column of every redrawn matrix is divided by that line's main channel; the standard deviation of each remaining entry over the redraws is how well that leak is known, and the largest of them is the stability in the status line. Above 0.02 the next brightest stars are measured too, doubling the count, and the fit is made again, until it is 0.02 or less or every matched XP star is in. On the squid master the fit settled to ±0.011 with 300 stars; the Ha leak into G came out 0.143 (300 stars), 0.150 (500) and 0.156 (all 5,731) of R's, where the old fit gave 0.34, 0.14 and 0.
 
 ### 11.4 Condition number as a calibration quality metric
 
@@ -306,6 +316,10 @@ Three module-level entry points cover scripted use:
 - `calibrate_matrix_headless(doc_manager, data_path, doc=..., preset=...)` — just the Fetch → Calibrate half. Returns `(A, star_records, cond)`. The `star_records` list carries raw per-star photometry ready to be pooled across many subs for a joint fit.
 
 The stacker use case is to call `calibrate_matrix_headless` on each sub, pool all star records, run a single joint fit, then apply the one matrix to every sub via a lightweight pure-numpy call to `extract_channels_regularized`. This gives one consistent calibration across the full session rather than per-sub drift.
+
+Per sub, each line is the same Q blend as Extract, `q × unmixed + (1 − q) × raw channel`, with the dialog's auto Q and raw channel. The unmix uses the matrix with each column divided by the line's main channel, so a pixel of pure Ha comes out at the level it has in R: the scale of the raw channel it is blended with. Both act on the signal above each channel's sky background (the sub's median), and the raw channel's background is added back, so the line frames sit on the background the plain R/G split gives. Nothing is clipped at 0: clipping every sub would lift a faint line in the stack, because noise clipped at 0 averages above 0. The split is a fixed weighted sum of R, G and B, so stacking the split subs gives what splitting the stacked image would (rejection aside); the log line after the matrix lists the weights. (Until 2026-12-07 the unmix used the matrix as fitted, whose entries are in star-flux units, 27 to 900. Its term came out 1/30 to 1/900 of the raw channel's, so the advanced split was in effect the plain R/G split.)
+
+The stacker measures its calibration stars on each sub's calibrated Bayer mosaic demosaiced bilinear, plate-solving each one, not on the registered frames. RCD and the other colour-guided demosaics pull an undersampled star's channels toward each other, which inflates exactly the cross-talk the split subtracts: on IMX571 dual-band subs at 7.4″/px, RCD gave OIII into R 0.17–0.29 and Ha into B 0.06–0.18 where bilinear gave 0. Nebulae are smooth, so the RCD frames the split runs on show their colours right. With no Bayer source (RGB lights) it falls back to the registered frames and says so in the log. Calibrate here on the master stacked from the same 47 subs gave yet another matrix (Ha into B 0.09, OIII B/G 1.98, against bilinear's 0 and 1.03–1.08): on undersampled one-shot-colour data, star colours read off a stack aren't clean either.
 
 > **Credits.** **Gaia XP spectra** are from ESA's Gaia mission (DR3+); SASpro accesses them via a local bulk-library of pre-cached spectra. **SEP** (Source Extractor for Python, Barbary 2016) is used for star detection and aperture photometry. **SciPy** provides the NNLS solver (`scipy.optimize.nnls`). The **NBExtract algorithm itself** — the empirical 3×2 mixing matrix fit from Gaia XP stars, the sigma-clipped iterative NNLS with design-matrix normalisation, the condition-number-based auto-Q with its SVD and row-similarity weightings, the matrix-driven dominant-channel detection with 5-percentage-point tie-breaking, the Q-blended regularisation, the three-tier fallback with wavelength-driven channel assignment, and the stacker-integration `calibrate_only` API — is SASpro-exclusive, by Franklin Marek. It is the dual-band narrowband counterpart to SSSC and shares its spectrophotometric philosophy.
 

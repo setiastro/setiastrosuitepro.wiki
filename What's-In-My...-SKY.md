@@ -14,8 +14,9 @@
 
 - **Latitude** — decimal degrees. Accepts suffix N/S (`30N`, `45.5S`) or signed values.
 - **Longitude** — decimal degrees, **East positive, West negative**. Accepts suffix E/W (`87W`, `45E`) or signed values.
-- **Date** — YYYY-MM-DD. Defaults to today.
-- **Time** — HH:MM local time (observing time, not now).
+- **Date** — YYYY-MM-DD. Opens on today's date at your site every time.
+- **Time** — HH:MM local time (observing time, not now). Opens on the time you last calculated with.
+- **Now** fills in the current date and time at your site, in the selected time zone. **+7 days** and **+30 days** set the date a week or a month from today and leave the time as it is.
 - **Time Zone** — all IANA timezones (`America/Chicago`, `Europe/Berlin`, `Australia/Sydney`, etc.).
 - **Min Altitude** — floor cut in degrees; objects below this are dropped from the list. 20° is a reasonable default for imaging, 30° for serious work. Overridden per-azimuth by the custom horizon if one is defined (whichever is higher wins).
 

@@ -7,10 +7,12 @@ Blink is designed around the astrophotographer's actual Monday-morning workflow:
 At the top of the left column:
 
 - **Select Images** — file dialog for picking individual frames. Supports PNG, JPG, TIFF, FITS (including `.fit.gz`, `.fits.gz`, `.fz`), XISF, and raw camera formats (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2, PEF).
-- **Select Directory** — pick a folder and Blink walks it recursively, loading everything with a supported extension.
+- **Select Directory** — pick a folder and Blink walks it recursively, loading everything with a supported extension. With **Lights only** ticked (the default, at the end of the **Load at:** row) it loads only light frames, see below.
 - **Add Additional** — append to the current session rather than replacing it. Duplicates (by path) are skipped.
 
 Files are sorted *naturally* — `frame_2.fits` comes before `frame_10.fits`, not after. The last-used folder is remembered across sessions.
+
+**Lights only** keeps a session folder's calibration frames out of Blink: flats, darks, bias frames, dark flats and master darks / flats are skipped, and the status line says how many. Blink reads each file's header first (nothing is decoded) and decides the way the Stacking Suite does: `IMAGETYP`, then the name of a subfolder below the one you picked (`Lights`, `Flats`, `Darks`, `Bias`…), then the file name (`MasterFlat_Ha`, `FLAT_0001`). A frame nothing identifies is loaded, and so is a finished stack. If a folder holds nothing but calibration frames, Blink asks whether to load them anyway. Untick it to load everything, as before. It applies to Select Directory only; files you pick by hand are always loaded.
 
 ### 1.1 Load scale (1:1 / 1:2 / 1:4 / 1:8)
 
@@ -235,8 +237,8 @@ Once detection has run, right-click → **Flag All Satellite Detections** promot
 
 Three buttons under the metrics / sat row push the current session to the Stacking Suite:
 
-- **→ Stacking: Lights** — sends the selected tree entries (or everything, if nothing is selected) to the Stacking Suite's **Light** tab. The usual workflow: cull in Blink, then send only the keepers.
-- **→ Stacking: Integration** — same, but to the Image Integration tab. Use when you have calibrated frames you want to integrate straight through.
+- **→ Stacking: Lights** — sends the selected frames to the Stacking Suite's **Light** tab. A selected Object, Filter or Exposure heading sends its frames that are not flagged; with nothing selected, every frame that is not flagged goes. A frame row you select yourself goes even if it is flagged. The usual workflow: cull in Blink (flag with **F**), then send the keepers.
+- **→ Stacking: Integration** — same, but to the Image Integration tab. Use when you have calibrated frames you want to integrate straight through. After the Stacking Suite's sub review sent its subs here (*Stop stacking and look at them in Blink*), a send decides each filter it covers: the subs you send are the ones stacked, and that filter's other reviewed subs leave the Stacking Suite's lists (files untouched). A send of only red subs just adds them back.
 - **⚙ Stacking Settings** — opens the Stacking Suite's preferences dialog without launching the full Stacking Suite. Useful for setting the stacking directory or precision before pushing frames. Changes save immediately but a running Stacking Suite needs to be restarted to pick them up.
 
 These buttons hand over *file paths*, not pixels, so they behave identically in PreLoad and Stream mode. They are also in the right-click menu (§ 9).
@@ -255,7 +257,7 @@ Export works in Stream mode as well — it pulls each frame as it reaches it —
 
 ## 9. Right-click menu
 
-Right-clicking any leaf (file) in the tree opens a context menu with these actions:
+Right-clicking any leaf (file) in the tree opens a context menu with these actions. Right-click an **Object**, **Filter** or **Exposure** heading instead and the same menu (less Open and Rename) works on every frame under it, collapsed or not; its first line says how many. A selected heading counts the same way for the Remove Selected button and Export only selected frames. Frames the Show filter hides are left out.
 
 - **Open in Document Window** — push this frame to the main SASpro document manager as a new document, preserving the full original header and metadata.
 - **Rename** — rename this one file on disk.
@@ -264,12 +266,14 @@ Right-clicking any leaf (file) in the tree opens a context menu with these actio
 - **Delete Selected Items** — permanently delete the selected files from disk and remove them from the session.
 - **Delete All Flagged Images** — the main culling hammer. Permanently deletes every flagged frame.
 - **Move All Flagged Images** — move every flagged frame to a “rejects” folder of your choosing. The safer version of Delete All Flagged.
-- **Rename Flagged Images…** — add a prefix (default `Bad_`) to every flagged frame's filename, so you can cull later via a filename filter in your stacker of choice without losing anything.
+- **Rename Flagged Images…** — add a prefix (default `Bad_`) to every flagged frame's filename, so you can cull later via a filename filter in your stacker of choice without losing anything. SASpro's Stacking Suite leaves `Bad_` files out of folder adds and its Calibrated folder.
 - **Flag All Satellite Detections** — convert all Sat ⚠ entries to flags.
 - **Send to Stacking → Lights / Integration** — same as the main buttons.
 - **Remove Selected from List** — drop these frames from the current session without touching the files on disk.
 
-After deleting rows, Blink selects the next surviving frame and keeps your place in the list rather than jumping back to the top.
+Frames you move, delete or rename here also leave the Stacking Suite's Lights and Image Integration lists, when the Stacking Suite opened this Blink session (*Check Subs in Blink* or the sub review). A renamed frame counts as culled, whatever the new name.
+
+When frames leave the list (moved, deleted or removed), their rows are taken out where they are and headings left empty go with them. The list keeps its scroll position, collapsed headings stay collapsed and the Show filter stays as it was. If the frame you were viewing left, Blink shows the next frame on screen after it. Renaming works the same way: the rows take their new names where they are (re-sorted if you sort by name) and the list stays put.
 
 **Delete is permanent.** “Delete Selected Items” and “Delete All Flagged Images” both call `os.remove()` — there is no undo and no trash. If you're not sure, use the Move variants (which are reversible by moving the files back) or Rename Flagged (which just renames).
 
@@ -291,6 +295,7 @@ Blink saves nearly everything about its state across sessions. Window geometry (
 | `blink/stream` | false | PreLoad (false) or Stream (true) (§ 1.2). |
 | `blink/stream_budget_mb` | 1024 | How much decoded imagery Stream mode keeps resident. |
 | `blink/cfa_color` | true | Keep colour on CFA frames (§ 1.3). |
+| `blink/dir_lights_only` | true | Select Directory skips calibration frames (§ 1). |
 | `blink/fast_read` | true | Kill switch for the strided reader (§ 13.10). |
 | `blink/aggressive_stretch` | false | Aggressive Stretch toggle state. |
 | `blink/auto_fit` | false | Keep fitting new frames to the preview. |
