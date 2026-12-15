@@ -91,6 +91,10 @@ The **Show** dropdown above the tree filters what's visible:
 
 Group headers (Object / Filter / Exposure) auto-hide when they'd be empty, so the view stays tidy. The choice is remembered across sessions.
 
+### 2.3 Group by filter only
+
+Tick **Group by filter only**, next to Show, to drop the Exposure level: the list becomes **Object → Filter → files**. A column sort then ranks all of a filter's frames together, so subs taken at 180 s and 200 s on different nights land in one FWHM order instead of two, and the Metrics window plots them in that order. The Show filter, the sort, the flags and the selected frames stay as they were when you switch. **Pre-flag quality** and the **Grade** column still compare each exposure length on its own. The choice is remembered across sessions, and Reset leaves it alone.
+
 ## 3. Blinking through frames
 
 ### 3.1 Playback controls
