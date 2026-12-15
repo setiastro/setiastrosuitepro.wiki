@@ -10,9 +10,9 @@ Texture-based mosaic builder for lunar, solar and planetary surface panels — t
 > I_{\mathrm{out}} = g_i \cdot I_i,\quad g_i \cdot 0 = 0
 > ```
 >
-> Lunar and solar panels sit on near-black sky even after stacking; a photometric model with a bias term can equalise the surface brightness perfectly and leave each tile with a different sky level, which bleeds visible rectangles when the tiles get composited. Gain-only means a corrected sky pixel is still a sky pixel. The same property holds for the radial model (§9.14), the per-tile gradient surface (§9.15), and compositing: §9.14 explains why that was more work than it sounds like.
+> Lunar and solar panels sit on near-black sky even after stacking; a photometric model with a bias term can equalise the surface brightness perfectly and leave each tile with a different sky level, which bleeds visible rectangles when the tiles get composited. Gain-only means a corrected sky pixel is still a sky pixel. The same property holds for the radial model (§9.15), the per-tile gradient surface (§9.16), and compositing: §9.20 explains why that was more work than it sounds like.
 
-> **Contents**<br> [1. What it's for](#1-what-its-for)<br> [2. Dialog layout](#2-dialog-layout)<br> [3. Picking tiles: open views and files](#3-picking-tiles-open-views-and-files)<br> [4. Main options](#4-main-options)<br> [5. Advanced panel](#5-advanced-panel)<br> [6. Build Mosaic](#6-build-mosaic)<br> [7. Tile layout overview](#7-tile-layout-overview)<br> [8. Unplaced tiles](#8-unplaced-tiles)<br> [9. Technical details](#9-technical-details)<br> [9.1 Pipeline overview](#91-pipeline-overview)<br> [9.2 Matching enhancement](#92-matching-enhancement)<br> [9.3 ORB feature matching](#93-orb-feature-matching)<br> [9.4 SIFT fallback](#94-sift-fallback)<br> [9.5 Patch-slide correlation search](#95-patch-slide-correlation-search)<br> [9.6 Overlap NCC ghost gate](#96-overlap-ncc-ghost-gate)<br> [9.7 Pair subpixel refine](#97-pair-subpixel-refine)<br> [9.8 Limb extraction](#98-limb-extraction)<br> [9.9 Shared-disk solution](#99-shared-disk-solution)<br> [9.10 Fixed-radius centre fit](#910-fixed-radius-centre-fit)<br> [9.11 Limb edges](#911-limb-edges)<br> [9.12 Translation-only bundle](#912-translation-only-bundle)<br> [9.13 Similarity bundle](#913-similarity-bundle)<br> [9.14 Overlap photometry (gain-only)](#914-overlap-photometry-gain-only)<br> [9.15 Radial limb-darkening model](#915-radial-limb-darkening-model)<br> [9.16 Per-tile gradient surface](#916-per-tile-gradient-surface)<br> [9.17 Compose pipeline](#917-compose-pipeline)<br> [9.18 Local seam warp](#918-local-seam-warp)<br> [9.19 Blend modes](#919-blend-modes)<br> [9.20 Multiband no-data fill](#920-multiband-no-data-fill)<br> [9.21 BBox warping](#921-bbox-warping)<br> [9.22 Parallelisation](#922-parallelisation)
+> **Contents**<br> [1. What it's for](#1-what-its-for)<br> [2. Dialog layout](#2-dialog-layout)<br> [3. Picking tiles: open views and files](#3-picking-tiles-open-views-and-files)<br> [4. Main options](#4-main-options)<br> [5. Advanced panel](#5-advanced-panel)<br> [6. Build Mosaic](#6-build-mosaic)<br> [7. Tile layout overview](#7-tile-layout-overview)<br> [8. Unplaced tiles](#8-unplaced-tiles)<br> [9. Technical details](#9-technical-details)<br> [9.1 Pipeline overview](#91-pipeline-overview)<br> [9.2 Matching enhancement](#92-matching-enhancement)<br> [9.3 ORB feature matching](#93-orb-feature-matching)<br> [9.4 SIFT fallback](#94-sift-fallback)<br> [9.5 Patch-slide correlation search](#95-patch-slide-correlation-search)<br> [9.6 Overlap NCC ghost gate](#96-overlap-ncc-ghost-gate)<br> [9.7 Pair subpixel refine](#97-pair-subpixel-refine)<br> [9.8 Limb extraction](#98-limb-extraction)<br> [9.9 Shared-disk solution](#99-shared-disk-solution)<br> [9.10 Fixed-radius centre fit](#910-fixed-radius-centre-fit)<br> [9.11 Limb edges](#911-limb-edges)<br> [9.12 Translation-only bundle](#912-translation-only-bundle)<br> [9.13 Similarity bundle](#913-similarity-bundle)<br> [9.14 Overlap photometry (gain-only)](#914-overlap-photometry-gain-only)<br> [9.15 Radial limb-darkening model](#915-radial-limb-darkening-model)<br> [9.16 Per-tile gradient surface](#916-per-tile-gradient-surface)<br> [9.17 Compose pipeline](#917-compose-pipeline)<br> [9.18 Local seam warp](#918-local-seam-warp)<br> [9.19 Blend modes](#919-blend-modes)<br> [9.20 Multiband no-data fill](#920-multiband-no-data-fill)<br> [9.21 BBox warping](#921-bbox-warping)<br> [9.22 Parallelisation](#922-parallelisation)<br> [9.23 Lunar solve and fit (Lunar Solver)](#923-lunar-solve-and-fit-lunar-solver)
 
 ## 1. What it's for
 
@@ -22,7 +22,7 @@ Typical input: 4–20 lunar panels covering a terminator region, or a full-disk 
 
 ## 2. Dialog layout
 
-Two columns. The left column holds the tile list (open views and added files), the **Trim tile edges** setting, the option checkboxes, the blend-type dropdown, progress bar, status label, and **Build Mosaic** / **Advanced…** buttons. The right column shows a schematic **Tile layout** overview that updates after each run — translucent rectangles for every tile, match-graph edges between overlapping pairs with thickness scaled by confidence, per-tile labels, and a star marker on the anchor tile. A dashed outline frames the whole mosaic canvas.
+Two columns. The left column holds the tile list (open views and added files), the **Trim tile edges** setting, the option checkboxes, the blend-type dropdown, progress bar, status label, and **Build Mosaic** / **Advanced…** buttons. The right column shows the **Tile layout** overview that updates after each run — a small picture of the finished mosaic with every tile's real outline in its own colour, the matches that joined the tiles drawn between their centres with thickness scaled by confidence, per-tile labels, and a star marker on the anchor tile (§7). With **Watch it build** on, it shows the mosaic itself while the tiles are blended (§4).
 
 ## 3. Picking tiles: open views and files
 
@@ -45,9 +45,11 @@ Off by default. Cuts the given percentage off every edge of every tile before an
 
 Off by default. Lets the global bundle adjustment solve each tile's rotation in addition to its translation. Needed when your panels came from different sessions or different rotator angles. Requires SciPy for the robust nonlinear solve (§9.13); without SciPy, SASpro falls back to the spanning-tree seed, which already places rotated tiles but can't close long loops as cleanly. Leave off for the common case of a single-session mosaic where all panels share orientation.
 
+With it off, a tile turned by more than 1° against the anchor (the first ticked tile) can't be placed by a shift alone. Pasted unturned it would be wrong and pull its neighbours out of place, so it is left out and the warning offers to turn Solve rotation on (§8). Panels from one session measured at most 0.3° apart on real sets, well inside that limit.
+
 ### Equalise brightness
 
-On by default. Runs the gain-only photometric equalisation (§9.14), with the radial limb-darkening model (§9.15) taking over automatically when a disk is detected. Also enables the per-tile gradient-surface fit (§9.16) when solving in translation-only mode. Leave on — the gain-only property means it can only help.
+On by default. Runs the gain-only photometric equalisation (§9.14), with the radial limb-darkening model (§9.15) taking over automatically when a disk is detected and its brightness really does fall off with radius (the Sun; the Moon's follows albedo and phase, so it keeps the overlap fit). Also enables the per-tile gradient-surface fit (§9.16) when solving in translation-only mode. Leave on — the gain-only property means it can only help.
 
 ### Local seam warp
 
@@ -59,6 +61,26 @@ Dropdown with two choices:
 
 - **Feather** (default) — distance-transform feather weights with optional quality boost. Fast, simple, visually clean on well-equalised data.
 - **MultiBandBlender** — OpenCV's Laplacian-pyramid blender (`cv2.detail_MultiBandBlender`), run in winner-take-all mode where each pixel is owned by exactly one tile. Hides residual brightness differences across seams better than feather can. Included in the `opencv-python-headless` build SASpro ships with; falls back to Feather with a console warning if an OpenCV build lacks it.
+
+### Lunar solve and fit (Lunar Solver)
+
+Off by default, and for the Moon only. It works like plate solving in Mosaic Master, with the Moon's surface in place of the star catalogue: the **Lunar Solver** solves each tile against the Moon's own surface, and the tiles are fitted together from their solutions by reprojecting each into the anchor tile's view; the overlaps only fine-tune the seams. Because the fit no longer depends on overlaps, this mode handles tiles the overlap pipeline can't:
+
+- **rotated** tiles (camera rotated, rotator moved, a meridian flip), at any angle;
+- **mirrored** tiles (a star diagonal on one night, straight-through on another);
+- tiles at **another scale** (a different Barlow or camera);
+- tiles from **another night**: libration is part of the solve, so features land where the anchor saw them;
+- tiles that **overlap nothing**: each still lands at its true place on the Moon, with a black gap where no tile covers the surface.
+
+A tile the Lunar Solver can't solve (a featureless patch, or a thin crescent with little to recognise) is fitted by its overlap with a solved tile instead. A tile with neither is left out and named, with the solver's reason (§8). If fewer than two tiles can be lunar-solved and fitted, the mosaic is built from the overlaps alone, as with the option off, and a note says so.
+
+Solving takes time: about 15 seconds per tile when the file carries no capture time. Once the first tile is solved, its scale is passed to the rest, which speeds them up. With a capture time in the header (DATE-OBS) the solve is dated and uses the observing site from the Lunar Solver (or What's In My Sky). A lunar solution already saved with an image by the Lunar Solver is reused without solving again. The finished mosaic carries its own lunar solution, so the Lunar Solver's labels, rulers and 3D relief work on it straight away (§6).
+
+While this option is on, **Solve rotation** is greyed out: the lunar solve sets every tile's rotation itself. Brightness is equalised from the bright overlap content only (§9.14), never from the radial disk model, because the Moon's brightness follows albedo and phase rather than radius. See §9.23 for how it works.
+
+### Watch it build
+
+Off by default; your choice is remembered. While the tiles are blended, the Tile layout panel shows the mosaic as each tile goes in. The tile fades in and is outlined in white, the tiles placed before it are outlined in the colours they keep in the finished layout, and the line at the top names the tile. Each tile stays on screen for about half a second before the next goes in, so a 30-tile mosaic takes about 15 seconds longer. The picture is for watching only and doesn't change the mosaic. Its white point is set once from every tile, so it doesn't brighten or darken as tiles arrive, and a MultiBandBlender build is shown feather-blended. When the mosaic is finished, the panel goes back to the tile layout (§7). It works with **Lunar solve and fit** too.
 
 ## 5. Advanced panel
 
@@ -100,25 +122,30 @@ Click **Advanced…** to open the parameter editor. Groups:
 
 ## 6. Build Mosaic
 
-Launches the alignment ladder, global bundle solve, photometric equalisation, and compositing in a background worker thread. Progress bar + status text update per phase (“Matching tiles”, “Solving global placement”, “Equalising brightness”, “Warping tiles”, “Compositing”). The dialog stays responsive; you can watch the Tile layout panel update at the end.
+Launches the alignment ladder, global bundle solve, photometric equalisation, and compositing in a background worker thread. Progress bar + status text update per phase (“Matching tiles”, “Solving global placement”, “Equalising brightness”, “Warping tiles”, “Compositing”). The dialog stays responsive; the Tile layout panel updates at the end, or shows each tile going in while the mosaic is blended when **Watch it build** is on (§4).
 
-The finished mosaic opens as a brand-new SASpro view, exactly as if you'd loaded a file — it has no attached WCS header (there is nothing to attach), and goes into the view manager with the title “Surface Mosaic”.
+The finished mosaic opens as a brand-new SASpro view, exactly as if you'd loaded a file — it has no attached WCS header (there is nothing to attach), and goes into the view manager with the title “Surface Mosaic”. A mosaic built with **Lunar solve and fit** carries its lunar solution instead (the LUN\* header cards), so it saves with the file and opens in the Lunar Solver already solved.
 
 ## 7. Tile layout overview
 
-After every successful build, the right-hand panel draws a schematic of the solved layout:
+After every successful build, the right-hand panel shows where each tile landed, drawn over the mosaic itself:
 
-- **Translucent rectangles** — one per tile, coloured from an 8-colour palette. Alpha stacking means overlaps darken naturally, so you can see where tiles share sky at a glance.
-- **Match-graph edges** — a line between every pair of tiles that produced a validated overlap match. Line thickness scales with the pair's confidence (`pair.conf`, 0 to 1).
+- **The mosaic** — a small copy of the finished mosaic (about 1200 px on its long side), with the same white point as the Watch it build picture.
+- **Tile outlines** — each tile's real edge on the canvas, traced from the pixels it covers, in its own colour from an 8-colour palette (the same colour it had while the mosaic was being watched). The anchor tile's outline is drawn thicker.
+- **Match-graph edges** — a solid line between every pair of overlapping tiles that produced a validated match. Line thickness scales with the pair's confidence (`pair.conf`, 0 to 1). Limb links (§9.11) join tiles that don't overlap through the shared disk centre; they are drawn as thin dashed lines.
 - **Centre dots and names** — one dot per tile at its warped centre, with its view or file name (truncated to 18 characters).
 - **Anchor marker** — a star symbol beside the name of the tile pinned as the gauge origin.
-- **Canvas outline** — dashed rectangle showing the full mosaic bounds.
+- **Without a picture** — if the small copy can't be made, the panel draws the solved tile rectangles instead, translucent so overlaps darken, with a dashed outline for the mosaic bounds.
 
 ## 8. Unplaced tiles
 
 If one or more tiles couldn't be matched to the connected set rooted at the anchor, SASpro excludes them from the mosaic entirely rather than drop them at some arbitrary offset. A warning dialog then lists them by name and suggests remedies (more overlap, sharper stacks, matching-boost in Advanced).
 
 This is a deliberate design choice: a “mosaic” with a floating stray tile shoved into a corner is worse than one with the problem panel honestly left out. The ladder has already given up on every tier for that pair; a fifth tier of guessed placement wouldn't be reliable.
+
+With **Lunar solve and fit** on, a tile is left out only when the Lunar Solver couldn't solve it *and* no overlap ties it to a fitted tile. The warning then gives each tile's reason, as the solver reported it.
+
+With **Solve rotation** off, a tile that matched but is turned against the anchor by more than 1° is also left out (§4), and so is a tile that overlaps only turned tiles. The warning lists them separately and offers **Turn On Solve Rotation and Rebuild**. If **Lunar solve and fit** was on but couldn't fit the tiles, that action turns it off as well, since the solver would fail the same way again.
 
 ## 9. Technical details
 
@@ -132,7 +159,7 @@ End-to-end flow:
 2. **Pairwise alignment ladder** — for every tile pair, try ORB (§9.3) → SIFT (§9.4) → patch-slide correlation (§9.5), stopping at the first tier that produces a candidate passing the overlap NCC gate (§9.6). Pairwise is `O(n²)` but every pair is independent, so matching runs across threads.
 3. **Shared-disk global stage** (if the limb fallback is on and rotation is off): extract limb points from every tile (§9.8), solve the shared disk (§9.9), emit hub-to-tile edges for every limb-bearing tile not already connected by a texture match (§9.11).
 4. **Global bundle adjustment** — translation-only weighted LS (§9.12), or robust similarity solve with scipy (§9.13). Unplaced tiles (not reachable from the anchor through the overlap graph) are set aside.
-5. **Photometric equalisation** — radial limb-darkening model if a disk was found (§9.15), otherwise overlap gain fit (§9.14).
+5. **Photometric equalisation** — radial limb-darkening model if a disk was found and its brightness proves radial (§9.15), otherwise overlap gain fit (§9.14).
 6. **Gradient surface fit** (translation-only solves) — per-tile quadratic log-domain correction (§9.16).
 7. **Compose** — parallel pre-warp into per-tile bounding boxes, sequential seam measurement and blend (§9.17–§9.21).
 
@@ -312,6 +339,8 @@ has independent closed-form solutions for `x` and `y` (both are linear). The anc
 
 The normal equations are `n×n` for `n` tiles, which is small (dozens to a few hundred for even very large mosaics), so direct `np.linalg.solve` is fine; the `lstsq` path is a safety net for singular configurations.
 
+**Turned tiles.** Every pair match also measures a rotation `Δθ_ij`, which this solve can't represent. Before solving, the rotations are chained out from the anchor: first through pairs with `|Δθ| ≤ 1°` only, which marks the tiles that are level with the anchor, then through the rest. A tile reached only in the second pass is left out, along with every pair and limb edge (§9.11) that touches it, and so is any pair turned by more than 1°. The limit was set from real single-session sets: the largest pair rotation measured was 0.31° over 37 pairs on a 15-tile solar mosaic and 0.12° over 56 pairs on a 25-tile lunar one. At 1° the far edge of a 2000 px tile is already \~18 px out, more than the seam warp (§9.18) can take up.
+
 ### 9.13 Similarity bundle
 
 When rotation is on and SciPy is available, SASpro solves the joint `(t_x, t_y, θ)` system robustly. Two parts:
@@ -408,6 +437,8 @@ g_k = \mathrm{wmedian}\!\left(\frac{\mu(\rho_b)}{\tilde{I}_k(\rho_b)}\right)
 Weighted median (not weighted mean) is deliberate: a few bins contaminated by glint, residual stacking artefacts or near-limb saturation would drag a least-squares fit; the median shrugs them off. Only pixels inside the disk and above `I > 0.05` are considered, so sky never enters the profile.
 
 The decoupling is the point: the model couples brightness across tiles with *zero mutual overlap*, because the physical radial profile is the same for both. A nine-tile Sun mosaic laid out as a 3×3 grid gets every tile equalised correctly even when only the centre tile overlaps all eight neighbours.
+
+**Is the brightness radial?** The model is only right when it is. The Sun's limb darkening is; the Moon's brightness follows albedo (maria against highlands) and phase, and forcing a radial profile on it gave gains from 0.7 to 2.3 on a real quarter-Moon set, visibly wrong. So after the gains are solved SASpro checks the fit before using it. In every radius bin covered by two or more tiles, it takes the rms spread of the tiles' gain-corrected log brightness, and uses the median over those bins (at least five are needed; otherwise the median of each tile's robust scatter about the profile, `1.4826·MAD`). Above 0.075 (about 7.5 % rms) the disk is not radial, the model is dropped, and the overlap fit (§9.14) is used instead; the log says so. Measured on real sets: 0.040 on a 15-tile solar etalon mosaic, 0.142 on a 25-tile quarter Moon, so the limit sits between them with a wide margin on both sides.
 
 ### 9.16 Per-tile gradient surface
 
@@ -544,6 +575,28 @@ Threading strategy:
 - **Matching phase**: one job per tile pair across a thread pool. OpenCV calls release the GIL so threads give real speedup. OpenCV's own per-call thread pool is set to 1 during the phase (via `cv2.setNumThreads(1)`) to avoid oversubscription; it's restored afterwards.
 - **Compose pre-warp phase**: one job per tile across the thread pool, same OpenCV thread settings as above.
 - **Compose sequential phase**: single-threaded by necessity (reads and updates the running match canvas), but gets the full OpenCV thread pool back for the warping and blending operations within each tile.
+
+### 9.23 Lunar solve and fit (Lunar Solver)
+
+With **Lunar solve and fit** on, the overlap ladder (§9.3–§9.13) is replaced by the Lunar Solver's model of each tile. A Lunar Solver solution maps a body point `P` (in lunar radii) to a pixel through the libration-folded rotation `B`, the observer distance `d` (in lunar radii), the image rotation `θ`, the parity `p` (±1, mirror) and the apparent radius `R`:
+
+```math
+q = B P,\qquad f = \frac{\sqrt{d^2-1}}{d - q_z},\qquad \begin{pmatrix}u\\v\end{pmatrix} = c + R\,\mathrm{Rot}(\theta)\begin{pmatrix}p\,q_x f\\ -q_y f\end{pmatrix}
+```
+
+The common frame is the anchor tile's pixel grid. Every other tile is resampled into it by inverting the anchor's projection (the ray through each pixel meets a sphere of radius `r` at `t = (d − √(d² − A(d² − r²)))/A`, with `A = 1 + (X² + Y²)/(d² − 1)` and `(X, Y)` the pixel in the anchor's normalised disk coordinates) and projecting the body point through the tile's own placement. Rotation, mirror, scale and libration all come out of the geometry; nothing is searched. When a tile saw the Moon from more than 0.1° away from the anchor's direction, the ray meets the surface at its LOLA height (16 pixels per degree, the Lunar Solver's own map), so relief shifts between nights are mapped too. The exact mapping is evaluated every 8 pixels and interpolated bilinearly between; on the test set that stays within 0.001 px of the exact mapping. Rays just past the limb take their closest point to the Moon, so the sky next to the limb maps on continuously.
+
+**Seams.** The solver's independent solutions agree to about a pixel, but its scale and rotation carry a little noise from tile to tile (on a 25-tile set: radius 3919–3926 px, rotation within 0.07°). So the reprojected tiles are not simply laid down. Where two of them overlap, per-AP phase correlation (the local seam warp's AP machinery, §9.18, with its structure and response gates and outlier rejection) measures the residual shift. Each tile then gets a small similarity correction
+
+```math
+\delta(x) = \begin{pmatrix}t_x + a\,u - b\,v\\ t_y + b\,u + a\,v\end{pmatrix},\qquad (u, v) = \frac{x - c_{\mathrm{tile}}}{L_{\mathrm{tile}}}
+```
+
+solved jointly by linear least squares so that `δ_j(x) - δ_i(x)` equals the measured shift at every AP (weighted by AP response). Priors tie each tile to its solved place: the shift to its fit residual, scale and rotation to 0.3 %. The anchor is pinned. A tile with no overlap keeps its solved place exactly, and two robust passes drop APs the solve can't honour. The corrected tiles are then resampled again from the originals, so every output pixel comes from one resampling of the original tile.
+
+**Unsolved tiles.** A tile the solver can't solve is matched by features (ORB, then SIFT) against the reprojected solved tiles, as a similarity with scale, and gated by the overlap NCC (§9.6). The best match hands it the anchor's solution moved by that similarity, and it then goes through the seam solve like any other tile, with looser priors.
+
+**Brightness and compositing.** The reprojected tiles go through the overlap pipeline's gain-only photometry (§9.14) and gradient surfaces (§9.16) unchanged, with the solved disk used only to keep near-limb samples out of the gradient fit. The radial model (§9.15) is never used: it assumes brightness falls off with `r/R`, which suits the Sun's limb darkening, but the Moon's brightness follows albedo and phase. Compositing (§9.17–§9.21), including the local seam warp, runs as usual, except that each tile is warped straight from the original through its corrected mapping instead of an affine pose.
 
 > **Credits.** The entire Surface Mosaic pipeline is new work by **Franklin Marek** for SetiAstro Suite Pro, with edge-case robustness shaped by extensive test-data contributions from the **SetiAstro Discord community**. SASpro-exclusive content: the **four-tier alignment ladder** (ORB → SIFT → patch-slide correlation → shared-disk geometry) with the **overlap NCC ghost gate** uniformly applied; the **matching-only multiscale structure boost** (reuses SASpro's shared multiscale decomposition infrastructure to amplify mid-band detail layers 2–3 at \~2–4 px structure so soft/unsharpened stacks register, strictly matching-only so output pixels are untouched); the **shared-disk solution** (percentile-threshold limb extraction robust to 98%-disk tiles where Otsu silently splits inside the disk, Kasa hub fit for the shared radius, Gauss-Newton fixed-radius centre refit from a geometric seed “arc midpoint plus R toward disk-mask centroid” so a sliver arc cannot put the centre on the wrong side); the **global limb edges** that link limb-bearing tiles through the shared disk centre regardless of mutual overlap; the **gain-only sky-safe photometry**; the **radial limb-darkening photometric model** (iterated weighted-median solve against a global `μ(r/R)` profile with limb and sky masking, decoupling equalisation from overlap topology); the **per-tile log-domain quadratic gradient-surface fit** (6-coefficient polynomial per tile, block-diagonal normal equations, ridge-pinned gauge, limb-masked bright samples, multiplicative so still sky-safe); the **spanning-tree pose seeding** for the robust similarity solve (composes pairwise transforms as proper 2D similarities `t_j = t_i + R(θ_i)d`); the **confined local seam warp** (double-gated AP shifts on structure and response, median-shift guard, seam-band confinement, boundary feathering); the **multiband winner-take-all compositing** with no-data fill; the **pre-warp parallel + sequential blend** architecture; and the **pose-aware bounding-box warping** with 2-pixel INTER\_LINEAR edge-dark pad. <br><br> Reused SASpro planetary-stacker primitives (also original SASpro work, cross-credited here because they are called directly in this module): the Hann-windowed bandpass match-image generator (`_bandpass`), the Fourier-Mellin rotation estimator (`_estimate_rotation_fm`), the gradient-SSD subpixel polish (`_refine_shift_ssd`), the AP autoplacement over signal (`_autoplace_aps`), the per-AP phase-correlation shift extractor (`_ap_phase_shifts_per_ap`), the AP outlier rejector (`_reject_ap_outliers`), the sparse-to-dense displacement-field constructor (`_dense_field_from_ap_shifts`), and the quality score (`_quality_score`). <br><br> External algorithms and tools: **ORB** is **Rublee et al. (2011, ICCV)**; **SIFT** is **Lowe (2004, IJCV 60:91)**, which also contributes the Lowe ratio test used by both feature matchers; **RANSAC** is **Fischler & Bolles (1981, Comm. ACM 24(6):381)**; **phase correlation** is **Kuglin & Hines (1975, IEEE)**; **Fourier-Mellin registration** is **De Castro & Morandi (1987, IEEE PAMI 9(5):700)**; **algebraic circle fit** is **Kasa (1976, IEEE Trans. Instrum. Meas. 25(1):8)**; **Laplacian pyramid blending** is **Burt & Adelson (1983, ACM TOG 2(4):217)**, with the panorama-stitching-specific multiband application (hard-ownership masks + per-level pyramid smoothing) following **Brown & Lowe (2007, IJCV 74:59)**'s AutoStitch work; **normalised cross-correlation template matching** follows the standard formulation implemented in OpenCV's `matchTemplate` (`TM_CCOEFF_NORMED`); **distance transform** follows **Felzenszwalb & Huttenlocher (2004, Theory of Computing)**'s linear-time algorithm as implemented in OpenCV. <br><br> Libraries: **OpenCV** (`cv2`) provides ORB and SIFT detection, descriptor matching, RANSAC via `estimateAffinePartial2D` and `findHomography`, warp operations (`warpAffine`, `remap`), template matching, distance transform, morphology, Gaussian blur, and `detail_MultiBandBlender` (requires `opencv-contrib-python`). **NumPy** provides the array engine and the linear-algebra solves (`linalg.solve`, `linalg.lstsq`). **SciPy** is an optional dependency for the robust similarity solve (`optimize.least_squares` with `soft_l1` loss); the pipeline falls back cleanly to the spanning-tree seed when SciPy is unavailable. **PyQt6** provides the UI framework (worker thread, dialog, custom `TileLayoutView` painter).
 

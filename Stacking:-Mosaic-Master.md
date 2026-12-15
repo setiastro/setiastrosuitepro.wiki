@@ -50,7 +50,7 @@ Every plate-solved panel is drawn as its real footprint, laid out in the referen
 The two cards at the top of the window choose what kind of mosaic you are building; the chosen card is outlined and ticked. Pick it first, since it decides how the panels you add are read.
 
 - **Traditional Panels** (default) — a few finished panels: every panel is placed on the sky by its plate solution (panels without one are solved first, §13), optionally refined on stars, brightness-matched and blended.
-- **Robotic Mosaic** — for many short frames from a Seestar or other smart telescope (§14): every frame is plate-solved against your Gaia catalogue, placed on one north-up canvas by its own plate solution, and the frames are averaged. Frames are added header-only, so hundreds of them cost no memory until they are stacked. Placement, Star refine, Brightness and Seams don't apply and are greyed out; **Reject satellites and other outliers** appears instead.
+- **Robotic Mosaic** — for many short frames from a Seestar or other smart telescope (§14): every frame is plate-solved against your Gaia catalogue, placed on one north-up canvas by its own plate solution, and the frames are averaged. Frames are added header-only, so hundreds of them cost no memory until they are stacked. Placement, Star refine, Brightness and Seams don't apply and are greyed out; **Reject satellites and other outliers** appears in place of **Watch it build** (§10).
 
 ## 6. Brightness
 
@@ -106,6 +106,8 @@ Runs the whole pipeline, with a progress window you can cancel:
 8. **Final blend**, then the Gaia plate solve of the result if set.
 
 With several filters (§2), the frame in step 4 is built once, over the panels of every filter. Steps 3, 5–7 and the final blend then run for each filter in turn, and the progress window names the filter it is working on. The Gaia plate solve runs once, on the filter mosaic that covers the most sky, and its solution goes to every filter's mosaic, since they share the canvas.
+
+**Watch it build** (under the options; Traditional Panels only, off by default) shows the mosaic on the map as each panel goes in. The panel fades in over half a second and is outlined in white, and the panels and seams placed so far are drawn as in the result (§11). The progress window moves over the panel list so the map stays in view. The picture is for watching only: it is reduced to 1600 pixels and stretched once, from the reference panel, so it doesn't brighten or darken as panels arrive. The finished mosaic then gets its own stretch, and with Advanced brightness the second build isn't shown. The mosaic is the same with the option on or off; it only takes about half a second longer per panel. Cancel puts back what the map showed before the build. Robotic Mosaic doesn't offer it: hundreds of frames are averaged there, and there are no panels to watch going in.
 
 The window stays open, and every option is still there: change one and press Build Mosaic again to rebuild with the same panels.
 

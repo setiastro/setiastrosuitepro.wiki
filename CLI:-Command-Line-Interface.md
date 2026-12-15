@@ -218,11 +218,7 @@ setiastrosuitepro cc darkstar -i in.tif -o starless.tif
 
 Every Cosmic Clarity command takes these:
 
-| Option | Default | What it does |
-|---|---|---|
-| `-i`, `--input` `PATH` | required | Input image path |
-| `-o`, `--output` `PATH` | required | Output image path |
-| `--gpu` / `--no-gpu` | on | Enable GPU if available |
+
 
 #### cc sharpen
 
@@ -230,6 +226,9 @@ Sharpen only.
 
 | Option | Default | What it does |
 |---|---|---|
+| `-i`, `--input` `PATH` | required | Input image path |
+| `-o`, `--output` `PATH` | required | Output image path |
+| `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
 | `--temp-stretch` / `--no-temp-stretch` | off | Temporarily stretch linear data before AI processing, then unstretch after. |
@@ -240,7 +239,9 @@ Sharpen only.
 | `--nonstellar-psf` `FLOAT` | `3.0` | Non-stellar PSF radius in pixels, 1.0 to 8.0. Used only with --no-auto-psf. |
 | `--auto-psf` / `--no-auto-psf` | on | Measure the PSF from the image, tile by tile, instead of using --nonstellar-psf. |
 | `--sharpen-channels-separately` | off | Run the mono sharpening model on R, G and B separately instead of the colour path. |
-| `--stellar-correct-mode` `sharpen_only\|correct_only\|correct_sharpen` | `sharpen_only` | Stellar correction mode: sharpen_only (default), correct_only (aberration correction, no sharpen), or correct_sharpen (aberration correction then sharpen). |
+| `--stellar-correct-mode` `sharpen_only\|correct_only\|correct_sharpen` |  | Stellar correction mode: sharpen_only (the default with AI4), correct_only (aberration correction, no sharpen), or correct_sharpen (aberration correction then sharpen; the default with AI5). |
+| `--ai-version` `AI4\|AI5` | `AI4` | Cosmic Clarity generation: AI4, or AI5 (Cosmic Clarity 5; needs its licence and models on this computer). With AI5 the AI4-only options (PSF, sharpening mode, separate channels, denoise mode and model, chunk, overlap, temporary stretch) are not used. |
+| `--ai5-spike-rule` / `--no-ai5-spike-rule` | on | AI5: keep the faint far ends of diffraction spikes as they are. |
 
 #### cc correct
 
@@ -248,10 +249,14 @@ Aberration correction only (no sharpening).
 
 | Option | Default | What it does |
 |---|---|---|
+| `-i`, `--input` `PATH` | required | Input image path |
+| `-o`, `--output` `PATH` | required | Output image path |
+| `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
 | `--temp-stretch` / `--no-temp-stretch` | off | Temporarily stretch linear data before AI processing, then unstretch after. |
 | `--target-median` `FLOAT` | `0.25` | Target median used for temporary stretch (default: 0.25). |
+| `--ai-version` `AI4\|AI5` | `AI4` | Cosmic Clarity generation: AI4, or AI5 (Cosmic Clarity 5; needs its licence and models on this computer). With AI5 the AI4-only options (PSF, sharpening mode, separate channels, denoise mode and model, chunk, overlap, temporary stretch) are not used. |
 
 #### cc denoise
 
@@ -259,6 +264,9 @@ Denoise only.
 
 | Option | Default | What it does |
 |---|---|---|
+| `-i`, `--input` `PATH` | required | Input image path |
+| `-o`, `--output` `PATH` | required | Output image path |
+| `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
 | `--temp-stretch` / `--no-temp-stretch` | off | Temporarily stretch linear data before AI processing, then unstretch after. |
@@ -269,6 +277,14 @@ Denoise only.
 | `--separate-channels` | off | Run the mono denoise model on R, G and B separately. --denoise-color and --denoise-mode then do nothing. |
 | `--denoise-walking` | off | Use Walking Noise specialist model instead of standard. |
 | `--denoise-lite` | off | Use Lite (smaller/faster) denoise model. |
+| `--ai-version` `AI4\|AI5` | `AI4` | Cosmic Clarity generation: AI4, or AI5 (Cosmic Clarity 5; needs its licence and models on this computer). With AI5 the AI4-only options (PSF, sharpening mode, separate channels, denoise mode and model, chunk, overlap, temporary stretch) are not used. |
+| `--ai5-denoise-mode` `normal\|banding\|freq\|walking` | `normal` | AI5 denoise option, one at a time: normal noise, banding along whole rows / columns, freq (fine and coarse noise by separate amounts), or walking noise. |
+| `--ai5-dn-fine-luma` `FLOAT` | `1.0` | AI5 freq option: share of fine luminance noise removed, 0 to 1. |
+| `--ai5-dn-coarse-luma` `FLOAT` | `1.0` | AI5 freq option: share of coarse luminance noise removed, 0 to 1. |
+| `--ai5-dn-fine-color` `FLOAT` | `1.0` | AI5 freq option: share of fine colour noise removed, 0 to 1. |
+| `--ai5-dn-coarse-color` `FLOAT` | `1.0` | AI5 freq option: share of coarse colour noise removed, 0 to 1. |
+| `--ai5-dn-scale` `FLOAT` | `6.0` | AI5 freq option: detail size in pixels where fine noise ends and coarse begins, 1.5 to 32. |
+| `--ai5-dn-snr` `FLOAT` | `3.0` | AI5 freq option: coarse noise is removed only where the signal is below this SNR (0 = everywhere). |
 
 #### cc both
 
@@ -276,6 +292,9 @@ Sharpen then denoise.
 
 | Option | Default | What it does |
 |---|---|---|
+| `-i`, `--input` `PATH` | required | Input image path |
+| `-o`, `--output` `PATH` | required | Output image path |
+| `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
 | `--temp-stretch` / `--no-temp-stretch` | off | Temporarily stretch linear data before AI processing, then unstretch after. |
@@ -286,13 +305,22 @@ Sharpen then denoise.
 | `--nonstellar-psf` `FLOAT` | `3.0` | Non-stellar PSF radius in pixels, 1.0 to 8.0. Used only with --no-auto-psf. |
 | `--auto-psf` / `--no-auto-psf` | on | Measure the PSF from the image, tile by tile, instead of using --nonstellar-psf. |
 | `--sharpen-channels-separately` | off | Run the mono sharpening model on R, G and B separately instead of the colour path. |
-| `--stellar-correct-mode` `sharpen_only\|correct_only\|correct_sharpen` | `sharpen_only` | Stellar correction mode for the sharpen pass. |
+| `--stellar-correct-mode` `sharpen_only\|correct_only\|correct_sharpen` |  | Stellar correction mode for the sharpen pass (default: sharpen_only with AI4, correct_sharpen with AI5). |
 | `--denoise-luma` `FLOAT` | `0.5` | Luminance denoise strength, 0 to 1. |
 | `--denoise-color` `FLOAT` | `0.5` | Colour denoise strength, 0 to 1. |
 | `--denoise-mode` `full\|luminance` | `full` | full denoises luminance and colour together; luminance denoises only the luminance and recombines. |
 | `--separate-channels` | off | Run the mono denoise model on R, G and B separately. --denoise-color and --denoise-mode then do nothing. |
 | `--denoise-walking` | off | Use Walking Noise specialist model instead of standard. |
 | `--denoise-lite` | off | Use Lite (smaller/faster) denoise model. |
+| `--ai-version` `AI4\|AI5` | `AI4` | Cosmic Clarity generation: AI4, or AI5 (Cosmic Clarity 5; needs its licence and models on this computer). With AI5 the AI4-only options (PSF, sharpening mode, separate channels, denoise mode and model, chunk, overlap, temporary stretch) are not used. |
+| `--ai5-spike-rule` / `--no-ai5-spike-rule` | on | AI5: keep the faint far ends of diffraction spikes as they are. |
+| `--ai5-denoise-mode` `normal\|banding\|freq\|walking` | `normal` | AI5 denoise option, one at a time: normal noise, banding along whole rows / columns, freq (fine and coarse noise by separate amounts), or walking noise. |
+| `--ai5-dn-fine-luma` `FLOAT` | `1.0` | AI5 freq option: share of fine luminance noise removed, 0 to 1. |
+| `--ai5-dn-coarse-luma` `FLOAT` | `1.0` | AI5 freq option: share of coarse luminance noise removed, 0 to 1. |
+| `--ai5-dn-fine-color` `FLOAT` | `1.0` | AI5 freq option: share of fine colour noise removed, 0 to 1. |
+| `--ai5-dn-coarse-color` `FLOAT` | `1.0` | AI5 freq option: share of coarse colour noise removed, 0 to 1. |
+| `--ai5-dn-scale` `FLOAT` | `6.0` | AI5 freq option: detail size in pixels where fine noise ends and coarse begins, 1.5 to 32. |
+| `--ai5-dn-snr` `FLOAT` | `3.0` | AI5 freq option: coarse noise is removed only where the signal is below this SNR (0 = everywhere). |
 
 #### cc superres
 
@@ -300,9 +328,14 @@ Super resolution.
 
 | Option | Default | What it does |
 |---|---|---|
+| `-i`, `--input` `PATH` | required | Input image path |
+| `-o`, `--output` `PATH` | required | Output image path |
+| `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
 | `--scale` `2\|3\|4` | `2` | Upscale factor. |
+| `--ai-version` `AI4\|AI5` | `AI4` | Cosmic Clarity generation: AI4, or AI5 (the Cosmic Clarity 5 Super Resolution model; needs the AI5 licence and models on this computer). With AI5, chunk and overlap are not used. |
+| `--ai5-sr-grain` `FLOAT` | `0.0` | AI5: new fine grain added to the enlarged image, matched to the image's own noise, 0 to 1 (0 = none, 1 = as much as an image taken at this scale would have). |
 
 #### cc satellite
 
@@ -310,6 +343,9 @@ Satellite trail removal.
 
 | Option | Default | What it does |
 |---|---|---|
+| `-i`, `--input` `PATH` | required | Input image path |
+| `-o`, `--output` `PATH` | required | Output image path |
+| `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
 | `--mode` `full\|luminance` | `full` | full finds trails in all three channels; luminance works on the luminance only, about 3x faster. |
@@ -323,6 +359,9 @@ DarkStar star removal.
 
 | Option | Default | What it does |
 |---|---|---|
+| `-i`, `--input` `PATH` | required | Input image path |
+| `-o`, `--output` `PATH` | required | Output image path |
+| `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `512` | DarkStar chunk size. |
 | `--overlap-frac` `FLOAT` | `0.125` | DarkStar chunk overlap fraction. |
 | `--star-removal-mode` `unscreen\|additive` | `unscreen` | DarkStar extraction mode. |
@@ -330,6 +369,45 @@ DarkStar star removal.
 | `--show-extracted-stars` / `--no-show-extracted-stars` | off | Also produce/preserve the extracted-stars result when supported. |
 | `--edge-padding` `INT` | `64` | Reflect-padding applied before DarkStar to reduce edge artifacts. |
 | `--compatibility-mode` / `--no-compatibility-mode` | off | Enable DarkStar GPU compatibility mode. |
+| `--ai-version` `AI4\|AI5` | `AI4` | Cosmic Clarity generation: AI4, or AI5 (the Cosmic Clarity 5 Dark Star models; needs the AI5 licence and models on this computer). With AI5, chunk, overlap, padding and compatibility mode are not used. |
+
+#### cc dust
+
+Dust and donut removal (Cosmic Clarity 5, beta; for linear, calibrated images).
+
+| Option | Default | What it does |
+|---|---|---|
+| `-i`, `--input` `PATH` | required | Input image path |
+| `-o`, `--output` `PATH` | required | Output image path |
+| `--gpu` / `--no-gpu` | on | Enable GPU if available |
+| `--dust-strength` `FLOAT` | `1.0` | How much of the dust found is corrected, 0 to 2. |
+| `--dust-correction` `divide\|subtract` | `divide` | divide: divide by a dust flat made from what was found (as a real flat does); subtract: add the missing light back. |
+
+#### cc licence
+
+Cosmic Clarity 5 (AI5): enter or remove the licence key, download the models, show the status.
+
+| Option | Default | What it does |
+|---|---|---|
+| `--key` `KEY` |  | The licence key from your member page (it starts with SASPRO-AI5). Use - to read it from standard input. |
+| `--key-file` `FILE` |  | A text file that holds the key (the member page's Save as a file). Keeps the key out of the shell history. |
+| `--remove` | off | Forget the licence on this computer. The downloaded models stay; they cannot be used without a key. |
+| `--download` | off | Download the AI5 models, or bring them up to the current release. Runs by itself after --key / --key-file. |
+| `--no-download` | off | With --key / --key-file: save the key only. |
+| `--json` | off | Print the status as JSON. |
+
+#### cc license
+
+.
+
+| Option | Default | What it does |
+|---|---|---|
+| `--key` `KEY` |  | The licence key from your member page (it starts with SASPRO-AI5). Use - to read it from standard input. |
+| `--key-file` `FILE` |  | A text file that holds the key (the member page's Save as a file). Keeps the key out of the shell history. |
+| `--remove` | off | Forget the licence on this computer. The downloaded models stay; they cannot be used without a key. |
+| `--download` | off | Download the AI5 models, or bring them up to the current release. Runs by itself after --key / --key-file. |
+| `--no-download` | off | With --key / --key-file: save the key only. |
+| `--json` | off | Print the status as JSON. |
 
 <!-- cli-ref:cc:end -->
 
@@ -444,7 +522,7 @@ Fit and remove a smooth background gradient.
 |---|---|---|---|---|
 | `--degree INT` | `2` | 0 to 6 | `degree` | Polynomial degree of the background model (0 = RBF surface only). |
 | `--samples INT` | `120` | 20 to 100000 | `samples` | Background sample points. |
-| `--downsample INT` | `6` | 1 to 64 | `downsample` | Fit at 1/N resolution. |
+| `--downsample INT` | `4` | 1 to 64 | `downsample` | Fit at 1/N resolution. |
 | `--patch INT` | `15` | 5 to 151 | `patch` | Sample patch size in pixels. |
 | `--rbf true\|false` | `true` |  | `rbf` | Add an RBF surface for local structure. |
 | `--rbf-smooth FLOAT` | `1.0` | at least 0 | `rbf_smooth` | RBF smoothing. |
@@ -496,8 +574,8 @@ Contrast-limited adaptive histogram equalisation.
 | Option | Default | Range | Preset key | What it does |
 |---|---|---|---|---|
 | `--clip-limit FLOAT` | `2.0` | 0.1 to 20 | `clip_limit` | Contrast limit. |
-| `--tile-px INT` |  | 8 to 4096 | `tile_px` | Tile size in pixels; when given, overrides --tile. |
-| `--tile INT` | `8` | 2 to 128 | `tile` | Tiles per side, when --tile-px is not given. |
+| `--tile-px INT` | `128` | 8 to 4096 | `tile_px` | Tile size in pixels (the dialog's setting); overrides --tile. |
+| `--tile INT` |  | 2 to 128 | `tile` | Older presets' tiles across the short side; used only when --tile-px is not given. |
 | `--blend FLOAT` | `1.0` | 0 to 1 | `blend` | Mix with the original (1 = full effect). |
 | `--precision VALUE` | `16` | `16`, `8` | `precision` | Working precision in bits: 16 or 8. |
 
@@ -512,10 +590,10 @@ A tone curve from a built-in shape or your own points.
 
 | Option | Default | Range | Preset key | What it does |
 |---|---|---|---|---|
-| `--mode TEXT` | `k` |  | `mode` | Channel the curve acts on: k (every channel), r, g, b, lab-l, lab-a, lab-b, chroma or saturation. Mono images take the curve whatever this says. |
+| `--mode TEXT` | `k` |  | `mode` | Channel the curve acts on: k (every channel), r, g, b, lab-l, lab-a, lab-b, chroma or saturation. A mono image has only k and lab-l (through L* lightness); any other mode acts as k there. |
 | `--shape TEXT` | `linear` |  | `shape` | Built-in curve: linear, s_mild, s_med, s_strong, lift_shadows, crush_shadows, fade_blacks, rolloff_highlights, flatten. |
-| `--amount FLOAT` | `0.5` | 0 to 1 | `amount` | Strength of --shape. |
-| `--points JSON` |  |  | `points_norm` | Your own curve instead of --shape: [[x, y], ...] in 0..1; the end points are added if missing. |
+| `--amount FLOAT` | `1.0` | 0 to 1 | `amount` | Strength of --shape (1 = the full shape). |
+| `--points JSON` |  |  | `points_norm` | Your own curve instead of --shape: [[x, y], ...] in 0..1. (0, 0) and (1, 1) are added if missing, unless the first point is on y = 0 (a moved black point) or the last on y = 1 (a moved white point), as the editor draws it. |
 
 A multi-channel curve saved by the Curves tool (its preset has "kind": "curves_multi") can be given whole with --preset; --mode/--shape/--points are then ignored.
 
@@ -546,7 +624,7 @@ Black point, midtone and white point (Histogram Transform Pro).
 | `--black FLOAT` | `0.0` | 0 to 1 | `black` | Shadows clipping point. |
 | `--mid FLOAT` | `0.5` | 0.0001 to 0.9999 | `mid` | Midtones balance, applied after the black/white rescale. Below 0.5 brightens, above darkens. |
 | `--white FLOAT` | `1.0` | 0 to 1 | `white` | Highlights clipping point. |
-| `--channel VALUE` | `L` | `L`, `K`, `R`, `G`, `B` | `channel` | L = luminance (keeps colour ratios), K = every channel, or one of R, G, B. Ignored for mono. |
+| `--channel VALUE` | `K` | `K`, `L`, `R`, `G`, `B` | `channel` | K = every channel (the dialog's default for colour), L = luminance (keeps colour ratios), or one of R, G, B. Ignored for mono. |
 
 ```
 setiastrosuitepro process levels -i in.tif -o out.tif --black 0.02 --mid 0.4 --white 0.98
@@ -656,9 +734,9 @@ Stretch to a target background median, with optional highlight compression.
 | `--no-black-clip true\|false` | `false` |  | `no_black_clip` | Use the image minimum as the black point, clipping nothing. |
 | `--hdr-compress true\|false` | `false` |  | `hdr_compress` | Compress the highlights. |
 | `--hdr-amount FLOAT` | `0.15` | 0 to 1 | `hdr_amount` | Highlight compression strength. |
-| `--hdr-knee FLOAT` | `0.75` | 0.1 to 0.95 | `hdr_knee` | Level where highlight compression starts. |
+| `--hdr-knee FLOAT` | `target_median + 0.10` | 0.1 to 0.95 | `hdr_knee` | Level where highlight compression starts (the dialog's knee follows the target the same way). |
 | `--luma-only true\|false` | `false` |  | `luma_only` | Colour: stretch luminance only, keeping colour ratios. |
-| `--luma-mode TEXT` | `rec709` |  | `luma_mode` | Luminance weights for --luma-only: rec709, rec601, rec2020, equal, max, median, snr, or a sensor profile. |
+| `--luma-mode TEXT` | `rec709` |  | `luma_mode` | Luminance weights for --luma-only: rec709, rec601, rec2020, equal, max, median, snr, or a sensor profile (an unknown name uses rec709). |
 | `--luma-blend FLOAT` | `0.6` | 0 to 1 | `luma_blend` | With --luma-only: 0 = linked stretch, 1 = pure luminance. |
 | `--apply-curves true\|false` | `false` |  | `apply_curves` | Add a curves boost after the stretch. |
 | `--curves-boost FLOAT` | `0.2` | 0 to 1 | `curves_boost` | Curves boost strength. |

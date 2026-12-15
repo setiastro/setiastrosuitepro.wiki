@@ -291,7 +291,7 @@ with fallback to the PC matrix + CDELT if CD is absent. Parity (whether the imag
 \mathrm{det}(\mathrm{CD}) = \mathrm{CD}_{1,1}\mathrm{CD}_{2,2} - \mathrm{CD}_{1,2}\mathrm{CD}_{2,1}
 ```
 
-Positive determinant means parity-flipped (mirror image, common for amateur refractors + diagonals); negative is normal. The Compass tool uses both values to point its arrows correctly, with a WCS probe fallback that moves 3 pixels along each candidate arrow direction and checks whether Dec actually increases (for North) or RA actually increases (for East). If the inferred direction is wrong, the arrow is flipped — the compass is always right regardless of what the header says.
+SASpro holds images top-down (first row at the top), so a positive determinant is normal parity: the sky as your eyes see it. A negative determinant is a mirror image, as through a star diagonal. The Plate Solver reports parity the same way. The Compass tool uses both values to point its arrows correctly, with a WCS probe fallback that moves 3 pixels along each candidate arrow direction and checks whether Dec actually increases (for North) or RA actually increases (for East). If the inferred direction is wrong, the arrow is flipped — the compass is always right regardless of what the header says.
 
 Pixel scale is the mean of the two WCS pixel-plane scale factors:
 

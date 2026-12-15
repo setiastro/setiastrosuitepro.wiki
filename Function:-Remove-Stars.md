@@ -1,8 +1,13 @@
-Separate stars from the background with your choice of engine — SyQon Starless, StarNet, or CosmicClarity Dark Star. The result replaces the view (mask-blended), and you can optionally keep a stars-only image. Linear data is temporarily stretched for the network and un-stretched afterward, so photometry survives.
+Separate stars from the background with your choice of engine — SyQon Starless, StarNet, CosmicClarity Dark Star, or RC-Astro's StarXTerminator. The result replaces the view (mask-blended), and you can optionally keep a stars-only image. Linear data is temporarily stretched for the network and un-stretched afterward, so photometry survives.
 
 ## 1. Using the tool
 
 Pick an engine from the chooser, configure it, and run. Whatever the engine, the outcome is the same shape: the starless image is blended back through any active mask and applied as a “Stars Removed” step, and — if you ask for it — a stars-only image opens as a new `_stars` document.
+
+Two of the engines also live in their own family's window, and the chooser hands over to it:
+
+- **CosmicClarity Dark Star** is also the **Dark Star (Star Removal)** mode of Cosmic Clarity. Both windows share the same Dark Star settings and run the same code, so the result is the same whichever you start from.
+- **StarXTerminator (RC-Astro)** opens the **RC-Astro Tools** window on its StarXTerminator tab (the same window as RC-Astro Tools in the menus, raised if it is already open). It needs RC-Astro's rc-astro program; the first time, SASpro asks you to locate it.
 
 ### RC-Astro Tools masks
 
@@ -34,10 +39,11 @@ StarNet asks whether the current image is **linear**, with the likely answer pre
 
 ### CosmicClarity Dark Star
 
-Dark Star runs in-process (its mono AI model must be installed).
+Dark Star runs in-process (its mono AI model must be installed). The same settings appear in Cosmic Clarity's **Dark Star (Star Removal)** mode, where Use GPU stands in for Disable GPU.
 
 | Control | What it does |
 |---|---|
+| AI Model | **AI4** (the free models) or **AI5 (Cosmic Clarity 5)**, the newer Dark Star models, sold separately and unlocked with a licence key ([Cosmic Clarity §1.1](https://github.com/setiastro/setiastrosuitepro/wiki/Smart-Tools:-Cosmic-Clarity#11-cosmic-clarity-5--the-ai5-models)). The choice is shared with Cosmic Clarity. AI5 tiles and pads the image by itself, so Chunk Size, Overlap, Edge Padding and GPU Compatibility Mode are hidden while it is chosen. |
 | Star Removal Mode | **unscreen** or **additive** — how the stars-only image is computed (§2.2; additive is the subtract formula). The starless result is the same either way. |
 | Processing Path | **Mono AI per channel**, **Hybrid Luma + Color** (best balance), or **Color AI only**. |
 | Chunk Size / Overlap (%) | Tile size (power of two) and the overlap fraction between chunks. Chunk Size defaults to 1024 (512 with DirectML, which runs 256 px tiles at most); larger tiles leave fewer seams, and the batch shrinks above 512 so GPU memory stays about the same. |

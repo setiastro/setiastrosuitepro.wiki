@@ -6,7 +6,8 @@ Crop, straighten and rotate an image as a single geometric transform, then re-so
 |---|---|
 | Drag on image | Draws/forms the crop rectangle; handles resize, drag-inside moves, rotation handle sets the angle. |
 | Aspect Ratio | Constrains the rectangle to a fixed ratio (reshaped about its centre). |
-| Margins (px) - T/R/B/L | Trims an exact pixel count per edge; the cleanest way to remove a known stacking border. |
+| Margins (px) - T/R/B/L | Trims an exact pixel count per edge; the cleanest way to remove a known stacking border. The fields follow the box as you draw or drag it, so you can drag roughly and then type exact values. |
+| Margins (checkbox) | Shows each margin's size on the image, between the box and the image edge, while you draw or drag. For a rotated box these are the margins of its upright outline; an amber, negative number means a corner is off the image, and that part of the crop comes out black. |
 | Angle | Rotation in degrees baked into the transform; output is axis-aligned to the rotated rectangle. |
 | Zoom +/-, 100%, Fit | Preview navigation only. |
 | Toggle Autostretch | Screen-only stretch for framing faint data; never written into the result. |

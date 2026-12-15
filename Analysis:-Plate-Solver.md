@@ -118,8 +118,8 @@ On success, a non-modal **Plate Solve Successful** popup shows:
 - Pixel scale in arcseconds per pixel.
 - Field of view (width × height) in degrees or arcminutes.
 - Focal length recomputed from the solved scale (§14.15).
-- Rotation angle (north-up = 0°).
-- Parity (normal vs flipped).
+- Rotation: the position angle of the image's up direction, measured from north through east, so north up reads 0° and east up reads 90°. This is the same number N.I.N.A. shows as the Position Angle. The `CROTA2` card written into the header keeps the FITS convention (first row at the bottom), so it can read differently from the popup.
+- Parity: *normal* when the image shows the sky as your eyes see it, which is what most cameras record; *flipped* when it is a mirror image, as through a star diagonal. This is the same sense as astrometry.net's parity 1 (normal) and N.I.N.A.'s “Flipped”. Either way the WCS is correct; parity only tells you whether the picture is mirrored.
 - Offset from the seed (if a seed was used) in arcminutes.
 - Distortion status (SIP order and term count, or “linear TAN” if no SIP).
 - Fit RMS and matched star count (Gaia solver only — ASTAP and Astrometry.net don't report residuals).
@@ -461,7 +461,7 @@ Expressed in sky coordinates with ring radius `r` and azimuth `φ`:
 
 For each centre, SASpro also tries **five scale variants** (`×1.00, ×0.95, ×1.05, ×0.90, ×1.10`) and **two parity variants** (det>0 and det&lt;0 CD matrices). The parity sweep is critical because camera flip is one of the most common reasons for a solve to silently fail — and nothing in the acquisition header normally tells SASpro whether the frame is flipped.
 
-The search stops at the first (centre, scale, parity) combination that produces a matched pair set passing the quality gate. In practice the nominal centre + nominal scale + det&lt;0 is right the vast majority of the time, but the spiral cover rescues the awkward cases without the user having to intervene.
+The search stops at the first (centre, scale, parity) combination that produces a matched pair set passing the quality gate. Parity det>0 is tried first: SASpro holds images top-down, so that is an unmirrored image, and the nominal centre + nominal scale + det>0 is right the vast majority of the time, but the spiral cover rescues the awkward cases without the user having to intervene.
 
 ### 14.15 Focal length recomputation
 
@@ -521,7 +521,7 @@ If local solve-field isn't configured, SASpro falls back to the web API — the 
 
 Every request has retry-with-exponential-backoff on `429, 500, 502, 503, 504` and connection/timeout errors (up to 5 retries, 0.5·2^(n-1) + jitter seconds between). File handles are rewound before each retry since `requests` consumes them on each POST attempt.
 
-If the WCS FITS download fails, SASpro builds a plain TAN header from the calibration dict instead, through the same shared CD constructor the seed WCS uses (§14.3). With `s` the pixel scale in degrees and `θ` the orientation (positive CCW from north):
+If the WCS FITS download fails, SASpro builds a plain TAN header from the calibration dict instead, through the same shared CD constructor the seed WCS uses (§14.3). With `s` the pixel scale in degrees and `θ` the constructor's roll angle:
 
 ```text
 unmirrored        CD1_1 = -s cosθ   CD1_2 = +s sinθ      det = +s²
@@ -531,7 +531,7 @@ mirrored          CD1_1 = -s cosθ   CD1_2 = -s sinθ      det = -s²
                   CD2_1 = -s sinθ   CD2_2 = +s cosθ
 ```
 
-Astrometry.net reports `parity > 0` when the solution required an E/W flip, which selects the mirrored form. The determinant is `±s²` at every orientation and the two columns stay perpendicular — see the warning in §14.3 for what the earlier half-row/half-column form did instead. Downside of this path regardless: no SIP, so the fit is linear only.
+Astrometry.net's `parity` is the sign of its own CD determinant: `+1` when det ≥ 0, `−1` otherwise. SASpro uploads the image row for row, so that determinant is measured in SASpro's own top-down frame, and `parity = +1` selects the unmirrored form. Its `orientation` is `−atan2(p·CD2_1 − CD1_2, p·CD1_1 + CD2_2)`, which inverts to `θ = −orientation − 180°` for parity +1 and `θ = −orientation` for parity −1. (Earlier versions read parity +1 as mirrored and used the orientation as θ directly, which rebuilt every fallback solve as a mirror image.) The determinant is `±s²` at every orientation and the two columns stay perpendicular — see the warning in §14.3 for what the earlier half-row/half-column form did instead. Downside of this path regardless: no SIP, so the fit is linear only.
 
 ## 15. Blind solving (quad index)
 

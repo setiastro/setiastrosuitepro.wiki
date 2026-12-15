@@ -126,6 +126,7 @@
 - [Astrometric Unwarp](https://github.com/setiastro/setiastrosuitepro/wiki/Analysis:-Astrometric-Unwarp)
 - [Lunar Solver](https://github.com/setiastro/setiastrosuitepro/wiki/Analysis:-Lunar-Solver)
 - [Blink Comparator](https://github.com/setiastro/setiastrosuitepro/wiki/Analysis:-Blink-Comparator)
+- [Image Compare](https://github.com/setiastro/setiastrosuitepro/wiki/Analysis:-Image-Compare)
 - [PSF Viewer](https://github.com/setiastro/setiastrosuitepro/wiki/Analysis:-PSF-Viewer)
 - [Image Peeker](https://github.com/setiastro/setiastrosuitepro/wiki/Analysis:-Image-Peeker)
 - [Dither Analysis](https://github.com/setiastro/setiastrosuitepro/wiki/Analysis:-Dither-Analysis)

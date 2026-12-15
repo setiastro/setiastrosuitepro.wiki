@@ -33,7 +33,7 @@ final  = blend( base, stars, stars_blend, stars_opacity )
 6. **Set the output size, FPS, and duration** in the Output panel. 1920×1080 at 30 fps for 10 s is a solid default (300 frames).
 7. **Scrub the preview slider** to inspect intermediate frames. Hit Play Preview to see the whole motion at low res.
 8. **Enable effects** as desired: Nebula depth warp for 3D feel, Zoom blur for warp speed, Chromatic aberration for sci-fi vibe.
-9. **Click Export Video...** and pick an MP4 destination. The tool renders at full source resolution (not the working preview resolution) and shows per-frame progress.
+9. **Click Export Video...** and pick an MP4 destination. The tool renders at full source resolution (not the working preview resolution) and shows per-frame progress. The first progress line names the video writer in use: H.264 when your OpenCV build has it, otherwise MPEG-4 (mp4v). If neither works, it writes Motion JPEG to an `.avi` with the same name, and only if that fails too does it try imageio-ffmpeg.
 
 ## 4. Camera controls per layer
 
@@ -41,7 +41,7 @@ final  = blend( base, stars, stars_blend, stars_opacity )
 
 ## 5. Lens effects
 
-Each layer has an identical "Lens Effects" box with four optional effects, plus a master "Ramp effects with zoom speed" checkbox that controls when they kick in.
+Each layer has an identical "Lens Effects" box with four optional effects, plus a master "Ramp effects with zoom speed" checkbox that controls when they kick in. The Stars layer's box also has **Stabilize star cores**, described below the table.
 
 | Effect | What it does | Good for |
 |---|---|---|
@@ -51,6 +51,8 @@ Each layer has an identical "Lens Effects" box with four optional effects, plus 
 | **Chromatic aberration** | Shifts the red channel inward and blue channel outward, each by a few percent per unit strength. | Sci-fi aesthetic, lens-realism look, "cheap telescope" feel. Subtle values (0.1-0.3) sell it; higher is comic-book. |
 
 > **Ramp effects with zoom speed.** With this checkbox on (default), the effects scale with the *velocity* of the camera's zoom, not the elapsed time. So an effect at full strength only hits when the camera is at its fastest point — meaning Ease In-Out gives you a lovely accelerate-then-decelerate warp arc (full at the middle), Ease In builds to full at the end, and Linear holds the effect at one third of the strength you dialed in. Turn this off if you want the effect at full strength throughout.
+
+> **Stabilize star cores (reduce flicker)** — Stars layer only, on by default. A star only a pixel or two wide twinkles from frame to frame as the camera zooms and pans, because each frame samples it at a slightly different sub-pixel position. With this on, the star cores are softened very slightly before the move, and the stars layer is rendered at twice the output size and averaged back down, which keeps each star's brightness steady. Stars come out a little softer. Untick it for sharper stars that flicker more. See [10.12](#1012-star-core-stabilization) for the details.
 
 ## 6. Blend modes
 
@@ -139,7 +141,7 @@ The window spans:
 x \in [c_x - W_{\mathrm{crop}}/2, \; c_x + W_{\mathrm{crop}}/2]
 ```
 
-and samples are taken on a regular grid interpolated into an output of size (out\_h, out\_w). When the crop window extends beyond the image boundary — common at high zoom near the edge — the coordinates wrap modulo (W, H):
+and samples are taken on a regular grid interpolated into an output of size (out\_h, out\_w). The grid is centred on the output pixels (each sample sits half a pixel in from the window edge), and the window size stays a real number rather than being rounded to whole pixels, so the sampling positions slide smoothly as the zoom changes instead of jumping a pixel at a time. When the crop window extends beyond the image boundary — common at high zoom near the edge — the coordinates wrap modulo (W, H):
 
 ```math
 x_{\mathrm{src}} = x \; \mathrm{mod} \; W, \quad y_{\mathrm{src}} = y \; \mathrm{mod} \; H
@@ -331,9 +333,19 @@ def _wrap_norm_coords(coords):
 
 which is equivalent to the modulo wrap in image space. The GPU path uses `padding_mode="zeros"` because the wrap already keeps all coordinates inside \[-1, 1\], so the zero-padding fallback is never actually triggered.
 
-Depth maps are uploaded once per render to a (1, 1, H, W) tensor, then sampled on-GPU each frame. Images are stored on-GPU as (1, 3, H, W) float32. Each layer composite is a Python function call that returns a tensor, so blend modes can chain without any CPU round-trip — only the final (1, 3, out\_h, out\_w) frame is pulled back to numpy and converted to BGR uint8 for the OpenCV MP4 writer.
+Depth maps are uploaded once per render to a (1, 1, H, W) tensor, then sampled on-GPU each frame. Images are stored on-GPU as (1, 3, H, W) float32. Each layer composite is a Python function call that returns a tensor, so blend modes can chain without any CPU round-trip — only the final (1, 3, out\_h, out\_w) frame is pulled back to numpy, rounded to 8 bits and handed to the video writer.
 
-> **Credits.** Nebula Flythrough — the three-layer compositor with mid-layer blend modes, the motion-coupled effect ramp, the torus-wrapped zoom crop, the luminance-driven depth-parallax warp, the warp-speed zoom blur, the Threshold Mask alpha-cutout mode, the preview-vs-export resolution system, and the unified CPU/GPU render pipeline — is original work by **Franklin Marek** for SetiAstro Suite Pro. Standard components credited to the community: OpenCV (`cv2.remap` with `BORDER_WRAP`, `cv2.VideoWriter` with mp4v FOURCC) for CPU warping and video output; PyTorch (`grid_sample`) for GPU warping with CUDA / MPS backends; the cubic easing curves (Ease In / Out / In-Out) are the standard animation-industry formulas; the Pegtop Soft Light formula is widely used as a more stable alternative to the Photoshop recipe; the Rec.709 luminance weights (0.2126, 0.7152, 0.0722) are the standard color-space constants; chromatic aberration via per-channel radial zoom is a classical lens-simulation approach.
+### 10.12 Star-core stabilization
+
+Bilinear resampling of a star narrower than about two pixels changes its peak brightness as the sample grid moves across it: a star centred on a sample looks bright, the same star halfway between samples looks dimmer and wider. During a zoom the grid moves every frame, so the star flickers. With **Stabilize star cores** on (the default), the stars layer goes through three steps:
+
+1. **Soften once.** A Gaussian blur with σ = 0.55 px is applied to the stars image before any frame is rendered (in the preview it is applied per frame), so every core spans more than one pixel.
+2. **Render at 2×.** Each frame of the stars layer is cropped and resampled at twice the output width and height.
+3. **Average down.** The 2× frame is reduced to the output size by area averaging (`cv2.INTER_AREA` on the CPU, a 2×2 average pool on the GPU), which integrates each star's light instead of point-sampling it.
+
+Depth warp, when it is on for the stars layer, runs inside the 2× render. The starless and mid layers are not affected. Every frame, preview and export, is converted to 8 bits by rounding to the nearest level rather than truncating, which removes a one-level chatter on star peaks that sit near a level boundary.
+
+> **Credits.** Nebula Flythrough — the three-layer compositor with mid-layer blend modes, the motion-coupled effect ramp, the torus-wrapped zoom crop, the luminance-driven depth-parallax warp, the warp-speed zoom blur, the Threshold Mask alpha-cutout mode, the preview-vs-export resolution system, and the unified CPU/GPU render pipeline — is original work by **Franklin Marek** for SetiAstro Suite Pro. Star-core stabilization and the video-writer fallback chain were contributed by **Jérémie Klein**. Standard components credited to the community: OpenCV (`cv2.remap` with `BORDER_WRAP`, `cv2.VideoWriter` with H.264, mp4v or MJPG) for CPU warping and video output, with imageio-ffmpeg as a last-resort writer; PyTorch (`grid_sample`) for GPU warping with CUDA / MPS backends; the cubic easing curves (Ease In / Out / In-Out) are the standard animation-industry formulas; the Pegtop Soft Light formula is widely used as a more stable alternative to the Photoshop recipe; the Rec.709 luminance weights (0.2126, 0.7152, 0.0722) are the standard color-space constants; chromatic aberration via per-channel radial zoom is a classical lens-simulation approach.
 
 ---
 
