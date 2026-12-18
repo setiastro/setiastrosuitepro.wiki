@@ -24,7 +24,7 @@ bundle = {
 }
 ```
 
-The two panes of the dialog mirror this: the left pane lists bundles, the right pane shows the steps of the currently selected bundle. Everything you can do to a bundle (new, duplicate, delete, rename) is on the left; everything you can do to its steps (reorder, remove, clear, edit preset) is on the right.
+The two panes of the dialog mirror this: the left pane lists bundles, the right pane shows the steps of the currently selected bundle. Everything you can do to a bundle (new, duplicate, delete, rename, move up or down) is on the left; everything you can do to its steps (reorder, remove, clear, edit preset) is on the right.
 
 ## 2. Building a bundle
 
@@ -36,7 +36,7 @@ Three ways to add steps to the currently selected bundle:
 
 > Dragging a shortcut tile captures the preset **at the moment of the drop**. If you later change that tile's preset on the canvas, the bundle still runs with the preset you dropped. Rebuild the step (remove and redrop) if you want the new preset, or edit the step's preset in place with the preset editor.
 
-A newly created bundle gets a placeholder name like “Function Bundle 3”; rename it with F2 or by double-clicking the entry. Duplicates get a “ (copy)” suffix. The badge on the chip (if any) updates automatically to reflect the current step count.
+A newly created bundle gets a placeholder name like “Function Bundle 3”; rename it with F2 or by double-clicking the entry. Duplicates get a “ (copy)” suffix. **Move Up** and **Move Down** under the bundle list change the order of your bundles; the moved bundle stays selected, so you can click again, and its chip on the canvas stays linked to it. The badge on the chip (if any) updates automatically to reflect the current step count.
 
 ## 3. Editing steps
 
@@ -44,7 +44,7 @@ Each step shows as a row `command_id — preset_label`. The preset label is deri
 
 Available step actions:
 
-- **Move Up / Move Down** buttons — reorder the selected rows (works with multi-select).
+- **Move Up / Move Down** buttons — reorder the selected rows (works with multi-select). The moved rows stay selected, so you can click again.
 - **Remove Selected** — deletes the selected rows.
 - **Clear Steps** — empties the whole bundle (keeps the bundle, drops all its steps).
 - **Edit Preset…** — opens the preset editor for the currently selected single row (enabled only when exactly one row is selected).
@@ -78,7 +78,7 @@ During a run, each step logs its index, command id, payload, and completion reas
 
 Chip behaviours:
 
-- **Drop a shortcut tile on the chip** → append that step to the bundle (same semantics as dropping into the dialog). A function bundle dropped onto a chip is expanded step-by-step into the bundle, same as in the dialog.
+- **Drop a shortcut tile on the chip** → append that step to the chip's own bundle, whichever bundle the dialog is showing (same semantics as dropping into the dialog). A function bundle dropped onto a chip is expanded step-by-step into the bundle, same as in the dialog.
 - **Alt+drag** the chip → starts an external drag with the bundle as a `function_bundle` payload (`{"command_id": "function_bundle", "steps": […], "inherit_target": true}`). Drop it on a view, a view bundle chip, or any other drop target that handles bundle payloads.
 - **Left-drag** the chip → move it within the canvas; position is clamped to the canvas bounds and saved on release.
 - **Double-click** the chip → reopen the Function Bundles dialog and focus this bundle.

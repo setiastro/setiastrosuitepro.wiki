@@ -12,7 +12,7 @@ A and B **must have the same width and height**. If they don't match, the previe
 
 ## 2. Blend mode & opacity
 
-Nine blend modes are available in the **Mode** dropdown. The **Opacity** slider (0–100%) controls how strongly the mode's result replaces A. The exact mapping differs by mode:
+Ten blend modes are available in the **Mode** dropdown. The **Opacity** slider (0–100%) controls how strongly the mode's result replaces A. The exact mapping differs by mode:
 
 | Mode | What it does | Opacity meaning |
 |---|---|---|
@@ -23,6 +23,7 @@ Nine blend modes are available in the **Mode** dropdown. The **Opacity** slider 
 | **Multiply** | A × B — always darkens. | Fades toward A. |
 | **Divide** | A ÷ (B + ε), clipped — often used for flat-fielding style corrections. | Fades toward A. |
 | **Screen** | Standard screen compositing — always brightens. | Fades toward A. |
+| **Star Screen** | Screen with B (the stars) first brightened or dimmed by the **Star brightness** slider, which appears when this mode is picked. It works like the midtones slider reversed: 0.5 is plain Screen, right brightens the stars, left dims them. Black stays black and white stays white, so A's background is not lifted and clipped cores stay white. | Fades toward A. |
 | **Overlay** | Combines multiply (shadows) and screen (highlights) at A's midpoint — classical contrast-enhancing blend. | Fades toward A. |
 | **Difference** | Absolute difference `|A − B|` — useful for change-detection or aligning subs. | Fades toward A. |
 
@@ -86,7 +87,7 @@ and **Blend** uses α as the direct interpolation parameter between A and B them
 R = A\,(1-\alpha) + B\,\alpha
 ```
 
-### 7.2 The seven arithmetic modes
+### 7.2 The eight arithmetic modes
 
 Each produces the `f(A, B)` used in the mix formula above. All operate per-channel in float32 with inputs clipped to `[0, 1]`. When one image is mono and the other RGB, the mono image's single value enters the formula for each of the three channels, so the output has three channels.
 
@@ -116,6 +117,12 @@ f(A,B) = \mathrm{clip}\!\left(\frac{A}{B + \varepsilon},\;0,\;1\right)
 
 ```math
 f(A,B) = 1 - (1 - A)(1 - B)
+```
+
+**Star Screen** — Screen with B through a midtones transfer set by Star brightness `b` (0.5 = plain Screen):
+
+```math
+f(A,B) = 1 - (1 - A)(1 - M(B)),\qquad M(x) = \dfrac{(m-1)\,x}{(2m-1)\,x - m},\quad m = 1 - b
 ```
 
 **Difference** — absolute per-pixel residual:

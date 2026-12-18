@@ -128,6 +128,7 @@ setiastrosuitepro solve -i light.fit --ini-only
 | `-o`, `--output` `PATH` |  | Output FITS path, or output directory with --batch. Omit with --in-place. |
 | `--batch` | off | Treat --input as a directory and solve every image in it. |
 | `--in-place` | off | Write the solved header back over the input file instead of to a new one. |
+| `--row-order` `source\|top-down\|bottom-up` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. |
 
 **Solver**
 
@@ -228,6 +229,7 @@ Sharpen only.
 |---|---|---|
 | `-i`, `--input` `PATH` | required | Input image path |
 | `-o`, `--output` `PATH` | required | Output image path |
+| `--row-order` `source\|top-down\|bottom-up` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. |
 | `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
@@ -251,6 +253,7 @@ Aberration correction only (no sharpening).
 |---|---|---|
 | `-i`, `--input` `PATH` | required | Input image path |
 | `-o`, `--output` `PATH` | required | Output image path |
+| `--row-order` `source\|top-down\|bottom-up` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. |
 | `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
@@ -266,6 +269,7 @@ Denoise only.
 |---|---|---|
 | `-i`, `--input` `PATH` | required | Input image path |
 | `-o`, `--output` `PATH` | required | Output image path |
+| `--row-order` `source\|top-down\|bottom-up` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. |
 | `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
@@ -294,6 +298,7 @@ Sharpen then denoise.
 |---|---|---|
 | `-i`, `--input` `PATH` | required | Input image path |
 | `-o`, `--output` `PATH` | required | Output image path |
+| `--row-order` `source\|top-down\|bottom-up` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. |
 | `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
@@ -330,6 +335,7 @@ Super resolution.
 |---|---|---|
 | `-i`, `--input` `PATH` | required | Input image path |
 | `-o`, `--output` `PATH` | required | Output image path |
+| `--row-order` `source\|top-down\|bottom-up` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. |
 | `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
@@ -345,6 +351,7 @@ Satellite trail removal.
 |---|---|---|
 | `-i`, `--input` `PATH` | required | Input image path |
 | `-o`, `--output` `PATH` | required | Output image path |
+| `--row-order` `source\|top-down\|bottom-up` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. |
 | `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `256` | Tile size for processing (e.g. 256, 384, 512). Larger = faster but more VRAM/RAM. |
 | `--overlap` `INT` | `64` | Tile overlap in pixels to reduce seams (typically chunk_size/4). |
@@ -361,12 +368,13 @@ DarkStar star removal.
 |---|---|---|
 | `-i`, `--input` `PATH` | required | Input image path |
 | `-o`, `--output` `PATH` | required | Output image path |
+| `--row-order` `source\|top-down\|bottom-up` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. |
 | `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--chunk-size` `INT` | `512` | DarkStar chunk size. |
 | `--overlap-frac` `FLOAT` | `0.125` | DarkStar chunk overlap fraction. |
-| `--star-removal-mode` `unscreen\|additive` | `unscreen` | DarkStar extraction mode. |
+| `--star-removal-mode` `unscreen\|additive` | `unscreen` | How the stars-only image is made (see --show-extracted-stars); the starless image is the same either way. unscreen: stars = (original - starless) / (1 - starless), to put back with a screen blend. additive: stars = original - starless, to put back by adding. |
 | `--processing-path` `mono_per_channel\|hybrid_luma_color\|color_only` | `hybrid_luma_color` | DarkStar processing path. |
-| `--show-extracted-stars` / `--no-show-extracted-stars` | off | Also produce/preserve the extracted-stars result when supported. |
+| `--show-extracted-stars` / `--no-show-extracted-stars` | off | Also save the stars-only image, beside the output as &lt;output name>_stars (same format). |
 | `--edge-padding` `INT` | `64` | Reflect-padding applied before DarkStar to reduce edge artifacts. |
 | `--compatibility-mode` / `--no-compatibility-mode` | off | Enable DarkStar GPU compatibility mode. |
 | `--ai-version` `AI4\|AI5` | `AI4` | Cosmic Clarity generation: AI4, or AI5 (the Cosmic Clarity 5 Dark Star models; needs the AI5 licence and models on this computer). With AI5, chunk, overlap, padding and compatibility mode are not used. |
@@ -379,9 +387,23 @@ Dust and donut removal (Cosmic Clarity 5, beta; for linear, calibrated images).
 |---|---|---|
 | `-i`, `--input` `PATH` | required | Input image path |
 | `-o`, `--output` `PATH` | required | Output image path |
+| `--row-order` `source\|top-down\|bottom-up` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. |
 | `--gpu` / `--no-gpu` | on | Enable GPU if available |
 | `--dust-strength` `FLOAT` | `1.0` | How much of the dust found is corrected, 0 to 2. |
 | `--dust-correction` `divide\|subtract` | `divide` | divide: divide by a dust flat made from what was found (as a real flat does); subtract: add the missing light back. |
+
+#### cc planetary
+
+Planetary sharpening (Cosmic Clarity 5): stacks of the Sun, the Moon and the planets; not stretched.
+
+| Option | Default | What it does |
+|---|---|---|
+| `-i`, `--input` `PATH` | required | Input image path |
+| `-o`, `--output` `PATH` | required | Output image path |
+| `--row-order` `source\|top-down\|bottom-up` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. |
+| `--gpu` / `--no-gpu` | on | Enable GPU if available |
+| `--blur` `VALUE` | `auto` | The blur to take out: auto (measured from the image) or its width in px (FWHM). A larger width sharpens more, but never removes more blur than the image has. |
+| `--amount` `FLOAT` | `1.0` | How much of the result is used, 0 to 1. |
 
 #### cc licence
 
@@ -475,6 +497,7 @@ A pipeline takes the same options as a single tool, except `--preset`.
 | `--batch` | off | Process every image in the input folder into the output folder, keeping each file's name. |
 | `--format` `EXT` |  | With --batch: output format (fits, xisf, tif, png, jpg). Default: each input's own format. One of: `fit`, `fits`, `fts`, `jpeg`, `jpg`, `png`, `tif`, `tiff`, `xisf`. |
 | `--bit-depth` `DEPTH` |  | Output sample format: 8, 16, 32u or 32f. Default: 32f wherever the format holds it (FITS, XISF, TIFF); 8 for PNG and JPEG. One of: `8`, `16`, `32u`, `32f`. |
+| `--row-order` `ORDER` | `source` | FITS row order: source (the input's own: a bottom-up FITS, such as Siril's, stays bottom-up), top-down or bottom-up. Other formats are always top-down. Default: source. The mask and extra outputs follow the output. One of: `source`, `top-down`, `bottom-up`. |
 | `--overwrite` | off | Replace output files that already exist. |
 | `--seed` `N` | `0` | Seed for the random search Background Neutralization and star-based White Balance use to find a background box, so runs repeat exactly. Default: 0. |
 | `--preset` `JSON` |  | Preset as JSON, inline or a .json file: the same keys the app's shortcuts and presets use. Options given here override it. |

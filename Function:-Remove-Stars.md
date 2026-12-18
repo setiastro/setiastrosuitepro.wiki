@@ -93,7 +93,13 @@ Given the original and the starless result, the stars-only layer is recovered on
 \mathrm{screen}(A,B)=1-(1-A)(1-B)\;\Rightarrow\;\mathrm{stars}=1-\frac{1-\mathrm{orig}}{1-\mathrm{starless}}
 ```
 
-Unscreen is usually cleaner around bright cores (it doesn't leave dark halos where a star saturated), which is why it's the default for SyQon and an option for Dark Star.
+Unscreen is usually cleaner around bright cores (it doesn't leave dark halos where a star saturated), which is why it's the default for both SyQon and Dark Star.
+
+It also returns each star at its own brightness. Subtract takes away whatever the starless image holds under a star, so the same star comes back dimmer, and tinted, wherever the nebula behind it is bright:
+
+![Stars-only image by Subtract and by Unscreen, on a test scene of identical stars over a nebula that gets brighter to the right](https://raw.githubusercontent.com/setiastro/setiastrosuitepro/dev/src/setiastro/saspro/docs/darkstar_unscreen_vs_subtract.png)
+
+*Every star in this test scene is identical (peak 0.80). Subtract returns them at 0.78 on the dark side down to 0.43 on the bright side; unscreen returns all of them at 0.80. The starless image is the same either way.*
 
 ### 2.3 Tiling, padding & masking
 

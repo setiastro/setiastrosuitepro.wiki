@@ -95,6 +95,7 @@ where M is the mask (1 where there is none; 1 − M when **Invert** is on). §13
 | Mode | Equation | What it does |
 |---|---|---|
 | Screen | $`1 - (1-a)(1-s)`$ | Brightens. Black in the layer changes nothing; white makes white. Never clips. The usual way to put a stars-only layer back on a starless image. |
+| Star Screen | $`1 - (1-a)(1-M(s))`$<br>$`M(x) = \dfrac{(m-1)\,x}{(2m-1)\,x - m},\quad m = 1 - b`$ | Screen for putting stars back, with a **Star brightness** slider (b) in place of opacity. It works like the midtones slider reversed: 0.5 is plain Screen, right brightens the stars (as moving midtones left does), left dims them. Black in the layer stays black and white stays white, so the background is not lifted and clipped cores stay white, which lowering the opacity can't do. The slider shows under Blend when this mode is picked. |
 | Lighten | $`\max(a,\ s)`$ | Keeps the brighter of the two, channel by channel. |
 | Lighter Color | $`s`$ where $`Y_s \geq Y_a`$, otherwise $`a`$ | Keeps the whole pixel (all three channels) with the higher luminance, so colors are never mixed. |
 | Color Dodge | $`\mathrm{clip}\left(\dfrac{a}{\max(1-s,\ \varepsilon)}\right)`$ | Brightens strongly: the brighter the layer, the more it lifts the image below. Clips to white quickly; for boosting highlights. |
@@ -200,7 +201,7 @@ Removes every layer from the current view's stack (it asks first when there's mo
 
 > **LRGB combine with sharper L.** Load L and RGB images as separate views. In Layers Dock, select the RGB view. Drag the L view in as a layer. Set its blend mode to **Luminosity** and opacity to 1.0. The preview shows the RGB color on L's structure. Push to View to commit, or Merge → New Document to keep both.
 
-> **Starless + star layer compositing.** Load the starless image and the stars-only image from star removal. Select the starless view and drag the stars-only view in as a layer. Set its mode to **Screen** at 100% to put the stars back (**Add** if they were extracted in additive mode), and lower the opacity to tone them down. Push to View.
+> **Starless + star layer compositing.** Load the starless image and the stars-only image from star removal. Select the starless view and drag the stars-only view in as a layer. Set its mode to **Star Screen** at 100% to put the stars back (**Add** if they were extracted in additive mode) and use **Star brightness** to make them brighter or dimmer; lowering the opacity instead fades the cores grey. Push to View.
 
 > **HII overlay without blowouts.** Load your SHO mix. Drag an Hα-only layer on top. Set mode to **Relativistic Addition** at full opacity. The brightest Hα cores never clip; they asymptote to pure white. Add a luminance mask from Hα to restrict the overlay to actual signal. Transform the Hα slightly if registration is off (the mask will follow automatically).
 
@@ -259,7 +260,7 @@ Clamped to \[0, 1\] after weighting. Chosen because it matches the sRGB gamut pr
 §6 gives the equation of every mode exactly as the code computes it. Every input is clamped to \[0, 1\] on the way in (integer images are divided by their maximum), so a and s are always in \[0, 1\], and these notes follow from that:
 
 - **Clipped** — Color Burn, Linear Burn, Color Dodge, Add, Vivid Light, Linear Light, Subtract, Divide, Grain Extract, Grain Merge, Luminosity and Color can leave \[0, 1\], so their result is clamped.
-- **In range by construction** — Normal, Multiply, Screen, Overlay, Hard Light, Pin Light, Lighten, Darken, Lighter Color, Darker Color, Difference, Difference (Squared), Exclusion, Negation, Average, Geometric Mean, Relativistic Addition and Sigmoid (a weighted mean of a and s) cannot leave \[0, 1\]. Soft Light can't either:
+- **In range by construction** — Normal, Multiply, Screen, Star Screen, Overlay, Hard Light, Pin Light, Lighten, Darken, Lighter Color, Darker Color, Difference, Difference (Squared), Exclusion, Negation, Average, Geometric Mean, Relativistic Addition and Sigmoid (a weighted mean of a and s) cannot leave \[0, 1\]. Soft Light can't either:
 
 ```math
 (1-2s)\,a^2 + 2s\,a = a^2 + 2s\,(a - a^2) \in [\,a^2,\ 2a - a^2\,] \subseteq [0,\ 1]

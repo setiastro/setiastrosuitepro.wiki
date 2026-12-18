@@ -16,7 +16,8 @@ Pick the two layers (from open views or files), choose how they combine, and wat
 
 | Control | What it does |
 |---|---|
-| Blend Type | **Screen** (non-linear, keeps bright stars from clipping) or **Add** (straight sum). See §2.1. |
+| Blend Type | **Screen** (non-linear, keeps bright stars from clipping), **Star Screen** (Screen with a Star brightness slider) or **Add** (straight sum). See §2.1. |
+| Star brightness (0–1) | Star Screen only. How bright the stars go back in: 0.5 puts them back as they are, right brightens them, left dims them. It works like the midtones slider reversed. Black stays black and white stays white, so the background is not lifted and clipped cores stay white. See §2.1. |
 | Blend Ratio (0–100) | How strongly the stars are mixed in: 0 leaves the starless image untouched, 100 is the full Screen/Add result. |
 
 ### Preview & apply
@@ -41,6 +42,18 @@ The two layers are first combined into a base result one of two ways:
 ```
 
 **Screen** is the complement-product blend — it rolls off as values approach 1.0, so bright stars layer over the background without the hard clipping a straight sum produces. It's the exact inverse of the *unscreen* extraction in Remove Stars, so a round-trip (remove → add) is faithful. **Add** is the literal sum, useful when the stars layer is already scaled for it.
+
+**Star Screen** is Screen with the stars first put through a midtones transfer, set by the Star brightness slider `b`:
+
+```math
+\mathrm{Star\ Screen:}\quad \mathrm{base}=1-(1-\mathrm{starless})\,(1-M(\mathrm{stars}))
+```
+
+```math
+M(x) = \dfrac{(m-1)\,x}{(2m-1)\,x - m},\quad m = 1 - b
+```
+
+At `b` = 0.5 it is plain Screen. Because `M(0)` = 0 and `M(1)` = 1, the empty background of the stars layer adds nothing and a clipped core stays white at any setting, so the stars can be made brighter or dimmer with the Blend Ratio left at 100. Lowering the ratio instead mixes the starless background into the cores and greys them.
 
 ### 2.2 Ratio mix
 

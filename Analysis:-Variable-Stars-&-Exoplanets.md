@@ -136,7 +136,7 @@ Frames are grouped into **observing nights**: local noon to local noon from the 
 - **All nights** (default) — every night on one axis with the daytime gaps collapsed; dashed lines and dates mark each new night, and no line is drawn across a gap.
 - **A single night** — that night alone, hours since its first frame. The list's σ and flags, the overlay highlights and the status line all switch to that night.
 
-Detrending is fitted over all nights at once and removes only what happens *within* each night (one airmass coefficient shared by every night, or per-night time terms); each night's level is fitted but never divided out, so a long-period variable's change from night to night survives. The screening gives each night its own level, so the step between two nights is never mistaken for a dip, and, with **Settings → Screening → Flag night-to-night variability** on, flags **VAR night-to-night** when a star's night levels vary well beyond the comparison stars' own night-to-night scatter. That test is for long-period variables (Miras, semiregulars) and is off by default: a transit happens within one night, and a flat-field residual that changes from night to night trips it too. On the NGC660 data 6 of the 18 stars along one edge of the frame were flagged that way, against 7 of the other 297. Variables flagged on any night stay out of the comparison and check stars. Analyze Star uses every night (each normalised to its own median for the BLS search); Fit Transit fits one night — it opens on the selected night, or on the night that covers the predicted transit once the planet is looked up.
+Detrending is fitted over all nights at once and removes only what happens *within* each night (one airmass coefficient shared by every night, or per-night time terms); each night's level is fitted but never divided out, so a long-period variable's change from night to night survives. The screening gives each night its own level, so the step between two nights is never mistaken for a dip, and, with **Settings → Screening → Flag night-to-night variability** on, flags **VAR night-to-night** when a star's night levels vary well beyond the comparison stars' own night-to-night scatter. That test is for long-period variables (Miras, semiregulars) and is off by default: a transit happens within one night, and a flat-field residual that changes from night to night trips it too. On the NGC660 data 6 of the 18 stars along one edge of the frame were flagged that way, against 7 of the other 297. Variables flagged on any night stay out of the comparison and check stars. Analyze Star uses every night (each normalised to its own median for the BLS search); Fit Transit fits one night — it opens on the selected night, or on the night that covers the predicted transit once the planet is looked up — or, with **All nights — fit together**, every night that covers a predicted transit at once (§13c).
 
 ### Meridian flips
 
@@ -246,7 +246,7 @@ The window title summarizes the result: `Analysis: Star #42 | P = 1.4237 d | SDE
 Select the host star, click **Fit Transit…**. This is the workflow of NASA JPL's Exoplanet Watch pipeline EXOTIC, implemented independently inside SASpro:
 
 1. **Priors.** If the frames are plate-solved, known planets at the star's position are looked up automatically in the NASA Exoplanet Archive; or type a planet/host name and **Look up**. Period, reference Tc, Rp/R\*, a/R\*, inclination and eccentricity are filled in with their uncertainties, along with the predicted mid-transit time for this night. Everything stays editable.
-2. **Limb darkening.** Quadratic coefficients from Claret & Bloemen (2011) for the star's Teff / log g / \[Fe/H\] and the filter (read from the FILTER keyword; LCO names like `rp` are recognised). Clear and broadband exoplanet filters map to the nearest standard band, marked approximate.
+2. **Limb darkening.** Quadratic coefficients from Claret & Bloemen (2011) for the star's Teff / log g / \[Fe/H\] and the filter (read from the FILTER keyword; LCO names like `rp` are recognised). Clear, luminance, ExoPlanet-BB and z-short have no standard band: their coefficients are averaged over that filter on your kind of camera (§18.9c), and change when you pick another filter. Luminance and UV/IR-cut filters go to AAVSO as CV.
 3. **Selection.** Every aperture radius × a family of comparison sets (the weighted ensemble, its best-n subsets, and each of the best single comparisons) is fitted by least squares, and the combination with the lowest residual scatter wins — EXOTIC's selection metric.
 4. **Fit.** Transit × systematics, with Tc, Rp/R\* and (by default) inclination free. Systematics default to **Auto**: every model (none, EXOTIC's airmass term a1·exp(a2·X), linear or quadratic in time, airmass + linear) is fitted, and the lowest BIC wins (§18.9b). Any model can also be picked by hand. Airmass alone can't follow a steady drift through the night: when the run is centred on the meridian, airmass is U-shaped in time. Outliers are clipped against their neighbours. Posteriors come from an affine-invariant ensemble MCMC; the photometric errors are first scaled by √χ²<sub>red</sub> (only ever inflated) and by the red-noise factor β.
 5. **Results.** Tc in BJD\_TDB with its uncertainty, O–C against the ephemeris, Rp/R\*, depth, impact parameter, T14, airmass coefficients, residual RMS per point and per 10 minutes, β, and which aperture and comparison set were used.
@@ -258,6 +258,26 @@ The **Plot** selector above the chart switches the dialog between the Graphical 
 > **Times.** Every timestamp is mid-exposure (DATE-OBS + EXPTIME/2, or DATE-AVG when present) converted to BJD\_TDB for the target with the observatory site from the header. Without a site the geocentre is used (at most 21 ms error). No download is needed: astropy's bundled Earth-rotation table is used however old it is, which moves BJD by microseconds. (Up to 1.24.7 the conversion failed for any data taken more than a month after the installed astropy's table was built; such fits were in JD\_UTC, and their O–C was off by up to 9.5 min.) If the site correction fails for any other reason, the geocentre is used and the window says so. Without coordinates — no plate solve and no planet lookup — the times stay JD\_UTC and the window says so; timing databases require BJD\_TDB.
 
 > **No known planet?** **Unknown planet: start from detected dip** seeds Tc, depth and duration from the screening's best dip, sets a nominal 3-day period and frees a/R\*. Only Tc, depth and duration are meaningful in that mode.
+
+## 13c. Fit Transit — all nights together
+
+When the frames span several nights (§7b), Fit Transit's **Night** list has **All nights — fit together**. Every night that covers a predicted transit is fitted at once: one transit shape shared by all of them, and each night's own mid-transit time, drifts and errors. This is the coupled fit of TransitFit (Hayes et al. 2024, MNRAS 527, 4936), built on the same transit model and sampler as the single-night fit. Several nights pin Rp/R\* and the orbit better than any one of them, a partial transit still gets a good Tc because the shape comes from the full ones, and the new ephemeris gives the windows for the next transits.
+
+It needs the planet's **period** and **reference Tc**, from **Look up** or typed under Priors: they find each night's transit. A night is in the fit when at least 3 of its frames fall inside the predicted T14, widened by the prediction's 1σ. The others are listed under **Not in the fit** with the reason.
+
+1. **Selection, per night.** Each night gets its own aperture and comparison set, picked as for a single night (§13b).
+2. **Each night alone.** A least-squares fit per night: its own systematics model (Auto picks per night), outlier clip and error scaling (√χ²<sub>red</sub> and β).
+3. **Fold.** Each night is divided by its drifts and lined up on its *own* fitted Tc, not the ephemeris, so an ephemeris that has drifted, or a real timing variation, can't smear the shape. The shared shape (Rp/R\*, and a/R\*, inclination and limb darkening where ticked) is fitted on the fold, the nights are refitted under it, and the fold is fitted again.
+4. **Joint MCMC.** One sampler over the shared shape *and* every night's Tc, systematics and meridian-flip step. Each night keeps its own error model. Sampling the drifts together with the shape is what makes the shape's errors honest (§18.9d).
+5. **Ephemeris.** A linear ephemeris P, T0 from the nights' Tc: from these nights alone (two or more transit epochs), and from the reference ephemeris plus these nights, where the long baseline back to the archive's Tc pins the period. When the times scatter more than their errors (χ²<sub>red</sub> > 1) the errors are scaled up to match; above 2 the summary says so: check each night's fit, or the planet's timing really varies. The next three transits are listed for both, in BJD\_TDB and UTC.
+
+**Show** (next to Plot) switches the result between **All nights, folded** — every night divided by its own drifts, on hours from its own mid-transit, one colour per night, with the shared model — and any single night: its light curve, Tc and O–C under the shared shape. The folded summary has a table of the nights: epoch, Tc and its error, **O–C ref** (against the reference ephemeris under Priors), **O–C new** (against the ephemeris fitted to these nights), systematics model, RMS and β. Before the fit, the All nights preview shows each night on hours from its predicted mid-transit.
+
+> **Exports in All nights mode** <br>• **AAVSO Report…** — from the folded view, one report per night into a folder you pick (the Exoplanet Database takes one transit per file); the observer details are asked once. Each report carries that night's own Tc, detrended light curve and photometry, the shared Rp/R\*, a/R\* and inclination, and a note saying they come from an N-night fit. From a single night's view, that night's report alone. <br>• **CSV…** — adds night, epoch and hours-from-mid-transit columns; every night from the folded view, the shown night otherwise. <br>• **Save Plot…** — the view shown.
+
+Run time grows with the number of nights: the sampler carries every night's parameters, so five nights take a few minutes at the default 2000 steps, about 1.5× fitting each night on its own. Click **Cancel** (the Run Fit button while it runs) to stop.
+
+> **When to use it.** Candidates and planets with poorly known shapes, where the shape has to come from your own nights; timing campaigns (ExoClock-style), where every Tc benefits from the shared shape; partial transits next to full ones. For a single well-characterised planet on one good night, the single-night fit gives the same Tc.
 
 ## 14. Export CSV / FITS
 
@@ -485,6 +505,43 @@ reported in EXOTIC's convention a<sub>1</sub> = c<sub>0</sub>e<sup>−a<sub>2</s
 the criterion AstroImageJ uses for its detrend parameters. k is the number of free parameters, and s² scales the errors so the most flexible model has χ²<sub>red</sub> = 1 (never scaled down). With red noise the photometric errors are too small, and every extra term would otherwise look significant. Within ΔBIC 2 of the lowest, the model with the fewest terms wins: a term has to earn its place. Time trends are only offered when there's out-of-transit baseline on both sides of the transit (at least max(5, 10% of the points) each). With baseline on one side only, a slope trades against the depth. The summary lists every model's ΔBIC and marks the winner. If the winner isn't airmass, the AAVSO report's notes name the model; DETREND\_2 is the fitted systematics in every case.
 
 Synthetic check (simulated only), on a night shaped like a WASP-12 b observation: −4 to +5 h around the transit, 4-min cadence, 2.2 ppt noise, meridian-centred airmass, 20 noise draws per case. A flat baseline chose none 20/20 times; an airmass extinction term chose airmass 20/20; a 4 ppt linear drift chose linear 20/20. On that drifting night the airmass-only fit put Tc 1.4 min early on average, with 58% of the true Tc values inside its 1σ errors. Auto put it 0.1 min early, with 92% inside 1σ (12 draws). Runs ending mid-transit never got a time trend.
+
+### 18.9c Limb darkening for clear, luminance, ExoPlanet-BB and z-short
+
+Claret & Bloemen (2011) tabulate quadratic coefficients for standard bands (Johnson–Cousins, Sloan, 2MASS) and two space missions, but not for the unfiltered and broad filters most amateur transit work uses. For those, SASpro computes the coefficients for the passband itself, in the spirit of LDTk (Parviainen & Aigrain 2015, the tool TransitFit uses), with Claret's band coefficients standing in for model spectra. Claret's u<sub>1</sub>, u<sub>2</sub> for the star's Teff / log g / \[Fe/H\] in Sloan u′g′r′i′z′ and J are interpolated linearly in wavelength (355–1235 nm) and averaged over the photon response
+
+```math
+S(\lambda) = F(\lambda)\; QE(\lambda)\; A(\lambda)\; O(\lambda)\; \lambda B_\lambda(T_\mathrm{eff})
+```
+
+F is the filter (clear: none; luminance: 400–700 nm; ExoPlanet-BB: long-pass from 500 nm; z-short: 826–920 nm; half-power points, with 15–20 nm sloped edges), QE a typical sensor (back-illuminated CMOS, IMX455/571 class, or front-illuminated CCD, KAF-8300/16803 class; DSLRs get the luminance band for their IR-cut filter), A the atmosphere at airmass 1.3, O a glass cut-off below 340 nm, and λB<sub>λ</sub> the star's photon spectrum. Each wavelength is weighted by its disc-centre intensity, I(1) ∝ S / (1 − u<sub>1</sub>/3 − u<sub>2</sub>/6), because a sum of quadratic profiles normalised at the centre is again quadratic with exactly those weights. The camera is the header's CMOS match or the camera type last chosen for an AAVSO report.
+
+**Check.** Run over the real Kepler response, the method reproduces Claret's own Kepler coefficients (computed from model spectra) to within 0.0001 in I(μ = 0.5) at 5750 K, 0.005 at 6500 K and 0.01–0.02 at 4000–5000 K; Johnson V and Cousins R come out within 0.01 at 5750 K. On a K dwarf (4500 K) that residual moves Rp/R\* by 0.25–0.4 %, and under 0.02 % for a Sun-like star. The old stand-in — Claret's R band for any clear filter — put Rp/R\* 0.3–0.5 % low for a Sun-like star on a CMOS camera. Timing (Tc) is unaffected either way.
+
+### 18.9d All-nights fit
+
+The posterior sampled in §13c's joint step is
+
+```math
+\ln p = \sum_k \ln L_k(\theta,\, T_{c,k},\, s_k) + \ln \pi(\theta) + \sum_k \ln \pi(T_{c,k},\, s_k)
+```
+
+θ is the shared shape (Rp/R\*, and a/R\*, inclination, u<sub>1</sub>, u<sub>2</sub> where free), T<sub>c,k</sub> and s<sub>k</sub> night k's mid-transit time and systematics (including its flip step), and L<sub>k</sub> night k's likelihood with its own errors, already scaled by its own √χ²<sub>red</sub> and β. The shape prior is counted once. The sampler starts from the fold's least-squares shape and each night's refitted Tc and systematics, with max(24, 4 × the parameter count) walkers. Each night's result is read from the same chain: its Tc, O–C and depth carry the shape's uncertainty, and its curves come from the full night, clipped points included.
+
+The ephemeris is a weighted least-squares line T<sub>c</sub>(n) = T<sub>0</sub> + P·n through the nights' Tc, epochs counted from the reference Tc; the combined one adds the reference Tc and period as two more measurements with their archive errors. T<sub>0</sub> is quoted at the epoch where it and P are uncorrelated, and both errors are scaled by √χ²<sub>red</sub> when that is above 1.
+
+**Simulated check** (synthetic only; real data not yet compared). A HAT-P-32 b-like planet, Rp/R\* 0.150, five nights at 90 s cadence: four full transits, one partial, and one night with no transit. Noise: 3 ppt white plus 0.8 ppt red (AR(1), 15 min), with airmass extinction and a linear drift. The archive ephemeris was set stale, 1.5σ off in Tc and 2σ in P. Sixteen noise draws, pull = (fit − truth) / quoted error, ideally mean 0 and spread 1:
+
+| Quantity | Pull mean | Pull spread | Single-night fit, same nights |
+|---|---|---|---|
+| Tc (80 transits) | −0.19 | 1.35 | 1.32 |
+| Rp/R\* | \+1.0 (fit high) | 1.48 | 1.84 |
+| P, these nights alone | \+0.31 | 1.02 | — |
+| P, reference + these nights | \+0.21 | 0.91 | — |
+| T0, these nights alone | −0.39 | 1.26 | — |
+| T0, reference + these nights | −1.09 | 0.74 | — |
+
+The partial night was always fitted and the night without a transit always left out. Sampling the drifts with the shape matters: an earlier version that froze each night's detrending and fitted the shape on the fold alone gave an Rp/R\* spread of 1.63. Under red noise all the errors still run small — the single-night fit's Tc by 1.3× and its Rp/R\* by 1.8× — and the all-nights fit inherits that from the same error model rather than adding to it. Rp/R\* comes out about 0.001 high, as it does in the single-night fit; the cause is Auto's systematics choice under red noise (it vanishes when the true systematics model is forced). The combined T0 inherits part of the stale archive's offset, the case χ²<sub>red</sub> scaling is for; the ephemeris from these nights alone does not.
 
 ### 18.10 Lomb-Scargle periodogram
 

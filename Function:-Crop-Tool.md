@@ -98,7 +98,7 @@ It then least-squares-fits two 2-D polynomials up to the SIP order to those resi
 
 ### 2.2.6 — Clean header rewrite
 
-The new cards are written into a copy of the original header only after **every** old WCS keyword is stripped — `CTYPE, CUNIT, CDELT, CRPIX, CRVAL, PC, CD, PV, PS, LONPOLE, LATPOLE, RADESYS, EQUINOX, A_*, B_*, AP_*, BP_*, WCSAXES, MJDREF`. This guarantees no stale distortion term from the pre-crop solution can survive alongside the new one. `NAXIS1/2` are set to the output size, and the live `wcs` object plus `wcs_header` in the document metadata are replaced so downstream RA/Dec read-outs use the new solution immediately.
+The new cards are written into a copy of the original header only after **every** old WCS keyword is stripped — `CTYPEn, CUNITn, CDELTn, CRPIXn, CRVALn, CROTAn, PCi_j, CDi_j, PVi_m, PSi_m, A_p_q, B_p_q, AP_p_q, BP_p_q` with their `_ORDER` / `_DMAX` cards, and `LONPOLE, LATPOLE, RADESYS, EQUINOX, WCSAXES, MJDREF`. This guarantees no stale distortion term or old rotation angle from the pre-crop solution can survive alongside the new one. Keywords are matched by their whole shape, so other cards that only start with the same letters, such as PixInsight's `PSF*` signal estimates, are kept. `NAXIS1/2` are set to the output size, and the live `wcs` object plus `wcs_header` in the document metadata are replaced so downstream RA/Dec read-outs use the new solution immediately.
 
 ### 2.3 Fit quality
 
@@ -114,9 +114,22 @@ After fitting, the grid is round-tripped (new pixel → sky) and compared to the
 
 *A well-behaved crop/rotate typically round-trips to well under the pixel scale; large residuals indicate the source solution was marginal or the header could not be coerced to 2-D.*
 
-### 2.4 Limitations
+### 2.4 Pixel size, binning and Bayer cards
 
-- No source WCS → nothing to preserve; the crop is purely geometric.
+These cards describe the pixels, so they are updated after every crop, flip, rotation, rescale, bin, upsample and Cosmic Clarity Super Resolution, whether or not the image is plate-solved (`wcs_update.py → geometry_keywords_after_transform`). The size of one output pixel is read from the same matrix `M`:
+
+- `XPIXSZ` / `YPIXSZ` (and the XISF `Instrument:Sensor:XPixelSize`) are the pixel as it is, binning included, and scale with it: a bin-2 frame upscaled 2× goes from 4.63 µm to 2.315 µm.
+- `XBINNING` / `YBINNING` (also `CCDXBIN`, `XBIN`, `Instrument:Camera:XBinning`) are divided by the same factor and rounded to a whole number, never below 1.
+- `PIXSIZE1` / `PIXSIZE2` are the camera's native pixel; they change only as needed to keep native size × binning equal to the new pixel.
+- `PIXSCALE`, `SCALE`, `SECPIX`, `SECPIX1`, `SECPIX2` (arc-seconds per pixel) scale with the pixel. `FOCALLEN` describes the optics and never changes.
+- A 90° rotation swaps each X / Y pair.
+- On a single-channel image, a flip, 90° rotation or crop moves which colour sits at pixel (0, 0), so `BAYERPAT` is recomputed (any `XBAYROFF` / `YBAYROFF` are folded in and set to 0). A rescale or a rotation by any other angle leaves no colour mosaic, so the Bayer cards are removed. Colour images keep `BAYERPAT` unchanged.
+
+When any of these change, a `HISTORY` line names the step and the cards it updated.
+
+### 2.5 Limitations
+
+- No source WCS → no WCS to refit; the pixel cards in 2.4 are still updated.
 - The new solution is a fit, accurate to the residual in 2.3 — not a symbolic copy of the old coefficients. For normal plate scales this is sub-pixel.
 - 3-D headers are solved as their 2-D celestial sub-space; non-celestial axis-3 metadata is dropped from the WCS.
 - Inverse-SIP reconstruction is best-effort: if it fails it is skipped (non-fatal) and only the forward solution is written.

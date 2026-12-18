@@ -34,7 +34,7 @@ The button beside the AI Model choice follows the state of this computer:
 - **Download AI5 models…** — the key is good and the models still have to be downloaded (about 570 MB, once; about 1.1 GB on a Windows computer whose graphics card is AMD or Intel, which also gets the models in the form DirectML runs). A download that was stopped carries on from what has already arrived.
 - **AI5 licence…** — AI5 is ready. The window shows who the key is licensed to, and has **Check for New Models** and **Remove Licence…**.
 
-The key is checked on your own computer. An internet connection is needed only to download the models; after that AI5 runs offline: on an NVIDIA GPU (CUDA), on an AMD or Intel GPU under Windows (DirectML), or on the CPU. If DirectML cannot run a model on a card, AI5 carries on with the CPU and the result line says so. The Dust and Donut Remover always uses CUDA or the CPU; it takes seconds either way. If a run is started with AI5 chosen while it is still locked, the licence window opens first.
+The key is checked on your own computer. An internet connection is needed only to download the models; after that AI5 runs offline: on an NVIDIA GPU (CUDA), on an AMD or Intel GPU under Windows (DirectML), on the GPU of an Apple Silicon Mac (MPS, from SASpro 2.3.0.post2), or on the CPU. If DirectML or the Mac's GPU cannot run a model, AI5 carries on with the CPU; the result line names what the run used. The Dust and Donut Remover uses CUDA, the Mac's GPU or the CPU, never DirectML; it takes seconds either way. If a run is started with AI5 chosen while it is still locked, the licence window opens first.
 
 ### What changes in the dialog
 
@@ -112,6 +112,10 @@ The paragraphs above describe AI4. With **AI Model** set to AI5, Super Resolutio
 - **Show Extracted Stars** — also opens the removed stars as a new image whose name ends in `_stars`, for adding back later with Add Stars.
 - **GPU Compatibility Mode** — processes fewer tiles at a time: slower, but uses less GPU memory. This is Dark Star's own setting, separate from the Sharpen/Denoise one.
 - **Chunk Size (power of two)**, **Overlap (%)** and **Edge Padding** — Dark Star's tiling, shown in the Advanced group in place of the Sharpen/Denoise tiling and the temporary stretch (Dark Star stretches inside its engine). Chunk Size defaults to 1024 (512 with DirectML), Overlap to 12.5%, and Edge Padding to a 64 px mirrored border that is cropped off afterwards.
+
+**Unscreen or additive?** Unscreen, the default, returns each star at its own brightness. Additive is a plain subtraction: it takes away whatever the starless image holds under a star, so the same star comes back dimmer, and tinted, wherever the nebula behind it is bright. Every star in this test scene is identical:
+
+![Stars-only image by Subtract and by Unscreen, on a test scene of identical stars over a nebula that gets brighter to the right](https://raw.githubusercontent.com/setiastro/setiastrosuitepro/dev/src/setiastro/saspro/docs/darkstar_unscreen_vs_subtract.png)
 
 Dark Star always replaces the image (Undo brings it back), so **Apply to** is hidden in this mode. An active mask limits the change to its white areas, and **Use GPU** = No runs it on the CPU. A Dark Star run cannot be cancelled once it starts. In this mode the grip drags a **Remove Stars (Dark Star)** shortcut, the one Remove Stars' Dark Star window makes, and each run is recorded for Replay as Remove Stars. The Remove Stars help page covers the stars-only maths and the tiling in detail.
 
