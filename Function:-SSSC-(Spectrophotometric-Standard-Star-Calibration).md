@@ -35,7 +35,7 @@ Use the FWHM the filter's maker publishes. In fast optics (about f/4 and faster)
 **Narrowband balance** appears when every channel has one narrowband filter on a mono camera:
 
 - **White stars** (default) — the White Reference star comes out white, as with broadband filters. Each filter sees only a sliver of the star's spectrum, so the balance is set by starlight at three wavelengths.
-- **Equal line flux** — equal emission-line energy in each channel's line comes out equal, so the nebula shows its real line ratios (Hα usually dominates). Stars come out tinted.
+- **Equal line flux** — the same emission-line flux through each filter gives the same signal in each channel, so the nebula shows its real line ratios (Hα usually dominates). Stars come out tinted.
 
 Through a narrow Hα or Hβ filter (15 nm or narrower), hot stars (B−V below 0.4, or Gaia BP−RP below 0.6) are left out. Their Balmer absorption is deeper than the Gaia XP spectra show at XP's resolution, so they read fainter than their spectra predict. The cut is skipped if it would leave fewer than 20 stars. SSSC stops at Stage 1 with narrowband filters: its later stages fit how the response changes with a star's broadband colour, which a narrowband filter barely sees (§2.2).
 
