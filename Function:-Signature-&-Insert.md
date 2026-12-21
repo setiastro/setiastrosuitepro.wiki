@@ -6,8 +6,8 @@ The dialog is non-modal and designed around a scene / preview model: your overla
 
 Two columns separated by a draggable splitter whose position is remembered across sessions:
 
-- **Left** — a scrollable panel of *collapsible sections* (click the arrow / title to collapse or expand): Load / Add, Text, Technical Card, Transform, Bounding Box Style, Inset Callout, Send to Position, Zoom, Apply / Clear.
-- **Right** — the preview view (QGraphicsView) showing the base image and your overlays. Left-drag pans; `Ctrl + wheel` zooms with the cursor as the anchor. Right-click on an overlay pops a 9-position snap menu.
+- **Left** — a scrollable panel of *collapsible sections* (click the arrow / title to collapse or expand): Load / Add, Text, Technical Card, Transform, Bounding Box Style, Inset Callout, Position / Align, Zoom, Apply / Clear.
+- **Right** — the preview view (QGraphicsView) showing the base image and your overlays. Left-drag pans; `Ctrl + wheel` zooms with the cursor as the anchor. Right-click on an overlay pops a 9-position snap menu (plus Align when two or more overlays are selected).
 
 Most sections start collapsed; the ones expanded by default are the ones you reach for first (Load, Transform, Inset Callout, Apply).
 
@@ -27,7 +27,7 @@ Every overlay — pixmap, text, or technical card — is a free-floating scene i
 
 ### 3.1 The blue handle
 
-A small blue dot sits on the top-right of each item's bounding box. Click and drag it to **scale and rotate** simultaneously, both anchored at the item's centre:
+A small blue dot sits on the top-right of each item's bounding box. It stays the same size on screen at any zoom, so it is as easy to grab on a large image fitted to the window as at 100%. Click and drag it to **scale and rotate** simultaneously, both anchored at the item's centre:
 
 - Drag away from the centre — the item scales up; its minimum scale is 5% so you can't make something vanish by accident.
 - Drag circularly around the centre — the item rotates to follow the pointer.
@@ -38,9 +38,10 @@ Letting go leaves the item at its new scale and rotation. See § 11.1 for the e
 ### 3.2 Click, drag, and select
 
 - **Click** an item to select it. The selection updates the Text / Transform / Callout controls to show that item's current values.
-- **Drag** an item (not its handle) to reposition it.
-- **Shift**-selection and multi-item editing: the Transform sliders apply to all currently-selected items.
-- **Right-click** an item to open the 9-position snap menu (same positions as the Send to Position section).
+- **Drag** an item from anywhere inside its box (not its handle) to reposition it. That includes the see-through parts of a signature image and the middle of a text item.
+- **Double-click** a text item to type in it. **Esc** or a click elsewhere ends typing; until then, dragging inside the text selects letters.
+- **Ctrl+click** (**Cmd+click** on a Mac) adds an item to the selection or takes it out. The Transform sliders apply to all currently-selected items, and Align lines them up (§ 9).
+- **Right-click** an item to open the 9-position snap menu (same positions as the Send to Position buttons). Right-clicking one of two or more selected items moves the whole selection and adds an **Align** submenu.
 
 ### 3.3 Transform group
 
@@ -153,9 +154,11 @@ A fast way to make a zoomed inset of a feature in your own image. Click **Create
 
 After the choice, drag on the preview to define the source rectangle. The region is cropped from the base pixmap, upscaled 3× with smooth interpolation, and added as a new insert at the centre of the scene — drag it, snap it, scale it, position it just like any other insert. Right-click during the drag cancels the operation.
 
-## 9. Send to Position
+## 9. Position / Align
 
-Snap the selected items to any of nine standard anchor positions, relative to the base image, with configurable margins.
+### 9.1 Send to Position
+
+Snap the selected items to any of nine standard anchor positions, relative to the base image, with configurable margins. The position is measured on each item's box as drawn, after its scale and rotation, so a scaled-down signature sent to Bottom Right sits exactly Margin X / Margin Y in from the corner. With several items selected they move together as one group and keep their layout: line them up with Align first, then send the pair to a corner.
 
 - **Margin X / Margin Y** — pixel distance from the base image's edges. Doesn't affect centre positions.
 - **Top-Left / Top-Center / Top-Right** — snap to the top row.
@@ -163,6 +166,17 @@ Snap the selected items to any of nine standard anchor positions, relative to th
 - **Bottom-Left / Bottom-Center / Bottom-Right** — snap to the bottom row.
 
 These same nine positions are reachable by right-clicking any overlay on the canvas. The nine-position + margin model also drives the headless replay, so a signature placed in the top-right once with margins (30, 30) can be re-applied to any other image via the Replay system with the same arguments.
+
+### 9.2 Align
+
+Lines the selected items up with each other. The buttons are active when two or more items are selected (Ctrl+click to add an item to the selection). Items are aligned by the boxes drawn around them when selected, after scale and rotation:
+
+- **Align Left / Align Right** — to the leftmost left edge or the rightmost right edge of the selection.
+- **Align Center** — centres them horizontally on the middle of the selection.
+- **Align Top / Align Bottom** — to the highest top edge or the lowest bottom edge.
+- **Align Middle** — centres them vertically on the middle of the selection.
+
+A text item's box includes a few pixels of padding around the letters, so text aligned to an image edge sits slightly in from it.
 
 ## 10. Zoom and preview
 
@@ -199,7 +213,7 @@ Changing any of these also triggers a save, so you never need to remember to con
 
 ### 13.1 TransformHandle: scale + rotate from one drag
 
-Each movable overlay carries a child `TransformHandle` object (small blue circle) parked on the item's top-right corner by a 16-ms sync timer. On mouse press the handle records the vector from the item's centre to its own position:
+Each movable overlay carries a child `TransformHandle` object (small blue circle, 14 screen pixels: it ignores the view's zoom) parked on the item's top-right corner by a 16-ms sync timer. On mouse press the handle records the vector from the item's centre to its own position:
 
 ```math
 d \;=\; \sqrt{(x_h - x_c)^2 \,+\, (y_h - y_c)^2}

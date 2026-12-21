@@ -1,4 +1,4 @@
-A quality-assessment and culling station for a night's worth of sub-exposures. Load a folder, blink through the frames to spot clouds, trails, bad guiding, and focus drift, measure every frame's FWHM / eccentricity / background / star count / Grade / sensor temperature / background rate, optionally **Pre-flag** the obvious suspects, drag threshold lines to catch the rest, then hand the survivors to the Stacking Suite.
+A quality-assessment and culling station for a night's worth of sub-exposures. Load a folder, blink through the frames to spot clouds, trails, bad guiding, and focus drift, measure every frame's FWHM / eccentricity / background / star count / Grade / sensor temperature / background rate, let the **Analysis** flag the obvious suspects, drag threshold lines to catch the rest, then hand the survivors to the Stacking Suite.
 
 Blink is designed around the astrophotographer's actual Monday-morning workflow: you shot a hundred lights last night, roughly half are usable, and you need to decide which half quickly. Visual blinking catches things the metrics miss (satellites that dodged the detector, a single frame with reflection ghosts); the interactive metrics and the relative **Grade** catch things the eye misses (gradual focus drift, a quietly-rising sensor temperature, a night that slowly goes soft). All of those views share the same list and the same flag state.
 
@@ -9,10 +9,11 @@ At the top of the left column:
 - **Select Images** — file dialog for picking individual frames. Supports PNG, JPG, TIFF, FITS (including `.fit.gz`, `.fits.gz`, `.fz`), XISF, and raw camera formats (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2, PEF).
 - **Select Directory** — pick a folder and Blink walks it recursively, loading everything with a supported extension. With **Lights only** ticked (the default, at the end of the **Load at:** row) it loads only light frames, see below.
 - **Add Additional** — append to the current session rather than replacing it. Duplicates (by path) are skipped.
+- **Drag and drop** — drop files or folders from your file manager anywhere on the Blink window. Into an empty list they load as Select Images / Select Directory would; with frames already loaded they are added, as Add Additional does, and frames already in the list are skipped. A dropped folder is read with its subfolders and follows **Lights only**; dropping a folder again after new subs land adds just the new ones. Files that aren't images are skipped and counted on the status line. A drop made while frames are still loading waits for that load to finish. Blink only reads the files: a drop never moves them.
 
 Files are sorted *naturally* — `frame_2.fits` comes before `frame_10.fits`, not after. The last-used folder is remembered across sessions.
 
-**Lights only** keeps a session folder's calibration frames out of Blink: flats, darks, bias frames, dark flats and master darks / flats are skipped, and the status line says how many. Blink reads each file's header first (nothing is decoded) and decides the way the Stacking Suite does: `IMAGETYP`, then the name of a subfolder below the one you picked (`Lights`, `Flats`, `Darks`, `Bias`…), then the file name (`MasterFlat_Ha`, `FLAT_0001`). A frame nothing identifies is loaded, and so is a finished stack. If a folder holds nothing but calibration frames, Blink asks whether to load them anyway. Untick it to load everything, as before. It applies to Select Directory only; files you pick by hand are always loaded.
+**Lights only** keeps a session folder's calibration frames out of Blink: flats, darks, bias frames, dark flats and master darks / flats are skipped, and the status line says how many. Blink reads each file's header first (nothing is decoded) and decides the way the Stacking Suite does: `IMAGETYP`, then the name of a subfolder below the one you picked (`Lights`, `Flats`, `Darks`, `Bias`…), then the file name (`MasterFlat_Ha`, `FLAT_0001`). A frame nothing identifies is loaded, and so is a finished stack. If a folder holds nothing but calibration frames, Blink asks whether to load them anyway. Untick it to load everything, as before. It applies to Select Directory and dropped folders only; files you pick or drop one by one are always loaded.
 
 ### 1.1 Load scale (1:1 / 1:2 / 1:4 / 1:8)
 
@@ -73,10 +74,10 @@ The tree has ten columns:
 - **FWHM** — full-width at half-maximum of the star profile in full-resolution pixels.
 - **Ecc** — median eccentricity.
 - **BG** — pre-stretch background level \[0, 1\].
-- **Grade** — relative quality 0–100 within the same target / filter / exposure group (higher is better). Filled by Metrics or by **Pre-flag quality** (§ 5.6).
+- **Grade** — relative quality 0–100 within the same target / filter / exposure group (higher is better). Filled by **Interactive Metrics, Culling, and Analysis** (§ 5).
 - **Temp** — sensor temperature in °C from the FITS header.
 - **BG/s** — background rate in ADU per second (OFFSET-corrected).
-- **Quality** — short reason from Pre-flag: a condemning verdict (and the frame is flagged), or a non-flagging note such as a moderately brighter sky.
+- **Quality** — why the analysis (§ 5.6) flagged the frame, in red, or a note that does not flag it, such as a slightly brighter sky or a satellite trail.
 
 Column widths and order are preserved across sessions. Drag column dividers to resize; drag column headers to reorder. Click a column header to sort by it — metric columns sort numerically, filenames sort naturally, and the Object / Filter / Exposure group rows keep their own order regardless of which column you sorted on. Sorting is purely visual; it never reorders the underlying session.
 
@@ -93,7 +94,7 @@ Group headers (Object / Filter / Exposure) auto-hide when they'd be empty, so th
 
 ### 2.3 Group by filter only
 
-Tick **Group by filter only**, next to Show, to drop the Exposure level: the list becomes **Object → Filter → files**. A column sort then ranks all of a filter's frames together, so subs taken at 180 s and 200 s on different nights land in one FWHM order instead of two, and the Metrics window plots them in that order. The Show filter, the sort, the flags and the selected frames stay as they were when you switch. **Pre-flag quality** and the **Grade** column still compare each exposure length on its own. The choice is remembered across sessions, and Reset leaves it alone.
+Tick **Group by filter only**, next to Show, to drop the Exposure level: the list becomes **Object → Filter → files**. A column sort then ranks all of a filter's frames together, so subs taken at 180 s and 200 s on different nights land in one FWHM order instead of two, and the Metrics window plots them in that order. The Show filter, the sort, the flags and the selected frames stay as they were when you switch. The analysis and the **Grade** column still compare each exposure length on its own. The choice is remembered across sessions, and Reset leaves it alone.
 
 ## 3. Blinking through frames
 
@@ -154,15 +155,17 @@ Drag the vertical splitter between the main preview and the loupe to adjust thei
 
 Blink unaligned subs and every star jumps by the dither offset, so a zoomed-in view drifts off the patch you were watching. Click the frame to align to, then the amber **Align Stars** button: every other frame is shown lined up with that one. A zoomed-in view then stays on the same stars from frame to frame, and only real changes move.
 
-- It uses the star positions the frame metrics measure. If Interactive Metrics or Pre-flag has already run, matching is quick: a few milliseconds a frame for dithered subs, a tenth of a second for a rotated one. If not, the measuring pass runs first, with a progress bar, and fills the metric columns and Pre-flag's cache as it goes. With PreLoad at **Load at** 1:4 or coarser it finds the stars on the frames already in memory instead, and reads nothing from disk; the metrics, which re-read each file at 1:2, wait for the Metrics button.
+- It uses the star positions the frame metrics measure. If Interactive Metrics, Culling, and Analysis has already run, matching is quick: a few milliseconds a frame for dithered subs, a tenth of a second for a rotated one. If not, the measuring pass runs first, with a progress bar, and fills the metric columns and the measurements the analysis uses as it goes. With PreLoad at **Load at** 1:4 or coarser it finds the stars on the frames already in memory instead, and reads nothing from disk; the metrics, which re-read each file at 1:2, wait for the Metrics button.
 - Dithers, drift, field rotation, a meridian flip and a different binning are all handled. A frame of another target or panel, or one too cloudy to match, is **shown as captured** and listed in *italics*; hovering its name says why. The status line says how the frame on screen relates to the reference.
 - To change the reference frame, turn Align Stars off, click another frame and turn it on again.
 - Frames added while it is on are measured and matched straight away. Loading a new set turns it off. Removing the reference frame from the list does not: the rest stay aligned to it.
 - It changes only what you see, like the stretch. **Export Video** shows the aligned frames, but metrics, flags, moves, renames and the Stacking Suite all work on the frames as captured, and nothing is written to disk. It starts off each time Blink opens.
 
-## 5. Interactive Metrics & Culling
+## 5. Interactive Metrics, Culling, and Analysis
 
-Click **Interactive Metrics & Culling** to open a second window with seven live scatter plots — one per plotted metric — across every loaded frame. The large right-hand plot is **Grade**.
+Click **Interactive Metrics, Culling, and Analysis** to measure every frame, judge each one against its filter and the rest of its night (§ 5.6) and open two windows: **Frame Metrics**, with seven live scatter plots — one per plotted metric — across every loaded frame (the large right-hand plot is **Grade**), and the **Analysis Summary** (§ 5.7).
+
+The frames are measured and judged once per set. Clicking the button again just reopens the windows, so a frame you unflagged by hand stays unflagged. Loading or adding frames measures again.
 
 In **Stream** mode the measurement pass loads, measures and releases each frame in turn, with a progress dialog you can cancel. The numbers are what persist, along with each frame's header, bit depth and background — so once a sweep has finished, the tree's metric columns are fully populated even though almost no pixels are resident.
 
@@ -176,7 +179,7 @@ In **Stream** mode the measurement pass loads, measures and releases each frame 
 - **Sensor Temp (°C)** — from the FITS header (`CCD-TEMP`, `DET-TEMP`, and friends). Higher = cooling slipped, dark current rising.
 - **Bg Rate (ADU/s)** — background per second of exposure, OFFSET-corrected. Compares frames across different exposure times on a common scale.
 
-Behind the scenes the same SEP pass also measures **noise** (global RMS), **patchiness** (how uneven the background RMS map is), and a **high-end trail** score (80th-percentile star eccentricity). Those feed Grade and Pre-flag; they are not separate tree columns.
+Behind the scenes the same SEP pass also measures **noise** (global RMS), **patchiness** (how uneven the background RMS map is), and a **high-end trail** score (80th-percentile star eccentricity). Those feed Grade; they are not separate tree columns.
 
 ### 5.2 Interacting with points
 
@@ -209,19 +212,26 @@ The guides are computed from the frames on screen: on “All” they describe th
 
 The dropdown above the plots restricts the display to one FILTER value, so you can threshold Ha and OIII independently. “All” shows every frame. The status bar at the bottom reports “Flagged Items X/Y (Z%)” for whatever subset is on screen.
 
-### 5.6 Pre-flag quality
+### 5.6 The analysis
 
-The **Pre-flag quality** button (under the tree) grades every frame against the others in its group and flags only the **suspects** — frames an operator would typically drop, not every mildly weaker sub. It needs metrics first: if they are missing or stale (for example after **Add Additional**), Blink runs the measurement pass automatically.
+Each frame is judged twice, against its **filter** and against its own **night**, and the larger difference counts. Its filter is every frame of the same target, filter, exposure, binning and frame size, all nights together; its night is those frames with no gap of more than six hours between them. Every number is compared with the median in robust σ (1.4826 × MAD). The filter catches a night that is soft, bright or hazy all through, which can't stand out against itself; the night catches a slip in the middle of a good night. When the filter's numbers are the ones that count, the Quality column says “for this filter”. **5σ or more is flagged**, in red, with the reason in the **Quality** column; **3–5σ is a note** and does not flag. A night of fewer than 8 frames is compared with its filter only; a set of fewer than 5 frames is not judged.
 
-Grouping is by object, filter, exposure, binning and frame size. Groups with fewer than four measured frames are left alone (no Grade, no flag). Within a group:
+- **Bad light** — a brighter sky: light pollution, the Moon, dawn or dusk. A night that is bright all through (a run of only twilight frames, or the Moon up all night) is caught by the comparison with its filter. A saturated sky is bad light and nothing else: whatever is found in it is not stars.
+- **Out of focus** — a larger FWHM than the night or the filter, or twice the ideal star size for the optics in the header (FOCALLEN, XPIXSZ, APTDIA, with 2″ seeing). A night that is twice the ideal all through gets a note instead: that is the optics or the sky, not a focus slip.
+- **Tracking / guiding** — stars drawn out in one direction. Blink adds up every star in the middle of the frame and measures the shape of the average star: coma and tilt point different ways across the field and cancel out, a tracking error drags every star the same way and does not. The Quality column gives how many times longer than wide that average star is, next to the usual value for the night (about 1.1–1.3x on round stars): 2x or more is flagged, 1.5x is a note. Eccentricity far above the night is flagged too, and so is a frame where every star was dragged into a streak partway through (four or more parallel streaks), even when the stars are round the rest of the time.
+- **Doubled stars / guider jump** — a second image of every star (a guider jump or wind mid-exposure), with the distance between the two; or twice the stars of the frames either side.
+- **Haze / clouds** — 3σ fewer stars than the night or the filter, and nothing else to explain it.
+- **Satellite / plane trails** — long straight lines across the frame. A note only: rejection in the stack takes trails out. Each trail is outlined in amber on its frame, with the trail itself left visible between the two lines (the green overlay is Detect Satellite Trails'). Lines that sit in the same place in three or more frames (the sensor's own) are ignored.
 
-- **Grade** (0–100) is a continuous score. Penalties come from thinner star fields, brighter sky, higher noise, uneven background, softer FWHM, and higher elongation. Sort the tree by Grade to review the night from worst to best.
-- **Suspects** get a red flag and a short **Quality** verdict, for example collapsed star field, extreme sky, uneven background, soft stars, eccentricity / trailing, or a very low cumulative grade.
-- **Notes** (no flag) cover milder issues — typically a moderately brighter sky. Use them as attention, not as auto-reject.
+The flags are for you to look at: nothing is moved or deleted. **Clear Flags** removes them (and any other flags) without clearing Grades or metrics; **Judge Again** in the Analysis Summary puts the analysis flags back.
 
-Pre-flag is deliberately conservative: it is meant to catch the obvious rejects so you can Move / Rename / Delete them, then blink and threshold the borderline cases yourself. **Clear Flags** removes Pre-flag marks (and any other flags) without clearing Grades or metrics.
+**Workflow suggestion.** Interactive Metrics, Culling, and Analysis → check the flagged frames from the Analysis Summary → move or rename them → blink / threshold what remains. Grade stays useful even when you do not flag: a frame can be good enough to keep and still sit at Grade 40–70.
 
-**Workflow suggestion.** Measure (or open Metrics) → **Pre-flag quality** → move or rename the flagged suspects → Detect sats if you care about trails → blink / threshold what remains. Grade stays useful even when you do not flag: a frame can be `good` enough to keep and still sit at Grade 40–70.
+### 5.7 Analysis Summary
+
+One group per finding — Tracking / guiding, Doubled stars / guider jump, Out of focus, Bad light, Haze / clouds, Satellite / plane trails and Notes — with how many frames each holds and why. Empty groups are listed too, so you can see what was checked. Click a frame, or move through the list with the arrow keys, to show it in Blink. A frame with two findings is in both groups.
+
+Flag or unflag right here: **F** toggles the selected frame and moves to the next one, as in Blink's list; **Flag / Unflag** and the right-click menu toggle it without moving on. Flagged frames show in red with ⚠, in every group they sit in, and follow flags you set anywhere else in Blink. The line at the top gives what the analysis flagged and, once you change that, how many are flagged now.
 
 ## 6. Satellite Trail Detection
 
@@ -236,6 +246,8 @@ The **Mode** dropdown next to the button picks how much work to do:
 
 Both modes share exactly the same scan, so they can never disagree about which frames or tiles hold a trail. Highlight mode only adds the painting step on top.
 
+A mark only counts when it is part of a **line at least 150 px long** (full-resolution pixels; a quarter of the short side on a small frame). The models also fire on cosmic rays, which are a few dozen pixels long, so a frame whose only marks are that short gets ✓, and only the trail itself is painted. A trail the mask breaks into pieces still counts when the pieces lie on one line. An **amp-glow ray** — a short straight line running in from the frame edge, under a quarter of the way across — does not count either. The report says how many frames were set aside this way.
+
 ### 6.2 Advanced settings (the wrench)
 
 - **Ignore edges within *N* px** — amp glow in the outermost ring of a sensor reads as a bright streak that the detection models like to flag. Widening this suppresses those false positives. Default 128 px; set to 0 to disable the edge filter entirely.
@@ -245,7 +257,7 @@ This is a *pre-pass*, not a verdict — it can occasionally false-positive on bi
 
 Once detection has run, right-click → **Flag All Satellite Detections** promotes every ⚠ to a flag in one shot.
 
-**Sats vs Pre-flag.** Satellite detection marks the **Sat** column; it does not by itself set Grade or Quality. Promote Sat hits to flags with right-click → **Flag All Satellite Detections** when you want them in the same cull pile as Pre-flag suspects.
+**Sats vs the analysis.** Satellite detection marks the **Sat** column; it does not by itself set Grade or Quality. The analysis (§ 5.6) notes the long trails it finds in the Quality column without flagging them. Promote Sat hits to flags with right-click → **Flag All Satellite Detections** when you want them in the same cull pile as the analysis's suspects.
 
 ## 7. Stacking Suite integration
 
@@ -293,7 +305,6 @@ When frames leave the list (moved, deleted or removed), their rows are taken out
 
 ## 10. Other buttons
 
-- **Pre-flag quality** — grade the session and flag suspects (§ 5.6). Fills **Grade** and **Quality**.
 - **Clear Flags** — unflag every frame in the session. Does not touch files, metrics, or Grade values.
 - **Remove Selected** — drop the selected leaves from the session without touching disk. Also in the right-click menu.
 - **Clear Images** — wipe the whole session. Prompts for confirmation.
@@ -369,24 +380,15 @@ e \;=\; \sqrt{1 \;-\; (b/a)^2}
 
 reported again as the median across sources. Perfect round stars give 0, highly elongated streaks give values approaching 1.
 
-### 13.3 Grade and Pre-flag
+### 13.3 Grade
 
 Grade replaces the old absolute Weighted Score. Every measured frame is compared to a **robust reference** built from the other frames in the same object / filter / exposure / bin / size group (medians and MAD-based σ, plus a high-end star-count reference so a mostly cloudy night does not redefine “normal”).
 
 **Grade** starts at 100 and subtracts continuous penalties for thinner star fields, brighter sky, higher noise, higher patchiness, softer FWHM, and higher elongation (high-end trail when available, otherwise median eccentricity). The result is clamped to 0–100.
 
-**Suspects** (Pre-flag) are a separate, stricter layer on top of that score. Typical condemning codes:
+Grade does not flag frames: the analysis (§ 5.6) does, with its own rules. Two whole-set checks from the Grade pass still show in the Quality column: “no stars in this set”, and a set with no stars whose sky is much brighter than the rest of the target.
 
-- **few\_stars / no\_stars** — star count collapses below about 25 % of the group's high end (or below a hard floor of 12 usable detections).
-- **sky\_extreme** — background far above the group's low sky.
-- **patchy\_sky** — background RMS map much more uneven than the group (and above a quiet absolute floor).
-- **noisy\_sky** — brighter sky *and* elevated SEP noise, when patchiness alone does not already condemn the frame.
-- **soft**, **eccentricity**, **trailing** — shape outliers (soft + elongated becomes trailing). Shape is only judged when the frame has enough stars.
-- **low\_grade** — cumulative grade falls below a floor while symptoms remain.
-
-A moderately brighter sky is usually a **note** only: it lowers Grade and fills the Quality column, but does not auto-flag. Narrowband groups with almost no stars are left alone unless the sky is clearly much brighter than sibling filters on the same target. A frame that is the only coverage on its patch of sky can keep a soft/shape flag from firing (coverage safety). Homogeneous nights where more than \~40 % of a large group would be flagged are trimmed back to the extremes so Pre-flag does not wipe half the session.
-
-**How to use it.** Treat suspects as a short auto-reject list. Treat Grade as the attention / weighting ladder — many frames you would still keep for stacking sit in the middle of the scale.
+**How to use it.** Treat Grade as the attention / weighting ladder — many frames you would still keep for stacking sit in the middle of the scale.
 
 ### 13.4 Bg Rate (ADU per second)
 
@@ -413,6 +415,10 @@ where &ytilde is the median. The constant 1.4826 is 1 / Φ⁻¹(0.75), which m
 A two-stage classifier runs on 256×256 interior tiles of the raw (linear, un-stretched) frame, on a fixed non-overlapping grid. The grid has to be fixed, because of what happens next.
 
 After every frame has been scanned, Blink builds a **fixed-pattern map** per rig configuration: tiles that keep passing in the *same sensor position* across many frames are not satellites — they are diffraction spikes, amp glow, or a hot column. Those tiles are vetoed, and a frame whose only evidence was a fixed-pattern tile is cleared. This is why the detection grid cannot overlap: on a fixed grid a stationary artefact lands in the same tile every frame and the map catches it, while on an overlapping grid it lands in a different subset each time and the common region shrinks to nothing.
+
+**Short marks.** A frame whose hit tiles are only small patches (no group of touching tiles larger than 2×2) can hold nothing longer than a cosmic ray yet. For those frames the scan runs the removal model on just those tiles and keeps them only if its mask holds a line of 150 px or more. Highlight mode applies the same test to its whole mask: marks are grouped into lines (one direction, centres within a few pixels of the line, pieces covering at least 30 % of the span), and anything not on such a line is neither painted nor counted.
+
+**Amp-glow rays.** A line is dropped as an amp-glow ray when one end is near the edge exclusion, it runs within 20° of straight in from that edge, it is under a quarter of the way across, and the model's mark (before the edge exclusion) reaches the frame's own edge. That last test keeps a real short streak that merely starts close to the edge. A ray the model marks in the same place on several frames is already removed by the fixed-pattern map; this catches one that shows on a single frame. In Fast mode a group of hit tiles running in from the edge of the scanned area (2 tiles thick, under a quarter of the way across) gets the same check as a small patch.
 
 Frames that could not be scanned at all are left *unknown* (blank Sat cell) rather than being recorded as clean. If the GPU adapter is lost mid-run, the run aborts, GPU acceleration is disabled for the rest of the session, and Blink says so plainly rather than silently finishing on partial results.
 

@@ -46,8 +46,8 @@ For filters where the maker only publishes specs. Add one row per passband: cent
 | Field | What it's for |
 |---|---|
 | **Type** | *Filter* curves appear in SPCC's and SSSC's R/G/B and LP/Cut lists; *Sensor (QE)* curves appear in SPCC's Sensor list. |
-| **Category** | RGB channel, luminance / UV-IR cut, light-pollution, narrowband, dual / multi-band, OSC color channel (sensor × CFA), photometric band; or sensor QE / ideal reference. |
-| **Channel** | R, G, B, L, Hα, Hβ, O III, S II, N II, multi-line… |
+| **Category** | RGB channel, luminance / UV-IR cut, light-pollution, narrowband, dual / multi-band, OSC color channel (sensor × CFA), photometric band; or sensor QE / ideal reference. For a filter it also picks the SPCC / SSSC lists it shows in: luminance / UV-IR cut, light-pollution and dual / multi-band go to the LP/Cut lists, narrowband to all of them. |
+| **Channel** | R, G, B, L, Hα, Hβ, O III, S II, N II, multi-line… R, G or B puts a filter in that channel's list. A filter with neither label set (and no R, G or B ending its name) shows in every list. |
 | **Maker / Model** | Manufacturer and product. With **Auto** on, the curve's name is built from these, e.g. `ANTLIA_V-PRO_SERIES_R`, matching the built-in naming. |
 | **Source link / Notes** | Where the data came from. This is worth filling in when you plan to share the curve. |
 

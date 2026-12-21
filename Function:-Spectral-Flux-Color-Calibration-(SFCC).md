@@ -12,14 +12,39 @@ The image needs a plate solution. If it has none, Calibrate offers to run the pl
 
 The **White Reference** picks the SED that defines “neutral grey” (default `G2V`, the Sun; Vega / A0V is the usual alternative). The calibrated colours are relative to it: a star with this spectrum comes out R = G = B (§2.5).
 
-Then the actual optical chain: **R Filter**, **G Filter**, **B Filter**, **Sensor (QE)** and up to two **LP/Cut Filter** curves (e.g. an IR-cut and a light-pollution filter). `(None)` is a flat-unity curve. These are read from the shipped `sasp_data.fits` plus a per-user `usercustomcurves.fits`, and every choice is remembered.
+Then the actual optical chain: **R Filter**, **G Filter**, **B Filter**, **Sensor (QE)** and up to two **LP/Cut Filter** curves (e.g. an IR-cut and a light-pollution filter). `(None)` is a flat-unity curve. These are read from the shipped `sasp_data.fits` plus a per-user `usercustomcurves.fits`, and every choice is remembered. Each of the R, G and B lists shows only that channel's filters: names ending in R, G or B go to that channel, and other curves go by where their light is (below 500 nm blue, below 590 nm green, else red). Single-band narrowband filters appear in all three, so any SHO or HOO mapping works. The LP/Cut lists show luminance, UV/IR-cut, light-pollution and multi-band filters, plus single-band narrowband ones (an OSC camera with an Hα clip-in filter puts it there), but not R, G or B filters. Your own curves are placed by the **Category** and **Channel** you gave them in the [Curve Manager](https://github.com/setiastro/setiastrosuitepro/wiki/Function:-Filter-&-Sensor-Curve-Manager), or by an R, G or B at the end of the name; one with neither shows in every list. A filter a saved setting or preset puts in another list's slot still loads and stays shown there.
 
-**OSC or DSLR camera:** pick the camera's own R, G and B colour curves (the ones published for ZWO and other colour cameras) as the R/G/B filters and `100%_QE_CURVE` as the **Sensor (QE)**: those colour curves already include the sensor's QE, so choosing the sensor's QE as well would count it twice.
+**Camera** picks *Mono camera + filters* or *One-shot colour (OSC) camera*. For an OSC camera, DSLR or smart telescope, choose it in **OSC camera** (type part of the name to search, e.g. `533` or `Seestar`). Its own R, G and B curves fill the R/G/B rows, greyed out, and the **Sensor (QE)** row shows `100%_QE_CURVE`: the camera's curves already hold the sensor's QE and its Bayer filters, so the sensor must not count twice. Cameras with the same sensor share its curves; each entry's tooltip names the sensor, the camera's front window and where the curves came from.
+
+- **A camera with a UV/IR-cut window** (ZWO's colour cameras, and others whose maker says so; the tooltip tells): the window is part of its curves. Put only extra filters, such as a light-pollution or dual-band filter, in the LP/Cut rows.
+- **A camera with a clear (AR-coated) window**, or one whose maker doesn't say, passes infrared, and its curves do too: put the UV/IR-cut or light-pollution filter you image through in an LP/Cut row. Left empty, the calibration assumes the infrared reached the sensor.
+- **Smart telescopes** (Seestar, DWARF, Vespera, …) have one entry per built-in filter: pick the one you imaged through, e.g. *ZWO Seestar S50 (duo-band LP filter)*. Makers publish only the passbands of these filters, so their shapes are modelled from those numbers. Two sensors have no published curve at all (the DWARF DRACO's and the Seestar S30 Plus's); their entries use the typical curve of modern Sony sensors, and SSSC's later stages correct what is left. The old `IMX462_SEESTAR` sensor curve is gone; settings and presets that named it now use *ZWO Seestar S50 (UV/IR-cut filter)*.
+- **DSLRs and mirrorless cameras** are whole-camera curves with the stock filter in place. A full-spectrum (modified) Canon has its own entries.
+
+All sensor and camera curves are stored as photon QE. Sensor makers' "relative response" charts are per unit of energy, so those were converted (× 550 nm / λ), because the calibration counts photons.
+
+Switching back to *Mono camera + filters* brings back the sensor and filters you had chosen there.
 
 - **Filter / Sensor Curves…** — opens the [Curve Manager](https://github.com/setiastro/setiastrosuitepro/wiki/Function:-Filter-&-Sensor-Curve-Manager), the one place to add, label, edit, share and delete curves: paste columns straight from a spreadsheet or web page, import a CSV/TXT, digitize a datasheet chart (screenshot, scan or web graphic), or generate a narrowband / multi-band / broadband filter from its CWL / FWHM / peak specs. It opens with your current R/G/B, sensor and LP choices plotted, and anything you save shows up in these lists immediately. (It replaces the old *Add Custom* / *Remove* buttons.)
 - **Open SASP Viewer** — plots the chain against any star; see below.
 - **Background Neutralization** — runs the standalone BN tool first (so the colour fit isn't fighting a channel pedestal) and again on the final image.
 - **Star detect σ** with **Auto** (default on) — the detection threshold. Auto finds it for you (§2.1); uncheck Auto to force a value.
+
+### Narrowband filters
+
+For narrowband data, [NBExtract](https://github.com/setiastro/setiastrosuitepro/wiki/Function:-Narrowband-Channel-Extractor-%28NBExtract%29) is still the better route: it splits the image into its lines and you treat each one as a mono image. When you do want SPCC on a narrowband image, **Narrowband…** (next to **Filter / Sensor Curves…**) builds the filters from their line and bandwidth:
+
+- **Mono camera: one narrowband filter per channel** — pick each channel's line and FWHM, or click **SHO** / **HOO**. The filters are named by line and width (`NB_SII_3NM`, `NB_HA_3NM`, `NB_OIII_3NM`) and the camera switches to *Mono camera + filters*.
+- **Multi-band filter** (dual, tri or quad band, e.g. on an OSC camera) — tick its lines and set each FWHM. It goes in an LP/Cut row, e.g. `NB_OIII_7NM+HA_7NM`, and the OSC camera stays chosen.
+
+Use the FWHM the filter's maker publishes. In fast optics (about f/4 and faster) the passband shifts a few nm to the blue and widens: use the maker's fast-optics figures, or add 1–2 nm. The curves are flat-topped with steep sides and a 95 % peak. They are saved to your curve library, where the Curve Manager can edit them. A preset, shortcut or command line that names an `NB_` filter this computer doesn't have builds it from the name.
+
+**Narrowband balance** appears when every channel has one narrowband filter on a mono camera:
+
+- **White stars** (default) — the White Reference star comes out white, as with broadband filters. Each filter sees only a sliver of the star's spectrum, so the balance is set by starlight at three wavelengths.
+- **Equal line flux** — equal emission-line energy in each channel's line comes out equal, so the nebula shows its real line ratios (Hα usually dominates). Stars come out tinted.
+
+Through a narrow Hα or Hβ filter (15 nm or narrower), hot stars (B−V below 0.4, or Gaia BP−RP below 0.6) are left out. Their Balmer absorption is deeper than the Gaia XP spectra show at XP's resolution, so they read fainter than their spectra predict. The cut is skipped if it would leave fewer than 20 stars.
 
 ### What Calibrate does
 
@@ -29,7 +54,7 @@ Then the actual optical chain: **R Filter**, **G Filter**, **B Filter**, **Senso
 - **SIMBAD region query** over a circle covering the field (with mirror failover and bounded timeouts), to tag matched stars with spectral type, main id, Johnson B/V/R magnitudes and SIMBAD's identifier list. A star SIMBAD knows but the positional Gaia match missed gets its Gaia DR3 id from that list. If SIMBAD is down, the run carries on with Gaia XP alone.
 - **Pickles template match** for every SIMBAD spectral type (§2.3). Stars without a spectral type but with B and V get their letter class inferred from `B−V` (§2.3). Gaia-matched stars get **synthetic Johnson B/V/R from their XP spectrum** via `gaiaxpy.generate(system=JKC)` (cached), and a letter class from the synthetic `B−V` where SIMBAD had none.
 - **Calibrators**: the stars with a Gaia XP spectrum when there are at least 50 of them; Pickles templates fill in only below that. A template picked from a SIMBAD type is a dust-free spectrum, so in a reddened field it predicts the star too blue (on ngc1333, measured/expected R/G had an IQR of 1.21–1.79 for templates against 1.02–1.05 for XP).
-- **Photometry** of the **brightest 500** matched stars that have a spectrum: annulus-background-subtracted aperture sums per channel.
+- **Photometry** of the **brightest 500** matched stars that have a spectrum: annulus-background-subtracted aperture sums per channel. Saturated and nearly saturated stars are left out first (§2.4).
 - **The model** (§2.4) is fitted and **applied** (§2.5).
 
 ### Reading the results
@@ -51,27 +76,52 @@ The line above the charts gives the number of stars used, split into Gaia XP spe
 
 The grip at the bottom of the settings column carries the window's current settings. Drag it to the canvas for a shortcut, or into a Function Bundle for a step; drop it on an image to calibrate that image straight away, with no window. To change a step's settings, use **Edit Preset**: the form opens on the settings saved in the SPCC window. A shortcut or step keeps the settings it was made with; a step with an empty preset uses whatever the SPCC window has saved. A run from a shortcut or bundle plate-solves an image that isn't solved yet. Scripts can call it as `ctx.run_command('sfcc', {})`.
 
+From the command line, with no window: `setiastrosuitepro process spcc -i stack.fits -o spcc.fits`. Options left out take the settings saved in this window, so a chain set up here needs none; `--sensor`, `--r-filter` and the others override them, and `setiastrosuitepro process spcc --list-curves` lists the names they take. `--osc-camera "ASI2600MC Pro"` picks an OSC camera instead of the sensor and R/G/B filters (a unique part of the name is enough; `--osc-camera mono` goes back to the filters). An unsolved image is plate-solved first.
+
+Narrowband filters are named by line and width and need no curve: `--r-filter NB_SII_3NM --g-filter NB_HA_3NM --b-filter NB_OIII_3NM`, or `--lp-filter NB_OIII_7NM+HA_7NM` for a dual-band filter. The lines are `HA`, `HB`, `OIII`, `SII` and `NII`, or a wavelength in nm (`NB_589.0_10NM`). `--nb-balance line` picks Equal line flux, `white` White stars.
+
 ### The SASP Viewer — see your optical chain against any star
 
-Click **Open SASP Viewer** (under the filter lists) to launch a standalone window that *plots* any stellar SED through any R/G/B filter set, any sensor QE, and up to two LP/cut filters. It doesn't touch the image — it's a free-form exploration of what your optical chain actually sees, and it's where you get a feel for why one filter choice gives you deeper red stars than another, or why that bargain CMOS sensor can't tell a late K from an M.
+Click **Open SASP Viewer** (under the filter lists) to open a window that sends any star from the Pickles library through an optical chain and shows what each channel collects. It doesn't touch the image. It opens on SPCC's current chain (camera, sensor, filters, LP/cut filters and white reference), and pressing the button again while it is open brings it back to that chain. Changes made in the viewer are for the plot only; they never change SPCC.
 
-The dropdowns across the top are the same vocabulary as the main dialog: **Star Template** (any Pickles SED from O supergiants through late M dwarfs), **R / G / B Filter**, two optional **LP/Cut Filter** slots, and **Sensor (QE)**. Change any dropdown and press **Plot** to redraw.
+SSSC opens the same viewer. SSSC solves the sensor's response from the stars, so its chain has no sensor curve and the viewer starts with **Sensor (QE)** at *(None)*; pick your sensor there to see it.
+
+#### Controls
+
+- **Star** — any Pickles template. Main-sequence (V) stars come first, O to M, then subgiants, giants, bright giants and supergiants; galaxies are last.
+- **White reference** — the star that comes out white after calibration, as in SPCC: G2V (solar), Vega (A0V), or any other template.
+- **Optical Chain** — the same rows as SPCC: **Camera** (mono camera + filters, or a one-shot colour camera from the camera list), **Sensor (QE)**, **R / G / B Filter**, **LP/Cut 1** and **LP/Cut 2**, and **Narrowband…**. An OSC camera fills R, G and B with its own colour curves and greys them out.
+- The plot redraws on every change; there is no Plot button. The toolbar above the plot zooms, pans and saves the figure. Narrowband passbands are a few nm wide: zoom in to see their shape.
 
 #### What the plot shows
 
-One figure, two y-axes:
+**Top panel** (wavelength in nm, 350–1050):
 
-- **Left y-axis — stellar flux** (erg s<sup>−1</sup> cm<sup>−2</sup> Å<sup>−1</sup>). The **black line** is the raw SED of the chosen star — a hot O star peaks in the UV and plummets by Hα; a cool M dwarf is nearly dark at B wavelengths and climbs through red and near-IR. The **gold lines** are the *per-channel responses* — the SED multiplied by that channel's full system throughput. Where the gold peaks is where *that channel's signal actually comes from* for this star — often shifted away from the filter's nominal centre by the sensor's QE roll-off.
-- **Right y-axis — relative throughput** (0–1). The **dashed red / green / blue curves** are the *system throughputs* `T_filter × QE × LP₁ × LP₂` alone, independent of the star. These are the instrument; the gold curves are what the instrument does to the star. If the dashed curves look clean and symmetric but the gold curves are chopped off at one side, the sensor's QE is choking that end of the band.
-- **Title — Vega-relative magnitudes.** SASpro computes each channel's magnitude relative to Vega (an A0V) through the same chain and prints them above the plot (e.g. `R→SII: 3.42 | G→OIII: 4.11`). These are system magnitudes you can sanity-check against a known calibrated star; a large asymmetry (one channel much fainter than the others for a G2V) is a clue that your filter balance is off.
+- **Grey line** — the star's spectrum in photons (F<sub>λ</sub> × λ), scaled to its peak. A hot O or B star climbs into the blue; an M dwarf is nearly dark in the blue and climbs through the red and near infrared.
+- **Solid red / green / blue lines** — each channel's system throughput, `filter × QE × LP₁ × LP₂` (with an OSC camera, the camera's curve × the LP/cut filters). These are the instrument, independent of the star.
+- **Shaded areas** — the photons this star puts into each channel: the throughput times the star's photon spectrum, all three on one scale, so their areas compare. Where a shaded area sits is where that channel's signal really comes from for this star, which is often off the filter's nominal centre.
+- **Dotted markers** (Hβ, O III, Hα, S II) when the chain is narrowband.
+
+**Bottom panel — main-sequence star colours after calibration.** R/G and B/G for every main-sequence template from O5 to late M, once the white reference has been made white (log scale; 1 = white). The circled points are the chosen star. Steep curves mean the chain separates star colours well; flat curves mean it can't tell those stars apart. A narrowband SHO chain, for example, gives an almost flat R/G.
+
+**Numbers under the plot**, per channel:
+
+- **Effective wavelength** — the photon-weighted mean wavelength of this star's signal in the channel.
+- **From beyond 700 nm** — the share of the channel's photons that are near infrared. A large number on G or B points to an IR leak, such as a chain without an IR cut.
+- **Signal relative to G** — this star's raw counts, before calibration.
+- **After calibration** — this star's colour once the white reference comes out white: the colour SPCC aims to give it.
+- With a narrowband chain, a line lists each channel's passbands; with an OSC camera, a line names its sensor and filter window.
+
+The numbers use the same photon-count integrals as SPCC and SSSC (∫F<sub>λ</sub>·λ·T dλ on a 1 Å grid from 300 to 1100 nm). The old window's Vega magnitudes are gone: the colours after calibration answer the same question directly.
 
 #### Things worth doing with it
 
-- **See why cool stars are blue-poor.** Pick `M5V`, leave an ordinary R+G+B+IR-cut chain selected: the gold B response is a flat line against the floor while R has a tall peak. That's why red giants look blue-starved before any colour correction.
-- **Compare two filter brands on the same sensor.** Pick a stable SED (G2V), switch between an Antlia and a Chroma R filter, and watch how the gold curve's shape and position move. The *area* under the gold curve is the signal, and the magnitude in the title turns that into a number you can compare side-by-side.
-- **Preview an LP filter before you buy.** Add a dual-narrowband or broad LP filter in one of the LP slots; the dashed system curves get carved out at the stopbands, and the gold curves show which stellar flux survives. For broadband work this immediately tells you how much star signal you're giving up for the sky-glow suppression.
-- **Sanity-check a custom curve you just imported.** After **Add Custom Filter/Sensor Curve…** runs, open the viewer and plot it against an A0V. If the dashed curve has spikes, dropouts, or a wrong-side slope, the digitize/CSV import captured something wrong and you can re-run before you calibrate with it.
-- **Explore where your green channel actually sits.** Change the star from early B to late M in sequence; the gold G response shifts right with cooler stars because the SED is tilting toward red through the same green filter. This is a direct intuition for why a per-channel colour correction needs to depend on the star's own colour — which is what SFCC does.
+- **See why cool stars are blue-poor.** Pick `M5V` with an ordinary RGB + IR-cut chain: the blue shaded area is nearly empty while red is tall, and the circled B/G point sits far below 1. That's why red stars look blue-starved before any colour correction.
+- **Compare two filter sets on the same sensor.** Keep G2V, switch between two brands' R filters, and watch the effective wavelength and the colour track move. A steeper track separates star colours better.
+- **Find your OSC camera.** Set **Camera** to one-shot colour and type part of its name (533, Seestar, Draco) to see its curves and how much near infrared each channel takes in.
+- **Preview an LP filter before you buy.** Put a duo-band or broad LP filter in an LP/Cut slot and watch which star light survives. With a duo-band filter on an OSC camera, green and blue both collect O III, and the bottom panel shows how little colour is left between them.
+- **Sanity-check a curve you just added.** A curve written by the [Curve Manager](https://github.com/setiastro/setiastrosuitepro/wiki/Function:-Filter-&-Sensor-Curve-Manager) or by **Narrowband…** shows up in the viewer's lists straight away. Plot it against an A0V: spikes, dropouts or a wrong-side slope mean the import captured something wrong, and you can re-run it before you calibrate with it.
+- **Watch where green sits as the star cools.** Step the star from early B to late M: the green shaded area slides toward the red, because the spectrum tilts toward red through the same green filter. That's why the colour correction has to depend on the star's own colour, which is what SPCC does.
 
 ### Gradient extraction (Beta, hidden)
 
@@ -132,7 +182,11 @@ and the match runs again on the letter alone (so a B−V-only star picks, say, t
 
 ### 2.4 Photometry & the three-model fit
 
-The stars found at detection are measured where they were found (they are not detected a second time), capped to the brightest 500. For each kept star the aperture radii scale with the SEP semi-major axis `a`:
+The stars found at detection are measured where they were found (they are not detected a second time), capped to the brightest 500.
+
+**Saturated stars are left out before the cap**, so it still fills. A star is left out when its core is flat-topped in any channel (4 or more pixels within 0.3 % of the channel's peak) or reaches 95 % of the brightest cores' level in any channel; the brightest cores stand for the level the frame clips at, which after darks and flats is not 1.0. A clipped core loses a different share of its light in each channel, so its colour is wrong, and a few such stars tilt the fit. The log line “Left out N saturated or nearly saturated stars” gives the count (48 on an NGC 6819 2600MC master). When nothing is saturated this costs the brightest star or two. SSSC and NBExtract use the same test.
+
+For each kept star the aperture radii scale with the SEP semi-major axis `a`:
 
 ```math
 r=\mathrm{clip}(2.5\,a,\,2,\,12)\,,\;r_{\mathrm{in}}=\mathrm{clip}(3r,6,40)\,,\;r_{\mathrm{out}}=\mathrm{clip}(5r,r_{\mathrm{in}}{+}2,60)

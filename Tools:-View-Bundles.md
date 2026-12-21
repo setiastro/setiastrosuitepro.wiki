@@ -107,9 +107,10 @@ Chip behaviours:
 - **Drop a shortcut tile** on the chip → apply it to every target in the bundle (same semantics as dropping into the dialog).
 - **Drop a Function Bundle** on the chip → apply its whole step sequence to every target.
 - **Ctrl+drag a view's ⧉ tab** onto the chip (or the dialog) → copy that view's astrometric solution (WCS/SIP) to every open view in the bundle, exactly as Ctrl+dropping it on each view would. The source view is skipped if it is in the bundle. Files in the bundle are left unchanged, since copying to them would rewrite them on disk; open them as views first if they need the solution.
-- **Ctrl+drag** the chip → starts an external drag with a `bundle` payload (`{"command_id": "bundle", "steps": […], "bundle_uuid": "…"}`). This isn't meant to be dropped on a target to execute — it's a reference payload for chaining into other systems.
+- **Ctrl+drag** the chip → starts an external drag with a `bundle` payload (`{"command_id": "bundle", "steps": […], "bundle_uuid": "…"}`). It doesn't run anything when dropped on an image. Drop it on a Function Icon Table category to add the bundle there, or on the empty workspace to put the chip there.
 - **Left-drag** → move the chip within the canvas; position is clamped and saved on release.
 - **Double-click** → reopen the dialog and focus this bundle.
+- **Right-click → Move to Icon Table** — puts the bundle in the **Chips** category of the Function Icon Table and removes the chip from the canvas. The table item works like the chip: click it to open the bundle; drop a shortcut tile or a Function Bundle on it to run it on every target; drop view tabs, files or folders on it to add them; drag it onto the empty workspace to put the chip back. You can also Ctrl+drag the chip onto any Icon Table category. The item follows the bundle by UUID, so renaming the bundle renames the item.
 - **Right-click → Delete Chip** — removes the chip (the bundle stays).
 - **Delete** / **Backspace** while focused — same as Delete Chip.
 

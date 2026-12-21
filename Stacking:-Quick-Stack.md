@@ -68,7 +68,9 @@ If a header is wrong, for example the filter wheel was left on *Empty* while the
 
 ## Reference
 
-If you do not choose one, the first frame of each group that has enough stars is used. A reference you choose is stacked only with the group it belongs to; any other group is aligned to it and nothing more, which is how to line up an LRGB or narrowband set on one frame. If its size does not match a group, that group falls back to its own first frame.
+If you do not choose one, Quick Stack picks one reference per target and every filter of that target lines up on it, so the L, R, G and B (or Ha, OIII and SII) stacks come out on the same pixels, ready to combine. The target is the header’s `OBJECT` (or `OBJNAME`, `TARGNAME`, `TARGET`), read the way the Stacking Suite reads it; frames of different targets are never stacked together, and each target lines up on itself. The target’s largest group is stacked first and its first frame with enough stars becomes the reference; the other groups are aligned to it without stacking it. A group with a different frame size (binned colour next to unbinned L) gets a reference of its own. If no frame of a group matches the shared reference (two targets with no name in the header), the group is stacked on its own first frame instead, and the log says it will not line up with the others.
+
+A reference you choose takes the automatic one’s place for its own target: it is stacked only with the group it belongs to, and the target’s other groups are aligned to it. Groups of another target, or of another frame size, line up on a reference of their own.
 
 ## Frames that cannot be used
 

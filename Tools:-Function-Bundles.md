@@ -79,10 +79,11 @@ During a run, each step logs its index, command id, payload, and completion reas
 Chip behaviours:
 
 - **Drop a shortcut tile on the chip** → append that step to the chip's own bundle, whichever bundle the dialog is showing (same semantics as dropping into the dialog). A function bundle dropped onto a chip is expanded step-by-step into the bundle, same as in the dialog.
-- **Alt+drag** the chip → starts an external drag with the bundle as a `function_bundle` payload (`{"command_id": "function_bundle", "steps": […], "inherit_target": true}`). Drop it on a view, a view bundle chip, or any other drop target that handles bundle payloads.
+- **Alt+drag** the chip → starts an external drag with the bundle as a `function_bundle` payload (`{"command_id": "function_bundle", "steps": […], "inherit_target": true, "bundle_name": "…"}`). Drop it on a view, a view bundle chip, a Function Icon Table category, the empty workspace (which puts the chip there), or any other drop target that handles bundle payloads.
 - **Left-drag** the chip → move it within the canvas; position is clamped to the canvas bounds and saved on release.
 - **Double-click** the chip → reopen the Function Bundles dialog and focus this bundle.
-- **Right-click** the chip → context menu with Delete Chip (removes the chip only; the bundle itself stays).
+- **Right-click** the chip → context menu with **Move to Icon Table** and Delete Chip (removes the chip only; the bundle itself stays).
+- **Move to Icon Table** → puts the bundle in the **Chips** category of the Function Icon Table and removes the chip from the canvas, so chips you use often live in one floating window instead of across the workspace. The table item works like the chip: click it to open the bundle, drag it onto an image to run the bundle there, drop a shortcut tile on it to add a step, or drag it onto the empty workspace to put the chip back. You can also Alt+drag the chip onto any Icon Table category. The item follows the bundle by name, so renaming the bundle in this dialog renames the item.
 - **Delete / Backspace** while the chip is focused → same as context-menu Delete Chip.
 
 The number badge on the chip shows the current step count and recolours (purple when the bundle has steps, grey when it's empty). The chip's title tracks the bundle's name; rename the bundle and the chip updates automatically.

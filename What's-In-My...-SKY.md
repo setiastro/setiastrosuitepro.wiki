@@ -8,7 +8,7 @@
 - **Middle panel** — Object Type filter: a scrollable checkbox list populated from the catalog's actual Type column. All/None toggle at the top, selection persists across sessions. Useful for narrowing "every PGC galaxy fainter than mag 15" out of the way.
 - **Right panel** — Toolbar (Add Object, Save CSV, Search Object, Horizon, Field Rotation, Settings), sort-mode row (Closest to Transit vs Best Nightly Score), and the results tree with 14 columns including Score and Community.
 
-> **Right-click any row.** That's where the depth lives. The context menu offers: Altitude/Visibility plot, Weekly Observability Score chart, Full Year Analysis, SIMBAD details, Planet Separations, Finder Chart, Field Rotation (pre-filled with the row's alt/az/RA/Dec/date), Aladin, AstroBin search, and View in Seti Astro Community Atlas.
+> **Right-click any row.** That's where the depth lives. The context menu offers: Altitude/Visibility plot, Weekly Observability Score chart, Full Year Analysis, SIMBAD details, Planet Separations, Finder Chart, Field Rotation (pre-filled with the row's alt/az/RA/Dec/date), Aladin, AstroBin search, View on Telescopius, Send to NINA (Windows), and View in Seti Astro Community Atlas.
 
 ## 2. Location & Time inputs
 
@@ -70,8 +70,9 @@ The deep one. A 365-day score sweep starting from your current date, split acros
 - **Best Night (date)** — altitude curve for the single best scoring date, with twilight bands, moon trace, horizon limit overlay (if a custom horizon is set), peak-altitude marker, azimuth compass labels along the track, and the imaging-window hours.
 - **Tonight (date)** — the same curve for tonight, for comparison.
 - **SIMBAD Details** — main ID, object type, V/B magnitude, spectral type, angular size, radial velocity, redshift, coordinates.
+- **VSX** — appears only when the object is a known variable star: its record in AAVSO's International Variable Star Index (variability type, period, brightness range, epoch, spectral type, discoverer), with an **Open VSX Page** button. See *VSX details* below.
 
-Bottom buttons give you Full Visibility Dialog, Open in Aladin, Finder Chart, and Field Rotation (all pre-filled from the best night so the rotation night-curve plots immediately).
+Bottom buttons give you Full Visibility Dialog, Open in Aladin, Telescopius, Finder Chart, Field Rotation (all pre-filled from the best night so the rotation night-curve plots immediately), and Send to NINA (Windows).
 
 ## 8. The Visibility dialog (right-click → Altitude / Visibility Plot…)
 
@@ -81,6 +82,9 @@ Full altitude curve for the selected object on the selected date, in local time 
 - **Rise / Transit / Set** — rise/transit/set times, peak altitude, imaging window in hours (above 20° during astro night), moon interference hours during the imaging window, and the night's astronomical and nautical twilight boundaries. Circumpolar objects say so; always-below-horizon objects say so.
 - **SIMBAD Details** — background query, cached. Returns main ID, type, V/B magnitude, spectral type, angular size, radial velocity, redshift. Tries multiple name variants (bare, no-space, catalog-prefix-normalized, PK↔PN-G, Abell→ACO expansion) plus a TAP ADQL fallback for anything query\_object misses.
 - **Planet Separations** — angular distance from each major planet (Mars, Jupiter, Saturn, Venus, Mercury, Uranus, Neptune) at local midnight. A ⚠ close! flag appears when separation &lt; 5°.
+- **VSX** — a fifth tab, only for a known variable star (see *VSX details* below).
+
+Bottom buttons: Finder Chart, Open in Aladin, Search AstroBin, and Send to NINA (Windows).
 
 > **Field Rotation integration.** Right-click an object → Field Rotation opens the Alt/Az Field Rotation calculator pre-filled with that object's current alt/az, RA/Dec, date, and your location/timezone. In the Full Year dialog, Field Rotation uses the *best* night at the moment of peak altitude (transit) — the worst-case single-point rotation rate for the night, which is the right number to budget your subs against.
 
@@ -106,9 +110,14 @@ Full-catalog search by name, with smart matching:
 - Catalog prefix normalization — `M42`, `M 42`, `m42` all match the Orion Nebula. Same for NGC, IC, UGC, PGC, ACO, LBN, LDN, SH2, PNG/PN-G, PK, Abell, Arp.
 - Alt-name search — matches on both the primary name and the alt-name column, so `Andromeda Galaxy` finds M31, `Pleiades` finds M45, `Squid Nebula` finds OU4 (if in your catalog).
 - Partial match — `abell 1242` matches the full "Abell 1242" entry even if the catalog spells it "ACO 1242".
+- **CDS lookup** — a name the WIMS catalog doesn't have is looked up on CDS automatically, through the Sesame name resolver (SIMBAD, VizieR and NED). That covers stars and exoplanet hosts: `TIC 65344135`, `TOI-700`, `HAT-P-32`, `HD 189733`, `Gaia DR3 …`, variable-star names like `V336 Aps`. A hit appears at the top of the list marked *\[found on CDS\]*. The **CDS Lookup** button asks CDS even when the catalog has matches. A lookup takes a few seconds (up to about 20 s for a TIC number), and needs an internet connection.
 - **Manual RA/Dec…** button for objects not in any catalog. Accepts decimal degrees, `5h26m31.2s` / `60d03m00s`, or `5:26:31.2` / `60:03:00` colon-separated; Dec prefix − for south.
 
 Double-click a search result (or hit **Analyse Selected Object…**) to run the full-year sweep on it. This is the backdoor to full-year analysis for objects that aren't in your tree — you don't need to Calculate first, just search and go.
+
+> **VSX details.** When the object is a known variable star, the Full Year and Visibility windows add a **VSX** tab with its AAVSO International Variable Star Index record. WIMS looks the name up in VSX first. For objects found on CDS or typed in by position, and for names that aren't deep-sky designations, it also looks for a variable within 15″ of the position. That is how `TIC 65344135` turns up as the VSX star *Gaia DR3 5070615819605297024*. Galaxies, nebulae and clusters from the WIMS catalog are skipped: a variable near their centre would be an unrelated star.
+
+> **Send to NINA (Windows).** NINA gets coordinates by asking a planetarium for its selected object; it doesn't accept pushed ones. So SASpro answers NINA as if it were Stellarium. Right-click a row, or click **Send to NINA** in the Full Year or Visibility window, and that object becomes the "selected object." One-time setup in NINA: **Options → Equipment → Planetarium**, choose **Stellarium**, host `localhost`, port `8090`. Then click the planetarium button in NINA's Framing Assistant or in a sequence target to pull the coordinates in. Send another object to change it; SASpro keeps answering until you close it. If port 8090 is taken (usually by Stellarium itself), SASpro asks for another port; set the same port in NINA. SASpro only answers NINA on the same PC. It doesn't send your site location, so NINA's elevation is never overwritten.
 
 ## 11. Workflow recipes
 
@@ -128,7 +137,7 @@ Double-click a search result (or hit **Analyse Selected Object…**) to run the 
 
 ## 12. Credits
 
-> Written by Franklin Marek as part of [SetiAstro Suite](https://setiastro.com). All celestial-mechanics calculations use **astropy** (Astropy Collaboration et al.). Timezones via **pytz**. SIMBAD lookups via **astroquery.simbad**, with a TAP ADQL fallback for catalog identifiers `query_object` doesn't resolve. Plots via **pyqtgraph**. Catalog sources: NGC/IC from Dreyer / Steinicke, Caldwell from Moore, Abell / ACO from Abell & Corwin, Sharpless from Sharpless (1959), LBN from Lynds (1965), LDN from Lynds (1962), PNG from the *Strasbourg-ESO Catalogue of Galactic Planetary Nebulae* with Perek-Kohoutek (1967) cross-reference. The Seti Astro Community Atlas is maintained at `setiastro-atlas` on Backblaze B2. Lunar phase images from the SetiAstro Suite icon set.
+> Written by Franklin Marek as part of [SetiAstro Suite](https://setiastro.com). All celestial-mechanics calculations use **astropy** (Astropy Collaboration et al.). Timezones via **pytz**. SIMBAD lookups via **astroquery.simbad**, with a TAP ADQL fallback for catalog identifiers `query_object` doesn't resolve. Name lookups through the CDS **Sesame** name resolver. Variable-star records from the **AAVSO International Variable Star Index (VSX)**. Plots via **pyqtgraph**. Catalog sources: NGC/IC from Dreyer / Steinicke, Caldwell from Moore, Abell / ACO from Abell & Corwin, Sharpless from Sharpless (1959), LBN from Lynds (1965), LDN from Lynds (1962), PNG from the *Strasbourg-ESO Catalogue of Galactic Planetary Nebulae* with Perek-Kohoutek (1967) cross-reference. The Seti Astro Community Atlas is maintained at `setiastro-atlas` on Backblaze B2. Lunar phase images from the SetiAstro Suite icon set.
 
 ## Technical details
 

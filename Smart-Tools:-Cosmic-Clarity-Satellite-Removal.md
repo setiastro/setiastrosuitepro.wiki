@@ -12,6 +12,19 @@ The three buttons on the left control panel pick how the segmenter is applied:
 
 > **Why per-sub, not post-stack?** Satellite trails hit individual sub-exposures hard but only cover one or two frames out of a hundred. A good stacker's sigma rejection catches most of them. The segmenter here handles the rest: the ones your stacker's rejection scheme missed (a very bright trail that pulled the median up, a trail that fell on a bright nebula edge where sigma thresholds are soft, meteors that are too short to look like outliers to a per-pixel rejection algorithm). Cleaning per-sub is strictly more conservative than trying to remove a trail from the final stack — you only touch the frames that have the problem.
 
+## 1.1. AI Model: AI4 or AI5 (Cosmic Clarity 5)
+
+When a **Cosmic Clarity 5** licence and its satellite model are on this computer, an **AI Model** row appears under the folder buttons. It is the same choice the other Cosmic Clarity tools use, so changing it here changes it for them too.
+
+- **AI4** — the free satellite models. The rest of this page describes them, and nothing about them has changed.
+- **AI5 (Cosmic Clarity 5)** — one network reads the whole frame at its own size and marks the trail pixels. With **Clip Satellite Trail to 0.000** on, the marked pixels are set to 0.0, which the Stacking Suite treats as no data. Keep it on: it is the mode this model was tested in.
+
+With AI5 chosen, **Satellite Removal Mode**, **Clipping Sensitivity** and **GPU Compatibility Mode** are hidden: they belong to the AI4 models. A raw one-shot-colour sub needs no setting. Diffraction spikes are not marked as trails, and the thin rays inside the amp glow of a raw long exposure are left alone.
+
+The satellite model arrives with Cosmic Clarity 5 model set 5.4.0. If you have a licence and the row is missing, open the AI5 licence window from any other Cosmic Clarity tool and click **Check for New Models**. Without a licence, or without that model, this tool runs AI4 as before. **Blink** and the **Stacking Suite** show the same AI Model choice in their satellite settings under the same condition.
+
+AI5 runs on an NVIDIA GPU (CUDA), on AMD and Intel GPUs on Windows (DirectML), on Apple's GPU, and on the CPU.
+
 ## 2. Input and output folders
 
 Two buttons at the top of the control column pick input and output folders. The button text updates to show the chosen folder's name once set; the full path is kept in QSettings and restored on next open. Both folders are tracked by a `QFileSystemWatcher`: when the OS reports a directory change (file added, removed, renamed) the matching tree view on the right refreshes automatically.

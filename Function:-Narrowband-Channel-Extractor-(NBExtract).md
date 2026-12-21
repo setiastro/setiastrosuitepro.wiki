@@ -33,6 +33,10 @@ Q only shapes the extraction, so you can open **Advanced**, change Q (§ 7) and
 
 Extract always works on the image you calibrated (the summary names it), whichever view is active. Switching to another RGB view turns Calibrate bright again, to calibrate that one instead. If the calibrated image has been closed, Extract asks you to Calibrate again.
 
+### From the command line
+
+`setiastrosuitepro process nbextract -i duoband.fits -o m16.fits` runs Calibrate and Extract with no window and writes `m16_Ha.fits` and `m16_OIII.fits`. The filter type is read from the image as it is here (`--filter` sets it), an unsolved image is plate-solved first, and `--bw1-nm` / `--bw2-nm` give a narrower filter's bandwidths. Options left out take NBExtract's defaults, not this window's last settings, and a run never changes this window's settings. `setiastrosuitepro process nbextract --help` lists every option.
+
 ## 4. Narrowband Filter Configuration
 
 ### Filter type presets
