@@ -82,6 +82,25 @@ Frames are read, aligned and added in parallel, and only running totals are kept
 
 With a **GPU** that SASpro’s hardware acceleration can reach, the debayer, star detection, warping and averaging run on the card, and only reading files and matching stars stay on the CPU. Every kind SASpro installs is used: NVIDIA (CUDA), AMD (ROCm), Intel (XPU), DirectML on Windows (AMD, Intel and other DirectX 12 cards) and Apple Silicon (Metal). On NVIDIA, AMD (ROCm) and Apple Silicon the pixel steps run as kernels compiled for the card; on the others, and wherever the compile fails, as standard GPU operations, which take several times as long. After each stack the log gives how many milliseconds each GPU step took per frame and how long the GPU waited for the CPU: include that line when you report a slow stack. Before it stacks anything, the GPU process checks its arithmetic on your card against the CPU’s, and a card that does not match is not used. The window starts the GPU as soon as it opens (it takes several seconds), and shows which engine it will use beside the buttons. If the card cannot be used, or fails partway, the stack is done on the CPU instead and the log says why. DirectML never gives video memory back while the GPU process runs, so if a DirectML card runs out of it, the GPU process is restarted (a few seconds) and the next stack uses the card again. *Use hardware acceleration if available* in Stacking Settings turns the GPU off.
 
+## From the command line
+
+Quick Stack also runs with no window, for scripts and imaging software: `setiastrosuitepro quickstack`. It is the same engine, grouping, masters and shared reference as the window, on the GPU when there is one, and it uses your SASpro settings (star detection, *Use hardware acceleration if available*). Each group’s stack is written to a file instead of opening as a view.
+
+```text
+setiastrosuitepro quickstack -i ./lights -o ./stacks
+setiastrosuitepro quickstack -i ./lights --darks ./darks --flats ./flats -o ./stacks
+setiastrosuitepro quickstack -i ./M42 -o ./stacks
+setiastrosuitepro quickstack -i ./lights/Ha -o M42_Ha.fit
+setiastrosuitepro quickstack -i ./M42 --list
+```
+
+- **-i** takes files and folders (searched with their subfolders, skipping the Stacking Suite’s output folders). Darks and flats can be mixed in with the lights: each file is sorted by its `IMAGETYP` card, else its file or folder name, as when you drop files on the window. **--darks** and **--flats** take files that are darks or flats whatever they say. Masters are used as they are; single dark and flat frames are made into masters in memory and are not saved.
+- **-o** is a folder for one file per group, named as the window names its stacks (`QuickStack_M42_Ha_40x300s.fit`), or a file name when the frames make one group. A name that is already taken gets `_2`, `_3`… unless you add **--overwrite**. **--format** xisf or tif changes the format in a folder; **--bit-depth** 16, 32u or 32f (default 32-bit float).
+- **--list** shows the groups in the order they would be stacked, and the dark and flat each would use, without stacking anything.
+- **--reference** chooses the reference; **--cpu** stacks on the CPU even with a GPU; **--json** prints a machine-readable result; **Ctrl+C** stops between frames.
+
+Progress goes to the error stream, so the output stream carries only the **--json** result. The exit code is 0 when every group was stacked and written, 1 when a group failed or the run was stopped, and 2 for a usage or file problem. `setiastrosuitepro quickstack --help` lists every option.
+
 ## What it leaves out
 
 No bias or flat-dark frames (a master flat should already be calibrated, and flats made from single frames are not dark-subtracted), no cosmetic correction, no rejection by quality (a poor frame is weighted down, never dropped), no scaling or local normalization, no drizzle, no distortion correction. Use the Stacking Suite when you want those.

@@ -2,6 +2,8 @@ SASpro's complete calibration-and-integration pipeline: from raw camera RAW/TIFF
 
 The Stacking Suite is laid out as five tabs along the top (*Pipeline*, *Darks*, *Flats*, *Lights*, *Image Integration*) with a bar below them on every tab (Add Darks / Flats / Lights / Directory, wrench, folder path, Change…, Open Log, Monitor, document) and almost every parameter you'll want to touch living in the orange-wrench **Stacking Settings** dialog. The sections below walk through each tab in the order you'll meet them, then cover the Settings dialog, then the maths and plumbing behind the scenes.
 
+> **From the command line.** Run Full Pipeline also runs with no window, for scripts and imaging software: `setiastrosuitepro stack -i ./M42 -o ./M42/stacking`. See [Stacking Suite from the Command Line](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stacking-Suite-from-the-Command-Line).
+
 > ### Contents
 >
 > - [The bottom bar & the wrench](#the-bottom-bar--the-wrench)

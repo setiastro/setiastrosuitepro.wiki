@@ -108,6 +108,7 @@
 <details><summary><b>Stacking</b></summary>
 
 - [Stacking Suite](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stacking-Suite)
+- [Stacking Suite from the Command Line](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Stacking-Suite-from-the-Command-Line)
 - [Quick Stack](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Quick-Stack)
 - [Live Stacking](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Live-Stacking)
 - [Batch Planetary Stacker](https://github.com/setiastro/setiastrosuitepro/wiki/Stacking:-Batch-Planetary-Stacker)
