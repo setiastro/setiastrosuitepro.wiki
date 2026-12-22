@@ -27,7 +27,7 @@ Switching back to *Mono camera + filters* brings back the sensor and filters you
 
 - **Filter / Sensor Curves…** — opens the [Curve Manager](https://github.com/setiastro/setiastrosuitepro/wiki/Function:-Filter-&-Sensor-Curve-Manager), the one place to add, label, edit, share and delete curves: paste columns straight from a spreadsheet or web page, import a CSV/TXT, digitize a datasheet chart (screenshot, scan or web graphic), or generate a narrowband / multi-band / broadband filter from its CWL / FWHM / peak specs. It opens with your current R/G/B, sensor and LP choices plotted, and anything you save shows up in these lists immediately. (It replaces the old *Add Custom* / *Remove* buttons.)
 - **Open SASP Viewer** — plots the chain against any star; see below.
-- **Background Neutralization** — runs the standalone BN tool first (so the colour fit isn't fighting a channel pedestal) and again on the final image.
+- **Background Neutralization** (default on) — before calibrating, removes each channel's pedestal and makes the sky neutral gray, from the Background Neutralization tool's automatic sky sample. The stars are then measured on that image and the colour correction is applied to it, holding each channel's median fixed, so the sky stays gray. Untick it if you have already neutralized the background with a sky sample you picked. Look at the result with a linked stretch: an unlinked stretch balances each channel on its own and hides the calibration.
 - **Star detect σ** with **Auto** (default on) — the detection threshold. Auto finds it for you (§2.1); uncheck Auto to force a value.
 
 ### Narrowband filters
@@ -61,7 +61,7 @@ Through a narrow Hα or Hβ filter (15 nm or narrower), hot stars (B−V below 
 
 The line above the charts gives the number of stars used, split into Gaia XP spectra and Pickles templates, the time the run took, the **model chosen** (slope-only / affine / quadratic) and the net R and B scalings at `x = 1`. Four charts follow.
 
-**The residuals, before and after** (top row). Both panels plot the **fractional residual** `(measured_ratio / expected_ratio) − 1` on the y-axis against the **expected ratio** on the x-axis. Red circles are the `R/G` channel, blue squares are `B/G`. The shaded bands behind each colour are the **Q1–Q3 interquartile range** — the central half of the scatter.
+**The residuals, before and after** (top row). Both panels plot the **fractional residual** `(measured_ratio / expected_ratio) − 1` on the y-axis against the **expected ratio** on the x-axis. Red circles are the `R/G` channel, blue squares are `B/G`. The shaded bands behind each colour are the **Q1–Q3 interquartile range** — the central half of the scatter. Grey × marks are stars **left out of the fit** as outliers (§2.4); one far off the rest is drawn at the chart's edge.
 
 - **BEFORE (left)** — the raw situation. A horizontal cloud centred on zero means the camera is already close to right. A *sloped* trend (points high on the left, low on the right or vice versa) says the camera's response doesn't scale linearly with the true colour — precisely what SFCC is fixing. A big vertical offset (whole cloud shifted away from zero) is a flat colour cast, trivially corrected by any of the three models.
 - **AFTER (right)** — the same stars after the correction. Both colours should collapse to a tight horizontal band around zero. If they do, calibration worked. If a residual tilt or curvature remains, the chosen model couldn't fit the shape — usually because the camera's response has a sharp spectral feature the quadratic can't track (narrowband interference, uncoated filter wobble). A big vertical spread with no trend means noisy photometry (short exposure, undersampled stars) rather than a bad model.
@@ -232,7 +232,17 @@ and the winner minimises the sum over both channels:
 \min_{M\in\{\mathrm{slope},\mathrm{affine},\mathrm{quad}\}}\;\left(\mathrm{RMS}^{R}_{\mathrm{frac}}+\mathrm{RMS}^{B}_{\mathrm{frac}}\right)
 ```
 
-A fractional loss is used, not absolute, because stars span orders of magnitude in flux and residuals should be measured relative to the expected value. Quadratic is only entered when there are ≥ 6 valid stars.
+A fractional loss is used, not absolute, because stars span orders of magnitude in flux and residuals should be measured relative to the expected value. Quadratic is only entered when there are ≥ 6 valid stars, and only kept if it predicts a positive ratio for every star it was fitted on.
+
+#### Outlier stars are left out of the fit
+
+Before fitting, each star's colour error is measured against one gain per channel, `k_c = median(meas/exp)`, the R/G and B/G errors added:
+
+```math
+e_i=\left|\frac{\mathrm{meas}^{R/G}_i}{k_R\,\mathrm{exp}^{R/G}_i}-1\right|+\left|\frac{\mathrm{meas}^{B/G}_i}{k_B\,\mathrm{exp}^{B/G}_i}-1\right|
+```
+
+Stars with `e` past the median plus 3 MAD are left out of all three fits (never down to fewer than 6), the same rule SSSC uses. A blend, a variable or a wrong catalogue match sits far from the rest, and a quadratic follows it. On NGC1333 (2026-12-22) one calibrator 87 % off, among stars within 8 %, turned the B/G curve over and took the blue gain from 1.05 on the stars to 0.5 on the blue nebula. Six of 65 stars were left out, and SPCC's star colours then agreed with SSSC's within 0.7 %. The log reports `[SPCC] Fit on 59 of 65 stars: 6 left out`. (Before 2026-12-22 every star was fitted.)
 
 ### 2.5 Applying the correction — pivot at median
 
@@ -251,6 +261,19 @@ And applied with a **pivot at the channel median** rather than at zero, so the o
 ```
 
 Green is the reference channel and is left unchanged. The clip at \[0.25, 4\] on the polynomial prevents extreme ratios on bright or dark pixels from driving runaway gains (e.g. a saturated red core where `G→0`).
+
+#### Near the noise floor: a small pedestal and the calibrators' range
+
+The gain is read from each pixel's own ratio, and after background neutralization the sky sits near 0, where that ratio is noise over noise. The gain then turned sky noise into colour, and faint nebula got a different correction from the stars. On NGC1333 blue sky noise came out at ×0.57 and faint nebula lost two thirds of its blue. Since 2026-12-22 the ratio is read the way Luminance Recombination reads its luminance: add a small pedestal (`p = 0.05`), correct, and take it off again. The median pivot commutes with the pedestal, so the round trip changes only the ratio the gain is read from:
+
+```math
+x_c=\mathrm{clip}\!\left(\frac{I_c+p\,\tilde{x}_c}{I_G+p},\;x_c^{5\%},\;x_c^{95\%}\right)
+```
+
+- The pedestal goes in the calibrators' **typical colour** `x̃` (their median ratio), not gray. A pixel lost in the noise is corrected like a typical star; a bright pixel reads its own colour.
+- The ratio is **held between the 5th and 95th percentiles** of the calibrators' ratios. The polynomial says nothing outside its data. On NGC1333 the gray sky and the blue reflection nebula were bluer than nearly every calibrator, where an extrapolated quadratic can go anywhere. A pixel past the range takes the gain at its edge.
+
+On NGC1333 stars, faint and bright nebula and the sky noise now all get the same colour change, within 0.3 %. The log names the range: `[SPCC] Gains read at the calibrators' colours: R/G 1.050–2.127 (typical 1.358), B/G 0.557–0.823 (typical 0.696)`.
 
 ### 2.6 Optional 3×3 color matrix
 
