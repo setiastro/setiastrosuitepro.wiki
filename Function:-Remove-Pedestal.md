@@ -4,8 +4,9 @@ Subtract a constant additive offset (a “pedestal”) from the image so the tru
 
 | Control | What it does |
 |---|---|
-| Subtract (mode) | Chooses how the pedestal value is measured: **Image minimum**, **Low percentile**, or **First non-zero value** (see §2.2). |
+| Subtract (mode) | Chooses how the pedestal value is measured: **Image minimum**, **Low percentile** or **First non-zero value**, or is given by you: **Fixed value** (see §2.2). |
 | Percentile | Active only in Low-percentile mode (0–50%, default 0.1%). The pixel-value percentile to subtract. |
+| Value (ADU) | Active only in Fixed-value mode. The amount to subtract from every channel, in 16-bit ADU (the value / 65535 on SASpro's 0–1 scale). The Stacking Suite's Pedestal is set in the same units, so entering the pedestal it added removes exactly that much. Per-channel does not apply: a fixed value is one number. |
 | Per-channel (RGB) | On: an independent pedestal for R, G and B (removes a background colour cast too). Off: one shared pedestal across all channels (preserves the relative channel offsets). |
 | Auto display stretch (preview only) | Temporary screen stretch so you can see the effect on near-black linear data. It changes the preview only — never the data that gets applied. |
 | Preview / Apply to Document | Preview recomputes the readout and image; Apply writes the result with an undo step named “Pedestal Removal”. |
@@ -43,11 +44,16 @@ For each channel `c` the scalar to subtract, `v_c`, is one of:
 \mathrm{First\ non\text{-}zero}:\quad v=\min\left(x[x>0]\right)\qquad(0\ \mathrm{if\ none})
 ```
 
-Why three modes:
+```math
+\mathrm{Fixed\ value}:\quad v=\frac{\mathrm{ADU}}{65535}\qquad(\mathrm{the\ same\ for\ every\ channel})
+```
+
+Why these modes:
 
 - **Image minimum** is the classic pedestal removal — it drops the darkest pixel to zero.
 - **Low percentile** exists because a handful of grossly-low cold pixels can peg the minimum at (near) zero, which makes a plain min-subtract a *no-op*. Subtracting, say, the 0.1th percentile steps past those outliers and removes the real floor.
 - **First non-zero value** handles data sitting on a hard zero floor where genuine signal begins at a small positive offset — it subtracts that offset without being fooled by the exact-zero pixels.
+- **Fixed value** is for a pedestal you already know. The other modes measure the image, so they also take out real sky that sits above the pedestal; a fixed value removes only what was added. A calibrated light made with a Stacking Suite pedestal of 80 loses exactly 80 ADU.
 
 ### 2.3 Applying the subtraction
 
@@ -74,7 +80,7 @@ If the document has an active mask `m` (normalised to `[0, 1]` and resampled to 
 ### 2.6 Output & preview
 
 - The applied result is written as 32-bit floating point and stays **linear** — the display stretch is a preview convenience only (it uses a no-black-clip screen stretch so the floor's movement stays visible) and is never baked in.
-- The headless path (grip drop / shortcut “Run”) applies the same math from the preset `{mode, percentile, per_channel}`; with no preset it defaults to the classic per-channel image-minimum subtract.
+- The headless path (grip drop / shortcut “Run”) applies the same math from the preset `{mode, percentile, per_channel, value}`; with no preset it defaults to the classic per-channel image-minimum subtract.
 
 ---
 

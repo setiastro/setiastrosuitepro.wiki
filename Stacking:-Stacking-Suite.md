@@ -64,7 +64,7 @@ The page lights the **one** button to press next in orange, and the line under t
 - **1) Darks** — *Add Dark Folder…*, *Add Dark Files…*, *Add Master Dark…*, *Build Master*, *Darks Tab*. Flat darks and bias frames go here too. A master dark, master bias or master flat dark added with any of these goes to the Master Darks list; a master flat goes to Master Flats (§1.3).
 - **2) Flats** — *Add Flat Folder…*, *Add Flat Files…*, *Add Master Flat…*, *Build Master*, *Flats Tab*.
 - **3) Lights** — *Add Light Folder…*, *Add Light Files…*, *Check Subs in Blink…* and *Lights Tab*. **Check Subs in Blink…** opens the loaded lights in the Blink Comparator, which grades them; frames you flag there and move away with *Move All Flagged Images* (right-click its list) leave this stack too.
-- **4) Calibration** — *Calibrate Lights* runs the pipeline (dark sub → flat div → cosmetic correction → optional pedestal → optional satellite masking). *Refresh Status* re-counts raw and master files.
+- **4) Calibration** — *Calibrate Lights* runs the pipeline (dark sub → flat div → optional pedestal → cosmetic correction → optional satellite masking). *Refresh Status* re-counts raw and master files.
 - **5) Register + Integrate** — *Register & Integrate All* runs the full back-half, *Integrate All (Already Aligned)* integrates the aligned frames already in the stacking folder without registering again, and *Image Integration Tab* hands off to the advanced view.
 
 ### 1.2 Pipeline buttons at the bottom
@@ -226,7 +226,8 @@ At the bottom, always in view:
 ### 5.3 Calibration section
 
 - **Enable Cosmetic Correction** — MAD-based hot/cold pixel detector with structure protection. On by default. Tuning lives in the Settings dialog (§7.10); the Lights tab has a **🔬 Tune Cosmetic Correction σ…** button that opens a dedicated preview dialog on your selected frame.
-- **Apply Pedestal** — adds a small positive constant *before* dark subtraction so a near-black sky never clips at zero. **Pedestal (0–1000)** below is the DN value; divided by 65535 internally (so 50 ≈ +0.000763 in 0–1 units).
+- **Apply Pedestal** — adds a small positive constant to each light *after* the dark is subtracted and the flat divided out, so a near-black sky never clips at zero. It goes on after the flat so the flat cannot shape it. **Pedestal (0–1000)** below is the DN value; divided by 65535 internally (so 50 ≈ +0.000763 in 0–1 units).
+- **Auto** (beside the pedestal value) — works the pedestal out for each light instead of using the value you typed: just enough to lift the darkest part of that frame's sky clear of zero, and nothing at all when the sky is already clear. It never adds more than 1000 ADU. After calibration the log gives the median and the range used, and warns when a frame asked for more than the limit, which usually means the master dark does not match the lights. See §9.1.
 - **Apply Bias Subtraction (For CCD Users)** — subtracts a scaled master bias. Modern CMOS cameras use correlated double sampling and don't need this; tooltip reminds you. Ticking it asks for the master bias once; unticking it stops the subtraction. With a master dark built from raw darks the bias would come off twice, and the check before a run says so (§1.4).
 - **Remove Satellite Trails During Calibration** and its **Workers** — §5.5.
 
@@ -415,7 +416,7 @@ Optional 2nd-order background removal applied to every frame before stacking. Se
 - **Sample points** — 20–600 (default 120) ABE-style background samples.
 - **Downsample (AREA)** — 1–16 (default 6). Scales the frame down before fitting to speed things up and smooth out small structure.
 - **Patch size (small)** — 5–51 odd (default 15). Local median window inside each sample.
-- **Skip if strength &lt;** — 0–0.20 (default 0.01). Range of the fitted model required to apply it; keeps noiseless skies untouched.
+- **Skip if strength &lt;** — 0–0.20 (default 0.01). A frame is corrected only when its fitted gradient spans at least this fraction of its background level (0.010 = 1%); flatter frames are left unchanged. After a run the log says how many frames were corrected and how many were left alone, and lists the gradient measured on each night, so one run is enough to choose this value.
 - **Divide gain limits** — *lo*/*hi* clip for the division gain map (default 0.20 / 5.0). Division mode only.
 
 ### 7.6 Local Normalization (Aperture Flux)
@@ -423,7 +424,7 @@ Optional 2nd-order background removal applied to every frame before stacking. Se
 Matches every registered frame to the rest of the set, region by region, just before integration. Stars measure where each frame was dimmed, and the frame is brought back to match. See §9.4 for how it works.
 
 - **Aperture Flux Normalization** — master toggle (default off). When on, it runs once per integration group, after registration and before rejection. It writes no new frames.
-- **Also match the sky background** — default on, and only available with the toggle above. After the brightness is matched, it also removes differences in sky glow between frames (light pollution, moon, airglow). The target cancels in that comparison, so nebulae and galaxies are not mistaken for gradient. The gradient every frame shares is left for ABE Poly² or for gradient tools on the finished stack.
+- **Also match the sky background** — default on, and only available with the toggle above. After the brightness is matched, it also removes differences in sky glow between frames (light pollution, moon, airglow). The target cancels in that comparison, so nebulae and galaxies are not mistaken for gradient. The gradient every frame shares is left for ABE Poly² or for gradient tools on the finished stack. With it off no sky map is fitted, but each frame's sky *level* is still matched to the set with a single number, so the brightness scale cannot leave the frames at different sky levels.
 
 > **When to turn it on:** data from several nights, thin cloud or haze in some subs, a wide field where extinction changes across the frame, frames from both sides of a meridian flip, or a flat that doesn't quite match every session. If your frames already agree, it does no harm: a clear frame gets one overall scale, which is ordinary global normalization.
 
@@ -557,14 +558,20 @@ Calibration is a two-phase pipelined worker system (`calibrate_lights`):
 **Phase 1 — three-thread pipeline.** A producer thread reads raw lights from disk; a GPU thread runs dark subtraction, flat division and cosmetic correction; a consumer thread writes calibrated frames to `Calibrated/`. The three run concurrently so I/O, compute and I/O overlap. Per frame:
 
 ```math
-P → L' = \mathrm{clip}(L + P - D_{\mathrm{scaled}},\;0,\;\infty)
+C = \mathrm{clip}\!\left(\frac{L - D_{\mathrm{scaled}}}{F_{\mathrm{norm}}} + P,\;0,\;\infty\right)
 ```
+
+The pedestal is added after the flat division. Added before it, the constant would be divided by the flat too and come out as `P / F_norm`: brighter wherever the flat is darker, a faint bowl across every light (80 ADU becomes 114 ADU in a corner the flat puts at 70%).
+
+**Automatic pedestal.** A pedestal is there because 0.0 means “no data”: a sky pixel that dark subtraction pushes to zero is not just black, it is left out of the stack. With **Auto** on, each light gets its own `P`, measured after the flat. The frame is cut into an 8×8 grid of blocks, and each block's sky level `m` (median) and noise `σ` (1.4826 × MAD) are measured; a colour sensor's four Bayer positions are measured separately, since they sit at different levels. The pedestal is what the darkest block needs to sit four sigma above zero:
 
 ```math
-C = L' / F_{\mathrm{norm}}
+P = \min\!\left(\max_{\mathrm{blocks}}\left(4\,\sigma - m\right),\;1000\ \mathrm{ADU}\right),\qquad P \ge 0
 ```
 
-where `P` is the pedestal (if enabled), `D` is the chosen master dark (bias-scaled when a master bias is loaded), and `F_norm` is the normalized master flat (median = 1 per channel). With interactive flat strength on, the effective flat is
+rounded up to a whole ADU. Four sigma leaves about 3 sky pixels in 100,000 at zero. A median and a MAD do not see hot pixels, cold pixels or stars, so a few extreme pixels cannot inflate the pedestal; a rule such as “no more than N pixels at zero” would chase exactly those. Pixels that were 0.0 in the raw light (a registration border, a masked trail) are left out of the measurement. The 1000 ADU limit is there because a master dark that does not match its lights can ask for any amount. Each frame's pedestal can differ; normalization matches the frames' backgrounds afterwards, so the stack does not see the difference.
+
+Here `P` is the pedestal (if enabled), `D` is the chosen master dark (bias-scaled when a master bias is loaded), and `F_norm` is the normalized master flat (median = 1 per channel). With interactive flat strength on, the effective flat is
 
 ```math
 F_{\mathrm{eff}} = 1 + \alpha(F_{\mathrm{norm}} - 1)
@@ -620,7 +627,7 @@ Optional ABE-style poly² gradient removal fits the model
 G(x,y) = a + bx + cy + dx^2 + exy + fy^2
 ```
 
-to robustly selected background sample points on a downsampled frame, then either subtracts or divides it back on the full resolution. The “Skip if strength &lt;” guard compares peak-to-peak of `G` against the frame's robust noise so clean skies pass through untouched.
+to robustly selected background sample points on a downsampled frame, then either subtracts or divides it back on the full resolution. The “Skip if strength &lt;” guard compares the 5–95% span of `G` with the frame's background level, so clean skies pass through untouched. That same number is logged for the run and for each night.
 
 ABE fits each frame on its own, before registration. Matching the frames to *each other* after registration is a separate step, Aperture Flux Normalization (§9.4).
 
@@ -661,6 +668,8 @@ over those cells. The correction applied to the frame is then
 ```math
 F_i^{\prime} = F_i\,g_i - o_i
 ```
+
+With “Also match the sky background” off, $`o_i`$ is not a map but one number per frame and channel: the median of that same difference. Normalization matched every frame's background before registration, and the gain multiplies each frame's sky by a different amount, so with the gain alone the frames would end up $`(g_i - 1)`$ times the sky level apart. Rejection would read that as scatter, and drizzle would print it as a faint pixel grid, because which frames cover an output pixel changes from pixel to pixel. A single number cannot follow a gradient, so it cannot copy one from the set.
 
 The two maps come from different evidence and are never solved jointly. Fitting a gain and an offset from the same pixels is degenerate on real data: the solver trades one against the other, flattens frames to grey and lifts the sky. The two-map split keeps the problem well posed.
 

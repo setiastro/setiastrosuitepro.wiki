@@ -674,8 +674,9 @@ Subtract each channel's floor so the darkest pixels sit at zero.
 
 | Option | Default | Range | Preset key | What it does |
 |---|---|---|---|---|
-| `--mode VALUE` | `min` | `min`, `percentile`, `first_nonzero` | `mode` | What to subtract: min (the minimum), percentile (a low percentile, ignoring outliers) or first_nonzero (the smallest value above zero). |
+| `--mode VALUE` | `min` | `min`, `percentile`, `first_nonzero`, `fixed` | `mode` | What to subtract: min (the minimum), percentile (a low percentile, ignoring outliers), first_nonzero (the smallest value above zero) or fixed (the amount given with --value). |
 | `--percentile FLOAT` | `0.1` | 0 to 50 | `percentile` | For --mode percentile: 0.1 means the 0.1th percentile. |
+| `--value FLOAT` | `0.0` | 0 to 65535 | `value` | For --mode fixed: the amount to subtract from every channel, in 16-bit ADU (value / 65535 on the 0-1 scale). The Stacking Suite's Pedestal uses the same units. |
 | `--per-channel true\|false` | `true` |  | `per_channel` | Each channel its own value (true) or one value for all (false). |
 
 ```
