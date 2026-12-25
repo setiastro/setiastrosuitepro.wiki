@@ -217,7 +217,7 @@ The Satellite dialog has its own ❔ button and its own doc entry; this doc cove
 
 ## 13. Credits
 
-> **Models and training.** Franklin Marek, SetiAstro — all neural network architectures, training pipelines, datasets, and weights for stellar aberration correction (V1, V2), stellar sharpening, non-stellar sharpening, standard denoise (`deep_denoise_mono_AI4`, `deep_denoise_color_AI4`), Lite denoise, Walking Noise denoise (`deep_denoise_*_AI4.1w`), super-resolution, Dark Star star removal, and satellite segmentation (`satelliteRemovalAI4`). All models are developed and trained in-house at SetiAstro; the suite is marketed as **SetiAstro Cosmic Clarity** and distributed as part of SetiAstro Suite Pro.<br><br> **SASpro integration.** Dialog UI, preset system, mask blending, mono-preservation, undo-aware history, Hann-blended tiled inference wrappers, GPU provider selection with fallback, temporary-stretch linear assist, Compatibility Mode plumbing, Satellite Removal batch/live-monitor engine, and cache management — all Franklin Marek as part of [SetiAstro Suite Pro](https://setiastro.com).<br><br> **Techniques.** Tiled inference with Hann-windowed overlap-add synthesis is standard practice for processing large images with fixed-input-size networks. MTF (midtone transfer function) stretch for the temporary-stretch assist follows the PixInsight-style formulation with boundary conditions M(0)=0, M(m)=0.5, M(1)=1. Mask blending uses standard alpha composition. Local channel attention in Sharpen and Denoise (§14.12) follows TLC, the Test-time Local Converter of Chu et al., "Improving Image Restoration by Revisiting Global Information Aggregation" (ECCV 2022).<br><br> **Runtime.** PyTorch ([pytorch.org](https://pytorch.org)) for all neural network inference; the GPU acceleration path selects CUDA (NVIDIA) or DirectML / MPS as available on the host system, with transparent CPU fallback.
+> **Models and training.** Franklin Marek, SetiAstro — all neural network architectures, training pipelines, datasets, and weights for stellar aberration correction (V1, V2), stellar sharpening, non-stellar sharpening, standard denoise (`deep_denoise_mono_AI4`, `deep_denoise_color_AI4`), Lite denoise, Walking Noise denoise (`deep_denoise_*_AI4.1w`), super-resolution, Dark Star star removal, and satellite segmentation (`satelliteRemovalAI4`). All models are developed and trained in-house at SetiAstro; the suite is marketed as **SetiAstro Cosmic Clarity** and distributed as part of SetiAstro Suite Pro.<br><br> **Hubble and Webb images.** Since model set 5.7.0 (December 2026), AI5 non-stellar sharpening also learns from public press images of the Hubble and James Webb space telescopes, which serve as the sharp reference for fine detail in galaxies and nebulae. They come from the ESA/Hubble ([esahubble.org](https://esahubble.org)) and ESA/Webb ([esawebb.org](https://esawebb.org)) archives and are used under the [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) licence. They were changed for training (stars removed, cropped, binned, blurred, noise added). The pictures themselves are not part of SASpro or of the model files. Each picture's credit is listed in §14.14.<br><br> **SASpro integration.** Dialog UI, preset system, mask blending, mono-preservation, undo-aware history, Hann-blended tiled inference wrappers, GPU provider selection with fallback, temporary-stretch linear assist, Compatibility Mode plumbing, Satellite Removal batch/live-monitor engine, and cache management — all Franklin Marek as part of [SetiAstro Suite Pro](https://setiastro.com).<br><br> **Techniques.** Tiled inference with Hann-windowed overlap-add synthesis is standard practice for processing large images with fixed-input-size networks. MTF (midtone transfer function) stretch for the temporary-stretch assist follows the PixInsight-style formulation with boundary conditions M(0)=0, M(m)=0.5, M(1)=1. Mask blending uses standard alpha composition. Local channel attention in Sharpen and Denoise (§14.12) follows TLC, the Test-time Local Converter of Chu et al., "Improving Image Restoration by Revisiting Global Information Aggregation" (ECCV 2022).<br><br> **Runtime.** PyTorch ([pytorch.org](https://pytorch.org)) for all neural network inference; the GPU acceleration path selects CUDA (NVIDIA) or DirectML / MPS as available on the host system, with transparent CPU fallback.
 
 ## Technical details
 
@@ -366,6 +366,68 @@ L = \mathrm{blur}\big(\mathrm{dilate}(\max(0,\ 0.10 - \mathrm{med}_{32}))\big)
 ```
 
 where `med32` is the median of the channel mean over 32 px blocks. L is added to all channels, the tiles run, and L is subtracted again after stitching, so the background keeps its level. Images without dark areas are not changed. If a tile's level still rises by more than 0.03, which the models never do otherwise, that tile keeps its input and the log says how many tiles were left uncorrected.
+
+### 14.14. Hubble and Webb image credits
+
+The pictures used to train and test AI5 non-stellar sharpening since model set 5.7.0 (see §13). Each entry gives the picture's title on its archive page, linked to that page, then the credit as the archive gives it. Pictures from the ESA/Hubble and ESA/Webb archives are used under the [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) licence. All were changed for training: stars removed, cropped, binned, blurred, and noise added.
+
+**Hubble Space Telescope** (ESA/Hubble, [esahubble.org](https://esahubble.org))
+
+- [Iridescent Glory of Nearby Planetary Nebula Showcased on Astronomy Day](https://esahubble.org/images/heic0307a/): NASA, NOAO, ESA, the Hubble Helix Nebula Team, M. Meixner (STScI), and T.A. Rector (NRAO)
+- [Out of this whirl: The Whirlpool Galaxy (M51) and companion galaxy](https://esahubble.org/images/heic0506a/): NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA)
+- [Most detailed image of the Crab Nebula](https://esahubble.org/images/heic0515a/): NASA, ESA and Allison Loll/Jeff Hester (Arizona State University). Acknowledgement: Davide De Martin (ESA/Hubble)
+- [Hubble's sharpest view of the Orion Nebula](https://esahubble.org/images/heic0601a/): NASA, ESA, M. Robberto (Space Telescope Science Institute/ESA) and the Hubble Space Telescope Orion Treasury Project Team
+- [Largest ever galaxy portrait - stunning HD image of Pinwheel Galaxy](https://esahubble.org/images/heic0602a/): Image: European Space Agency & NASA. Acknowledgements: Project Investigators for the original Hubble data: K.D. Kuntz (GSFC), F. Bresolin (University of Hawaii), J. Trauger (JPL), J. Mould (NOAO), and Y.-H. Chu (University of Illinois, Urbana). Image processing: Davide De Martin (ESA/Hubble). CFHT image: Canada-France-Hawaii Telescope/J.-C. Cuillandre/Coelum. NOAO image: George Jacoby, Bruce Bohannan, Mark Hanna/NOAO/AURA/NSF
+- [The magnificent starburst galaxy Messier 82](https://esahubble.org/images/heic0604a/): NASA, ESA and the Hubble Heritage Team (STScI/AURA). Acknowledgment: J. Gallagher (University of Wisconsin), M. Mountain (STScI) and P. Puxley (NSF)
+- [Colliding galaxies make love, not war](https://esahubble.org/images/heic0615a/): NASA, ESA, and the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration. Acknowledgement: B. Whitmore (Space Telescope Science Institute) and James Long (ESA/Hubble)
+- [Stellar nursery in the arms of NGC 1672](https://esahubble.org/images/heic0706a/): NASA, ESA
+- [Star birth in the extreme](https://esahubble.org/images/heic0707a/): NASA, ESA, N. Smith (University of California, Berkeley), and The Hubble Heritage Team (STScI/AURA)
+- [Hubble photographs grand design spiral galaxy M81](https://esahubble.org/images/heic0710a/): NASA, ESA and the Hubble Heritage Team (STScI/AURA). Acknowledgment: A. Zezas and J. Huchra (Harvard-Smithsonian Center for Astrophysics)
+- [Holiday wishes from the Hubble Space Telescope](https://esahubble.org/images/heic0719a/): NASA, ESA, and The Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration
+- [Hubble snaps heavyweight of the Leo Triplet](https://esahubble.org/images/heic1006a/): NASA, ESA and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration. Acknowledgement: Davide De Martin and Robert Gendler
+- [Flocculent spiral NGC 2841](https://esahubble.org/images/heic1104a/): NASA, ESA and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration. Acknowledgment: M. Crockett and S. Kaviraj (Oxford University, UK), R. O'Connell (University of Virginia), B. Whitmore (STScI) and the WFC3 Scientific Oversight Committee
+- [Spectacular Hubble view of Centaurus A](https://esahubble.org/images/heic1110a/): NASA, ESA, and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration. Acknowledgment: R. O’Connell (University of Virginia) and the WFC3 Scientific Oversight Committee
+- [Hubble's panoramic view of a star-forming region](https://esahubble.org/images/heic1206a/): NASA, ESA, ESO, D. Lennon and E. Sabbi (ESA/STScI), J. Anderson, S. E. de Mink, R. van der Marel, T. Sohn, and N. Walborn (STScI), N. Bastian (Excellence Cluster, Munich), L. Bedin (INAF, Padua), E. Bressert (ESO), P. Crowther (Sheffield), A. de Koter (Amsterdam), C. Evans (UKATC/STFC, Edinburgh), A. Herrero (IAC, Tenerife), N. Langer (AifA, Bonn), I. Platais (JHU) and H. Sana (Amsterdam)
+- [Hubble view of Messier 106](https://esahubble.org/images/heic1302a/): NASA, ESA, the Hubble Heritage Team (STScI/AURA), and R. Gendler (for the Hubble Heritage Team). Acknowledgment: J. GaBany
+- [Hubble view of barred spiral galaxy Messier 83](https://esahubble.org/images/heic1403a/): NASA, ESA, and the Hubble Heritage Team (STScI/AURA). Acknowledgement: William Blair (Johns Hopkins University)
+- [New view of the Pillars of Creation — visible](https://esahubble.org/images/heic1501a/): NASA, ESA/Hubble and the Hubble Heritage Team
+- [Revisiting the Veil Nebula](https://esahubble.org/images/heic1520a/): NASA, ESA, Hubble Heritage Team
+- [The Bubble Nebula](https://esahubble.org/images/heic1608a/): NASA, ESA, Hubble Heritage Team
+- [A close galactic pair](https://esahubble.org/images/heic1709a/): NASA, ESA, and M. Mutchler (STScI)
+- [Hubble's 28th birthday picture: The Lagoon Nebula](https://esahubble.org/images/heic1808a/): NASA, ESA, STScI
+- [Celestial composition](https://esahubble.org/images/opo0324a/): NASA/ESA, The Hubble Heritage Team and A. Riess (STScI)
+- [Hubble mosaic of the majestic Sombrero Galaxy](https://esahubble.org/images/opo0328a/): NASA/ESA and The Hubble Heritage Team (STScI/AURA)
+- [A new view of the Helix Nebula](https://esahubble.org/images/opo0432d/): NASA, ESA, C.R. O'Dell (Vanderbilt University), and M. Meixner, P. McCullough, and G. Bacon (Space Telescope Science Institute)
+- [A poster-size image of the beautiful barred spiral galaxy NGC 1300](https://esahubble.org/images/opo0501a/): NASA, ESA, and The Hubble Heritage Team (STScI/AURA)
+- [Full ACS image of NGC 5866](https://esahubble.org/images/opo0624b/): NASA, ESA, and The Hubble Heritage Team (STScI/AURA)
+- [Edge-on beauty](https://esahubble.org/images/potw1220a/): ESA/Hubble & NASA. Acknowledgement: Nick Rose
+- [A galactic disc, edge-on and up close](https://esahubble.org/images/potw1228a/): ESA/Hubble & NASA
+- [25 years of stunning definition](https://esahubble.org/images/potw1850a/): NASA, ESA
+- [Survey of the Stars](https://esahubble.org/images/potw2040a/): ESA/Hubble & NASA, J. Lee and the PHANGS-HST Team. Acknowledgement: Judy Schmidt (Geckzilla)
+- [The dancer in Dorado](https://esahubble.org/images/potw2344a/): ESA/Hubble & NASA, D. Calzetti and the LEGUS team, R. Chandar
+
+**James Webb Space Telescope** (ESA/Webb, [esawebb.org](https://esawebb.org); Herbig-Haro 46/47 and NGC 346 were taken from the Space Telescope Science Institute's release of the same pictures)
+
+- [Webb peers behind bars](https://esawebb.org/images/potm2305a/): ESA/Webb, NASA & CSA, J. Lee and the PHANGS-JWST Team
+- [M51 (NIRCam image)](https://esawebb.org/images/potm2308b/): ESA/Webb, NASA & CSA, A. Adamo (Stockholm University) and the FEAST JWST team
+- [No tricks, just treats (M83 NIRCam image)](https://esawebb.org/images/potm2310b/): ESA/Webb, NASA & CSA, A. Adamo (Stockholm University) and the FEAST JWST team
+- [A galactic treasury](https://esawebb.org/images/potm2402a/): ESA/Webb, NASA & CSA, A. Leroy, J. Lee and the PHANGS Team
+- [The hidden intricacies of Messier 106](https://esawebb.org/images/potm2407a/): ESA/Webb, NASA & CSA, J. Glenn
+- [Catching the edge of the Phantom Galaxy (NIRCam image)](https://esawebb.org/images/potm2410b/): ESA/Webb, NASA & CSA, A. Adamo (Stockholm University) and the FEAST JWST team
+- [Sombrero Galaxy (NIRCam image)](https://esawebb.org/images/sombrerogalaxy1/): NASA, ESA, CSA, STScI
+- [NIRCam Image of the “Cosmic Cliffs” in Carina](https://esawebb.org/images/weic2205a/): NASA, ESA, CSA, and STScI
+- [Tarantula Nebula (NIRCam Image)](https://esawebb.org/images/weic2212a/): NASA, ESA, CSA, and STScI
+- [Webb Takes a Stunning, Star-Filled Portrait of the Pillars of Creation (Full View)](https://esawebb.org/images/weic2216b/): NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI)
+- [Webb Inspects NGC 346 (NIRCam Image)](https://esawebb.org/images/weic2301a/): NASA, ESA, CSA, STScI, A. Pagan (STScI)
+- [The Orion Bar region (NIRCam image)](https://esawebb.org/images/weic2315b/): ESA/Webb, NASA, CSA, M. Zamani (ESA/Webb), the PDRs4All ERS Team
+- [Herbig-Haro 46/47 (NIRCam image)](https://esawebb.org/images/weic2319a/): NASA, ESA, CSA, J. DePasquale (STScI)
+- [Webb captures detailed beauty of Ring Nebula (NIRCam image)](https://esawebb.org/images/weic2320b/): ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson
+- [The Crab Nebula](https://esawebb.org/images/weic2326a/): NASA, ESA, CSA, STScI, T. Temim (Princeton University)
+- [Cas A (NIRCam image)](https://esawebb.org/images/weic2330a/): NASA, ESA, CSA, STScI, D. Milisavljevic (Purdue University), T. Temim (Princeton University), I. De Looze (University of Gent)
+- [NGC 628](https://esawebb.org/images/weic2403c/): NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), PHANGS Team
+- [NGC 1300](https://esawebb.org/images/weic2403e/): NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), PHANGS Team
+- [NGC 1566](https://esawebb.org/images/weic2403j/): NASA, ESA, CSA, STScI, J. Lee (STScI), T. Williams (Oxford), R. Chandar (UToledo), D. Calzetti (UMass), PHANGS Team
+- [Horsehead Nebula (NIRCam image)](https://esawebb.org/images/weic2411a/): ESA/Webb, NASA, CSA, K. Misselt (University of Arizona) and A. Abergel (IAS/University Paris-Saclay, CNRS)
 
 ---
 
