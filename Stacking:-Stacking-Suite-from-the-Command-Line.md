@@ -27,7 +27,7 @@ setiastrosuitepro stack -i ./M42 -o ./M42/stacking --list
 - **-i** takes files and folders. Folders are searched with their subfolders, and the Suite's own output folders (*Calibrated*, *Aligned\_Images*, *Master\_Light*…) are skipped, so the stacking folder may sit inside the folder of frames. Each file goes where its `IMAGETYP` card, else its file or folder name, says, exactly as **Add Directory** sorts it: lights to the Lights tab, raw darks and flats to theirs, masters to the master lists, finished stacks left out. A file that says nothing is taken as a light.
 - **--darks** and **--flats** take frames or masters in the same way; a file that says nothing is taken as a dark or a flat. Flat darks go with the darks. A file named in two places goes in once, where it was named first (darks, then flats, then lights).
 - **--bias FILE** subtracts a master bias from every light (CCD cameras; CMOS cameras don't need one).
-- **--reference FILE** registers to that frame. Without it the Suite picks the best frame, as with *Auto-accept* on.
+- **--reference FILE** registers to that frame. Without it the Suite picks the best frame, as with *Auto-accept* on. Name one of the lights (the original file is fine). When the lights hold several targets, each `OBJECT` is registered as its own set: the named frame anchors its own set and the others pick their best frame.
 - Frames with no `FILTER` card are grouped as *Unknown*.
 
 ## The stacking folder (-o)

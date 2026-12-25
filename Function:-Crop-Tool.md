@@ -17,9 +17,9 @@ Crop, straighten and rotate an image as a single geometric transform, then re-so
 
 ### Multi-Image Overlap
 
-The **⊞ Multi-Image Overlap** panel composites several open images so you can see their common coverage and choose a crop valid for all of them (mosaics, dithered sets). **Blend** sets how contributors combine; **Colorize** tints each so you can see which image covers which region. The composite is a framing aid only — the crop still applies to the real image data, and each image's WCS is re-solved on apply.
+The **⊞ Multi-Image Overlap** panel composites several open images so you can see their common coverage and choose a crop valid for all of them (mosaics, dithered sets). The composite shows as soon as the panel opens, and closing the panel goes back to the single image. **Blend** sets how contributors combine. It starts at **Min**, which shows only the area every image covers: an empty (black) border in any of them stays black, whichever image is being cropped. **Colorize** tints each so you can see which image covers which region. The composite is a framing aid only — the crop still applies to the real image data, and each image's WCS is re-solved on apply.
 
-> Typical workflow: open your registered set → Multi-Image Overlap → Apply Composite Preview to see the shared region → draw a crop inside it → Back to Single Image → Batch Crop (all open).
+> Typical workflow: open your registered set → Multi-Image Overlap, which shows the shared region → draw a crop inside the area that isn't black → Batch Crop, which crops the ticked images.
 
 ## 2. Technical details
 

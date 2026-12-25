@@ -287,7 +287,7 @@ Four columns: Filter – Exposure – Size, Metadata, Drizzle (per-group indicat
 
 In the row under the list, outside the sections.
 
-- **Select Reference Frame** — manual pick, locks the reference until you unlock.
+- **Select Reference Frame** — manual pick, locks the reference until you unlock. When the lights fall into several registration sets (§6.5), the pick anchors the set that holds that frame and the other sets choose their own best frame. Picking the original light works as well as picking its calibrated copy. A frame from outside the lights is used only when there is a single set.
 - **Auto-accept measured reference** — the best-scoring frame (by the weighting criteria in §9.6) is used automatically. Checking this disables the manual Select button and unlocks any previously locked reference.
 
 ### 6.5 Registration Sets section
@@ -416,7 +416,7 @@ Optional 2nd-order background removal applied to every frame before stacking. Se
 - **Sample points** — 20–600 (default 120) ABE-style background samples.
 - **Downsample (AREA)** — 1–16 (default 6). Scales the frame down before fitting to speed things up and smooth out small structure.
 - **Patch size (small)** — 5–51 odd (default 15). Local median window inside each sample.
-- **Skip if strength &lt;** — 0–0.20 (default 0.01). A frame is corrected only when its fitted gradient spans at least this fraction of its background level (0.010 = 1%); flatter frames are left unchanged. After a run the log says how many frames were corrected and how many were left alone, and lists the gradient measured on each night, so one run is enough to choose this value.
+- **Skip if strength &lt;** — 0–0.20 (default 0.01). A frame is corrected only when its fitted gradient spans at least this fraction of its sky level (0.010 = 1%); flatter frames are left unchanged. A pedestal added at calibration is not counted as sky, so the same value picks the same frames whatever the pedestal setting. After a run the log says how many frames were corrected and how many were left alone, and lists the gradient measured on each night, so one run is enough to choose this value.
 - **Divide gain limits** — *lo*/*hi* clip for the division gain map (default 0.20 / 5.0). Division mode only.
 
 ### 7.6 Local Normalization (Aperture Flux)
@@ -627,7 +627,7 @@ Optional ABE-style poly² gradient removal fits the model
 G(x,y) = a + bx + cy + dx^2 + exy + fy^2
 ```
 
-to robustly selected background sample points on a downsampled frame, then either subtracts or divides it back on the full resolution. The “Skip if strength &lt;” guard compares the 5–95% span of `G` with the frame's background level, so clean skies pass through untouched. That same number is logged for the run and for each night.
+to robustly selected background sample points on a downsampled frame, then either subtracts or divides it back on the full resolution. The “Skip if strength &lt;” guard compares the 5–95% span of `G` with the sky level, so clean skies pass through untouched. The sky level is the level every frame of the filter was matched to, less the pedestal calibration added to that filter's reference frame, and never less than the frame's own pixel noise (a dark narrowband sky sits near zero, where a share of it means nothing). That same number is logged for the run and for each night, with the sky level it refers to.
 
 ABE fits each frame on its own, before registration. Matching the frames to *each other* after registration is a separate step, Aperture Flux Normalization (§9.4).
 
@@ -657,19 +657,25 @@ Subtracting the annulus is what isolates the multiplicative part. Haze or moongl
 
 and a smooth surface $`\rho_i`$ is fitted through those log ratios. The frame's gain map is $`g_i = e^{-\rho_i}`$.
 
-**Sky (additive), from the background.** This one is measured *after* dividing out the brightness map, on a grid of star-masked sky cells. Once the dimming is taken out, a frame and the set differ only by sky, so the target cancels in the difference. There is no need to find “pure background” around a nebula or galaxy, which is the hard part of ABE. The frame's offset map $`o_i`$ is fitted to
+**Sky (additive), from the background.** This one is measured *after* dividing out the brightness map, on a grid of star-masked sky cells. Once the dimming is taken out, a frame and the set differ only by sky, so the target cancels in the difference. There is no need to find “pure background” around a nebula or galaxy, which is the hard part of ABE. The gain is applied first, and it turns about the frame's sky level, not about zero. The stars say how much of the *signal* reached the sensor. The sky glow under it, and any pedestal under that, were not dimmed by that amount, so the gain must not scale them. With $`s_i`$ the frame's own sky level (the median of its sky cells), the gain acts only on what stands above or below that level:
 
 ```math
-F_i\,g_i - \mathrm{median}_j(F_j\,g_j)
+G_i = (F_i - s_i)\,g_i + s_i
 ```
 
-over those cells. The correction applied to the frame is then
+About zero instead, a gain map 1% lower in the centre would press a 1% bowl into the frame's whole sky and pedestal level. White balance follows the same rule: scale about the background, so the background does not move. The frame's offset map $`o_i`$ is then fitted to
 
 ```math
-F_i^{\prime} = F_i\,g_i - o_i
+G_i - \mathrm{median}_j(G_j)
 ```
 
-With “Also match the sky background” off, $`o_i`$ is not a map but one number per frame and channel: the median of that same difference. Normalization matched every frame's background before registration, and the gain multiplies each frame's sky by a different amount, so with the gain alone the frames would end up $`(g_i - 1)`$ times the sky level apart. Rejection would read that as scatter, and drizzle would print it as a faint pixel grid, because which frames cover an output pixel changes from pixel to pixel. A single number cannot follow a gradient, so it cannot copy one from the set.
+over those cells. The correction applied to the frame is
+
+```math
+F_i^{\prime} = (F_i - s_i)\,g_i + s_i - o_i
+```
+
+With “Also match the sky background” off, $`o_i`$ is not a map but one number per frame and channel: the median of that same difference. Normalization matched every frame's background before registration. Whatever the gain leaves of a frame's level beside the set's, rejection would read as scatter, and drizzle would print as a faint pixel grid, because which frames cover an output pixel changes from pixel to pixel. A single number cannot follow a gradient, so it cannot copy one from the set.
 
 The two maps come from different evidence and are never solved jointly. Fitting a gain and an offset from the same pixels is degenerate on real data: the solver trades one against the other, flattens frames to grey and lifts the sky. The two-map split keeps the problem well posed.
 
@@ -728,7 +734,7 @@ Each non-reference frame is solved against the reference with astroalign-style t
   ```math
   x' = \sum_{i+j \leq N} a_{ij}\,x^i\,y^j
   ```
-  fitted on the dense control-point correspondence, used for wide-field or lens-distorted systems.
+  used for wide-field or lens-distorted systems. The first fit comes from the star pairs of the solve. The suite then looks up the reference frame's stars (up to 1,200, spread evenly over the frame) in the full-size frame, measures each one's centre there, and fits the polynomial again on those. The log line `[poly] order=3 fit on K of M stars measured on the full frame, rms R px` reports it. The second fit is kept only when at least half of the measured stars agree and the rms is 0.75 px or less; otherwise the first fit stands, and when that one is not usable either the frame is registered with a homography and the log says so.
 
 Accurate mode re-runs the solve 3 times with the previous solution as warm start; shift tolerance and max shift gate acceptance. Rejected frames are logged and skipped.
 
@@ -860,6 +866,8 @@ where each input pixel is “drizzled” onto the output grid as a kernel of are
 - **Gaussian** — a Gaussian with user-set σ; smoothest, but weakest resolution gain.
 
 Scale 2× / 3× means the output grid has 4× / 9× the pixels of the input. With CFA Drizzle on, R/G/B samples from the Bayer pattern are drizzled directly into the three output channels — no interpolation step, which is the only way to *gain* resolution from one-shot colour.
+
+A frame registered with a polynomial (§9.5) has no single matrix to place its pixels with. Drizzle inverts that same polynomial and places each original pixel with a base matrix plus a small shift read from a grid, a few pixels at most toward the corners, so a drizzled star lands where its registered copy did. The rejection masks follow the same map. A set registered by an earlier version stored no polynomial: its polynomial frames are drizzled from the registered frames, and the log says so, until the set is registered again.
 
 With Aperture Flux Normalization on, each original frame is corrected with the integration's own maps before it is deposited, sampled through the same transform as its pixels (§9.4).
 
